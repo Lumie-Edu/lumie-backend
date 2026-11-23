@@ -9,6 +9,7 @@ NAMESPACE = 'lumie-dev'
 # Environment variables
 COMMON_ENV = {
     'SPRING_PROFILES_ACTIVE': 'dev',
+    'LUMIE_AI_ACADEMY_ASSISTANT_ENABLED': 'true',
     # Database via CNPG native Pooler
     'DB_HOST': 'lumie-dev-pooler.lumie-dev.svc.cluster.local',
     'DB_PORT': '5432',

@@ -29,6 +29,9 @@ public interface TenantService {
      */
     List<TenantData> listActiveTenants();
 
+    /** Tenant identities for maintenance jobs that must expire data for suspended tenants too. */
+    List<TenantScopeData> listTenantsForMaintenance();
+
     ValidateTenantResult validateTenant(String slug);
 
     CreateTenantResult createTenant(String instituteName);
@@ -49,6 +52,8 @@ public interface TenantService {
             return status == TenantStatus.ACTIVE;
         }
     }
+
+    record TenantScopeData(Long id, String slug, TenantStatus status) {}
 
     record ValidateTenantResult(
             boolean valid,
