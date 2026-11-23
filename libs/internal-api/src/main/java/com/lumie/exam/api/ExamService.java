@@ -23,6 +23,12 @@ public interface ExamService {
 
     List<StudentGradeData> getStudentGradesForAssignment(String tenantSlug, Long examId);
 
+    List<AssistantExamData> searchAssistantExams(String tenantSlug, String keyword);
+
+    AssistantExamStatisticsData getAssistantExamStatistics(String tenantSlug, Long examId);
+
+    List<AssistantStudentScoreData> getAssistantStudentScores(String tenantSlug, Long examId, Long studentId);
+
     /**
      * Creates signup defaults in the caller's transaction and tenant context.
      * Implementations must propagate failures so tenant signup can roll back.
@@ -35,6 +41,15 @@ public interface ExamService {
     record StudentGradeData(Long resultId, Long studentId, String phoneNumber, boolean isRegistered,
                             String studentName, int score, int rank, double percentile, Integer grade,
                             String examCategory, Boolean isPassed, String submittedAt) {}
+
+    record AssistantExamData(Long id, String name, String category, String gradingType,
+                             String gradeScale, Integer passScore) {}
+
+    record AssistantExamStatisticsData(long resultCount, Double averageScore,
+                                       Map<Integer, Long> scoreDistribution, String asOf) {}
+
+    record AssistantStudentScoreData(Long studentId, Integer score, Integer grade,
+                                     Boolean passed, String examName, String asOf) {}
 
     record ExamAssignmentData(
             Long id,

@@ -76,6 +76,14 @@ public class TenantServiceAdapter implements TenantService {
     }
 
     @Override
+    public List<TenantScopeData> listTenantsForMaintenance() {
+        return tenantPersistencePort.findAll().stream()
+                .filter(tenant -> tenant.getStatus() != TenantStatus.DELETED)
+                .map(tenant -> new TenantScopeData(tenant.getId(), tenant.getSlug().getValue(), tenant.getStatus()))
+                .toList();
+    }
+
+    @Override
     public ValidateTenantResult validateTenant(String slug) {
         boolean isValid = tenantQueryService.isValidAndActive(slug);
         long tenantId = tenantQueryService.getTenantIdBySlug(slug).orElse(0L);

@@ -21,6 +21,10 @@ public interface StudentService {
 
     List<Long> searchUserIds(String tenantSlug, String keyword);
 
+    long countActiveStudents(String tenantSlug);
+
+    AssistantStudentListData listActiveStudents(String tenantSlug, int page, int size);
+
     record StudentData(
             Long id,
             Long userId,
@@ -49,5 +53,10 @@ public interface StudentService {
             String message,
             Long studentId
     ) {}
+
+    record AssistantStudentData(Long id, String studentName, boolean isActive) {}
+
+    record AssistantStudentListData(List<AssistantStudentData> students, long totalCount,
+                                    int page, int size, boolean hasMore) {}
 
 }

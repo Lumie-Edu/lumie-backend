@@ -30,6 +30,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Instant;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -82,6 +84,50 @@ public class ExamServiceAdapter implements ExamService {
                         grade.studentName(), grade.score(), grade.rank(), grade.percentile(), grade.grade(),
                         grade.examCategory().name(), grade.isPassed(), grade.submittedAt().toString()))
                 .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AssistantExamData> searchAssistantExams(String tenantSlug, String keyword) {
+        String normalized = keyword == null ? "" : keyword.strip().toLowerCase(java.util.Locale.ROOT);
+        return withinTenant(tenantSlug, () -> java.util.Arrays.stream(ExamSource.values())
+                .flatMap(source -> examRepository.findBySource(source).stream())
+                .filter(exam -> exam.getName().toLowerCase(java.util.Locale.ROOT).contains(normalized))
+                .sorted(Comparator.comparing(Exam::getName).thenComparing(Exam::getId))
+                .limit(50)
+                .map(exam -> new AssistantExamData(
+                        exam.getId(), exam.getName(), exam.getCategory().name(),
+                        exam.getGradingType() == null ? null : exam.getGradingType().name(),
+                        exam.getGradeScale() == null ? null : exam.getGradeScale().name(),
+                        exam.getPassScore()))
+                .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AssistantExamStatisticsData getAssistantExamStatistics(String tenantSlug, Long examId) {
+        return withinTenant(tenantSlug, () -> {
+            List<StudentGradeData> grades = getStudentGradesForAssignment(tenantSlug, examId);
+            TreeMap<Integer, Long> distribution = new TreeMap<>();
+            grades.forEach(grade -> distribution.merge(grade.score(), 1L, Long::sum));
+            Double average = grades.isEmpty() ? null
+                    : grades.stream().mapToInt(StudentGradeData::score).average().orElseThrow();
+            return new AssistantExamStatisticsData(grades.size(), average, distribution, Instant.now().toString());
+        });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AssistantStudentScoreData> getAssistantStudentScores(String tenantSlug, Long examId, Long studentId) {
+        return withinTenant(tenantSlug, () -> {
+            String examName = examRepository.findById(examId).map(Exam::getName).orElse(null);
+            return getStudentGradesForAssignment(tenantSlug, examId).stream()
+                    .filter(grade -> studentId.equals(grade.studentId()))
+                    .map(grade -> new AssistantStudentScoreData(
+                            grade.studentId(), grade.score(), grade.grade(), grade.isPassed(),
+                            examName, grade.submittedAt()))
+                    .toList();
+        });
     }
 
     @Override

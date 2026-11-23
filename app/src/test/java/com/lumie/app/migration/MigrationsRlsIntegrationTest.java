@@ -261,6 +261,132 @@ class MigrationsRlsIntegrationTest {
     }
 
     @Test
+    void academyAssistantRowsAreWrittenAndForcedRlsBlocksCrossTenantReadAndUpdate() throws Exception {
+        long tenantA;
+        long tenantB;
+        try (Connection admin = adminConnection(); Statement st = admin.createStatement()) {
+            try (ResultSet rows = st.executeQuery("""
+                    INSERT INTO tenants (slug, name, status, plan_id)
+                    VALUES ('aa-rls-a-' || substr(gen_random_uuid()::text, 1, 16), 'Assistant RLS A', 'ACTIVE', 'BASIC')
+                    RETURNING id
+                    """)) {
+                assertThat(rows.next()).isTrue();
+                tenantA = rows.getLong(1);
+            }
+            try (ResultSet rows = st.executeQuery("""
+                    INSERT INTO tenants (slug, name, status, plan_id)
+                    VALUES ('aa-rls-b-' || substr(gen_random_uuid()::text, 1, 16), 'Assistant RLS B', 'ACTIVE', 'BASIC')
+                    RETURNING id
+                    """)) {
+                assertThat(rows.next()).isTrue();
+                tenantB = rows.getLong(1);
+            }
+            st.execute("GRANT SELECT, INSERT, UPDATE ON academy_assistant_conversations, "
+                    + "academy_assistant_turns, academy_assistant_outbox TO " + APP_ROLE);
+            st.execute("GRANT USAGE, SELECT ON SEQUENCE academy_assistant_conversations_id_seq, "
+                    + "academy_assistant_turns_id_seq, academy_assistant_outbox_id_seq, "
+                    + "academy_assistant_turns_user_message_id_seq, "
+                    + "academy_assistant_turns_assistant_message_id_seq TO " + APP_ROLE);
+        }
+
+        long conversationId;
+        long turnId;
+        long outboxId;
+        try (Connection tenantAConnection = appRoleConnection()) {
+            tenantAConnection.setAutoCommit(true);
+            setTenant(tenantAConnection, String.valueOf(tenantA));
+            try (PreparedStatement insert = tenantAConnection.prepareStatement("""
+                    INSERT INTO academy_assistant_conversations
+                        (tenant_id, owner_id, creation_key, expires_at)
+                    VALUES (?, 701, 'tenant-a-conversation', now() + interval '30 days')
+                    RETURNING id
+                    """)) {
+                insert.setLong(1, tenantA);
+                try (ResultSet rows = insert.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    conversationId = rows.getLong(1);
+                }
+            }
+            try (PreparedStatement insert = tenantAConnection.prepareStatement("""
+                    INSERT INTO academy_assistant_turns
+                        (tenant_id, conversation_id, owner_id, idempotency_key, request_fingerprint,
+                         request_text, status, deadline_at)
+                    VALUES (?, ?, 701, 'tenant-a-request', repeat('a', 64), '학생 수는?', 'PENDING', now() + interval '30 seconds')
+                    RETURNING id
+                    """)) {
+                insert.setLong(1, tenantA);
+                insert.setLong(2, conversationId);
+                try (ResultSet rows = insert.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    turnId = rows.getLong(1);
+                }
+            }
+            try (PreparedStatement insert = tenantAConnection.prepareStatement("""
+                    INSERT INTO academy_assistant_outbox (tenant_id, turn_id, generation, event_id, payload)
+                    VALUES (?, ?, 1, gen_random_uuid(), '{"version":1}'::jsonb)
+                    RETURNING id
+                    """)) {
+                insert.setLong(1, tenantA);
+                insert.setLong(2, turnId);
+                try (ResultSet rows = insert.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    outboxId = rows.getLong(1);
+                }
+            }
+            assertAssistantRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
+        }
+
+        try (Connection tenantBConnection = appRoleConnection()) {
+            tenantBConnection.setAutoCommit(true);
+            setTenant(tenantBConnection, String.valueOf(tenantB));
+            assertAssistantRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
+            assertThat(updateAssistantRows(tenantBConnection, conversationId, turnId, outboxId))
+                    .as("a different tenant cannot update assistant conversation, turn, or outbox rows")
+                    .containsExactly(0, 0, 0);
+            assertAssistantRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
+        }
+
+        try (Connection tenantAConnection = appRoleConnection()) {
+            tenantAConnection.setAutoCommit(true);
+            setTenant(tenantAConnection, String.valueOf(tenantA));
+            assertAssistantRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
+            try (PreparedStatement statement = tenantAConnection.prepareStatement(
+                    "SELECT status, response_json FROM academy_assistant_turns WHERE id = ?")) {
+                statement.setLong(1, turnId);
+                try (ResultSet row = statement.executeQuery()) {
+                    assertThat(row.next()).isTrue();
+                    assertThat(row.getString("status")).isEqualTo("PENDING");
+                    assertThat(row.getString("response_json")).isNull();
+                }
+            }
+        }
+
+        try (Connection admin = adminConnection(); Statement statement = admin.createStatement();
+             ResultSet rows = statement.executeQuery("""
+                     SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+                            EXISTS (SELECT 1 FROM pg_policies p
+                                     WHERE p.schemaname = 'public' AND p.tablename = c.relname
+                                       AND p.policyname = 'tenant_isolation'
+                                       AND p.qual LIKE '%app.tenant_id%'
+                                       AND p.with_check LIKE '%app.tenant_id%') AS tenant_policy
+                       FROM pg_class c
+                       JOIN pg_namespace n ON n.oid = c.relnamespace
+                      WHERE n.nspname = 'public'
+                        AND c.relname IN ('academy_assistant_conversations', 'academy_assistant_turns',
+                                          'academy_assistant_outbox')
+                     """)) {
+            int checked = 0;
+            while (rows.next()) {
+                checked++;
+                assertThat(rows.getBoolean("relrowsecurity")).as(rows.getString("relname") + " RLS enabled").isTrue();
+                assertThat(rows.getBoolean("relforcerowsecurity")).as(rows.getString("relname") + " RLS forced").isTrue();
+                assertThat(rows.getBoolean("tenant_policy")).as(rows.getString("relname") + " tenant policy").isTrue();
+            }
+            assertThat(checked).as("all academy-assistant storage tables are checked").isEqualTo(3);
+        }
+    }
+
+    @Test
     void examAnswerKeyRevisionTableForcesTenantRls() throws Exception {
         try (Connection admin = adminConnection();
              Statement st = admin.createStatement();
@@ -1327,6 +1453,54 @@ class MigrationsRlsIntegrationTest {
             rs.next();
             return rs.getInt(1);
         }
+    }
+
+    private static void assertAssistantRowCounts(Connection conn, long conversationId, long turnId,
+                                                  long outboxId, int expected) throws Exception {
+        assertThat(countAssistantRow(conn, "academy_assistant_conversations", conversationId))
+                .as("conversation row is visible only to its tenant")
+                .isEqualTo(expected);
+        assertThat(countAssistantRow(conn, "academy_assistant_turns", turnId))
+                .as("turn row is visible only to its tenant")
+                .isEqualTo(expected);
+        assertThat(countAssistantRow(conn, "academy_assistant_outbox", outboxId))
+                .as("outbox row is visible only to its tenant")
+                .isEqualTo(expected);
+    }
+
+    private static int countAssistantRow(Connection conn, String table, long id) throws Exception {
+        // Table names are fixed call-site constants from this test, never caller input.
+        try (PreparedStatement statement = conn.prepareStatement(
+                "SELECT count(*) FROM " + table + " WHERE id = ?")) {
+            statement.setLong(1, id);
+            try (ResultSet rows = statement.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+                return rows.getInt(1);
+            }
+        }
+    }
+
+    private static int[] updateAssistantRows(Connection conn, long conversationId, long turnId,
+                                              long outboxId) throws Exception {
+        int conversationUpdates;
+        int turnUpdates;
+        int outboxUpdates;
+        try (PreparedStatement statement = conn.prepareStatement(
+                "UPDATE academy_assistant_conversations SET context_version = context_version + 1 WHERE id = ?")) {
+            statement.setLong(1, conversationId);
+            conversationUpdates = statement.executeUpdate();
+        }
+        try (PreparedStatement statement = conn.prepareStatement(
+                "UPDATE academy_assistant_turns SET generation = generation + 1 WHERE id = ?")) {
+            statement.setLong(1, turnId);
+            turnUpdates = statement.executeUpdate();
+        }
+        try (PreparedStatement statement = conn.prepareStatement(
+                "UPDATE academy_assistant_outbox SET available_at = available_at + interval '1 second' WHERE id = ?")) {
+            statement.setLong(1, outboxId);
+            outboxUpdates = statement.executeUpdate();
+        }
+        return new int[] {conversationUpdates, turnUpdates, outboxUpdates};
     }
 
     private static void insertExam(Statement statement, long examId, long tenantId, String name)

@@ -96,6 +96,29 @@ public class StudentServiceAdapter implements StudentService {
                 .toList();
     }
 
+    @Override
+    public long countActiveStudents(String tenantSlug) {
+        return studentRepository.countByIsActive(true);
+    }
+
+    @Override
+    public AssistantStudentListData listActiveStudents(String tenantSlug, int page, int size) {
+        if (page < 0 || size < 1 || size > 50) {
+            throw new IllegalArgumentException("Invalid assistant student page");
+        }
+        var result = studentRepository.findByIsActive(true,
+                org.springframework.data.domain.PageRequest.of(page, size,
+                        org.springframework.data.domain.Sort.by("id").ascending()));
+        return new AssistantStudentListData(
+                result.getContent().stream()
+                        .map(student -> new AssistantStudentData(student.getId(), student.getStudentName(), student.isActive()))
+                        .toList(),
+                result.getTotalElements(),
+                result.getNumber(),
+                result.getSize(),
+                result.hasNext());
+    }
+
     private StudentData toData(Student s) {
         return new StudentData(
                 s.getId(),
