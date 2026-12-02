@@ -24,6 +24,10 @@ public enum Role {
         this.level = level;
     }
 
+    public boolean requiresActiveStaffProfile() {
+        return this == MANAGER || this == INSTRUCTOR;
+    }
+
     public int getLevel() {
         return level;
     }

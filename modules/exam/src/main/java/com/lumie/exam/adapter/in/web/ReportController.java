@@ -13,6 +13,7 @@ import com.lumie.common.tenant.TenantContextHolder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -69,7 +70,8 @@ public class ReportController {
     ) {
         AuthorizationGuard.requireStaff();
         if (idempotencyKey != null) {
-            return idempotencyService.executeOnce(
+            reportJobService.requireBatchCreationAccess(examId, request.studentIds());
+            return idempotencyService.executeOnceAtomically(
                     idempotencyKey,
                     REPORTS_BATCH_SCOPE,
                     java.util.Map.of("examId", examId, "request", request),
@@ -93,7 +95,8 @@ public class ReportController {
             @PathVariable Long jobId
     ) {
         AuthorizationGuard.requireStaff();
-        return ResponseEntity.ok(reportJobService.getJobStatus(jobId));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(reportJobService.getJobStatus(examId, jobId));
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
@@ -112,13 +115,14 @@ public class ReportController {
             @PathVariable Long jobId
     ) {
         AuthorizationGuard.requireStaff();
-        byte[] zipBytes = reportJobService.getZipBytes(jobId);
+        byte[] zipBytes = reportJobService.getZipBytes(examId, jobId);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("application/zip"));
+        headers.setCacheControl("no-store");
         headers.set(HttpHeaders.CONTENT_DISPOSITION,
                 ContentDisposition.attachment()
-                        .filename(reportJobService.getZipFilename(jobId), StandardCharsets.UTF_8)
+                        .filename(reportJobService.getZipFilename(examId, jobId), StandardCharsets.UTF_8)
                         .build()
                         .toString());
 

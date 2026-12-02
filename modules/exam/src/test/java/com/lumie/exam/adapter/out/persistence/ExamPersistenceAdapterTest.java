@@ -34,7 +34,7 @@ class ExamPersistenceAdapterTest {
     @Test
     void everyPortOperationDelegates() throws Exception {
         PersistenceAdapterContractAssertions.everyPortOperationDelegates(
-                ExamPersistencePort.class, ExamJpaRepository.class, adapter, jpaRepository);
+                ExamPersistencePort.class, ExamJpaRepository.class, adapter, jpaRepository,java.util.Set.of("findExactName"));
     }
 
     @Test
@@ -47,6 +47,20 @@ class ExamPersistenceAdapterTest {
 
         verify(jpaRepository).findById(1L);
         verify(jpaRepository).findByIdForUpdate(2L);
+    }
+
+    @Test void exactChatbotLookupPreservesUnrestrictedAndStudentRestrictedBranches() {
+        var page=PageRequest.of(0,21);
+        when(jpaRepository.findExactNameBySource("시험",com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT,page)).thenReturn(Page.empty(page));
+        when(jpaRepository.findExactVisibleName("시험",List.of(11L),page)).thenReturn(Page.empty(page));
+        assertThat(adapter.findExactName("시험",null,page)).isEmpty();
+        assertThat(adapter.findExactName("시험",List.of(11L),page)).isEmpty();
+        verify(jpaRepository).findExactNameBySource("시험",com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT,page);
+        verify(jpaRepository).findExactVisibleName("시험",List.of(11L),page);
+    }
+    @Test void emptyStudentPermissionNeverBecomesUnrestrictedExamLookup() {
+        assertThat(adapter.findExactName("시험",List.of(),PageRequest.of(0,21))).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(jpaRepository);
     }
 
     @Test

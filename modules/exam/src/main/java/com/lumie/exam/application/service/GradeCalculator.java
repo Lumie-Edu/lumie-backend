@@ -59,14 +59,15 @@ public class GradeCalculator {
      */
     public int calculateRelativeGrade(int score, List<Integer> allScores, GradeScale gradeScale) {
         if (allScores == null || allScores.isEmpty()) {
-            return gradeScale == GradeScale.FIVE_GRADE ? 3 : 5;
+            return calculateRelativeGrade(0, 0, gradeScale);
         }
+        long higherCount = allScores.stream().filter(s -> s > score).count();
+        return calculateRelativeGrade(higherCount, allScores.size(), gradeScale);
+    }
 
-        long higherCount = allScores.stream()
-                .filter(s -> s > score)
-                .count();
-
-        double percentile = (double) higherCount / allScores.size() * 100;
+    int calculateRelativeGrade(long higherCount, long resultCount, GradeScale gradeScale) {
+        if (resultCount == 0) return gradeScale == GradeScale.FIVE_GRADE ? 3 : 5;
+        double percentile = (double) higherCount / resultCount * 100;
         return getGradeFromPercentile(percentile, gradeScale);
     }
 

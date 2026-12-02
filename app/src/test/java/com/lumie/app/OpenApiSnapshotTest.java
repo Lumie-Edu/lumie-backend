@@ -45,6 +45,44 @@ class OpenApiSnapshotTest extends FullContextTestBase {
         this.mockMvc = mockMvc;
     }
 
+    @Test void legacyScalarFilterSchemaDescribesTheActualWireValues() throws Exception {
+        var raw=mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var schemas=MAPPER.readTree(raw).path("components").path("schemas");
+        var arguments=schemas.path("LegacyReadArguments");
+        var filter=arguments.path("properties").path("filters").path("additionalProperties");
+        if (filter.has("$ref")) filter=schemas.path(filter.path("$ref").asText().replace("#/components/schemas/",""));
+        assertThat(filter.has("type")).as("Scalar union must not also require an object").isFalse();
+        assertThat(filter.path("oneOf")).hasSize(2);
+        var types=new java.util.HashSet<String>();filter.path("oneOf").forEach(item -> types.add(item.path("type").asText()));
+        assertThat(types).containsExactlyInAnyOrder("string","integer");
+        assertThat(arguments.path("additionalProperties").asBoolean(true)).isFalse();
+        assertThat(arguments.path("properties").path("query").path("nullable").asBoolean()).isTrue();
+        assertThat(arguments.path("properties").path("selectionHandle").path("nullable").asBoolean()).isTrue();
+        assertThat(arguments.path("properties").path("filters").path("maxProperties").asInt()).isEqualTo(6);
+    }
+
+    @Test
+    void chatbotContractDescribesAsyncAndNullableResponses() throws Exception {
+        var raw = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var spec = MAPPER.readTree(raw);
+        var paths = spec.path("paths");
+        var conversations = paths.path("/v1/chatbot/conversations");
+        assertThat(conversations.path("post").path("responses").has("201")).isTrue();
+        var conversation = paths.path("/v1/chatbot/conversations/{conversationId}");
+        assertThat(conversation.path("get").path("responses").has("200")).isTrue();
+        assertThat(conversation.path("delete").path("responses").has("204")).isTrue();
+        var turns = paths.path("/v1/chatbot/conversations/{conversationId}/turns");
+        assertThat(turns.path("post").path("responses").has("202")).isTrue();
+        var schemas = spec.path("components").path("schemas");
+        var payload = schemas.path("TurnResponse").path("properties").path("response");
+        if (payload.has("$ref")) {
+            payload = schemas.path(payload.path("$ref").asText().replace("#/components/schemas/", ""));
+        }
+        assertThat(payload.path("nullable").asBoolean()).isTrue();
+        assertThat(payload.path("type").asText()).isEqualTo("object");
+    }
+
     @Test
     @DisplayName("ATDD-US1-003:example-001 shared contract drift blocks integration")
     void specMatchesCommittedSnapshot() throws Exception {

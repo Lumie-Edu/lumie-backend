@@ -1,5 +1,7 @@
 package com.lumie.staff.adapter.out.persistence;
 
+import com.lumie.staff.api.StaffSessionAccess.SessionAccess;
+import com.lumie.staff.api.StaffService.TerminationCandidate;
 import com.lumie.staff.application.port.out.StaffPersistencePort;
 import com.lumie.staff.domain.entity.Staff;
 import jakarta.persistence.criteria.Predicate;
@@ -21,6 +23,34 @@ public class StaffPersistenceAdapter implements StaffPersistencePort {
     private final StaffJpaRepository repository;
     @Override public Optional<Staff> findById(Long id) { return repository.findById(id); }
     @Override public Optional<Staff> findByUserId(Long userId) { return repository.findByUserId(userId); }
+    @Override
+    public List<Long> findActiveStaffIdsByUserIds(List<Long> userIds) {
+        return repository.findActiveStaffIdsByUserIds(userIds);
+    }
+
+    @Override
+    public Optional<TerminationCandidate> findTerminationCandidate(long accountId) {
+        return repository.findTerminationCandidate(accountId);
+    }
+
+    @Override
+    public Optional<Long> findAccountIdByStaffId(long staffId) {
+        return repository.findAccountIdByStaffId(staffId);
+    }
+
+    @Override
+    public List<Boolean> findStaffActivationByAccountIds(List<Long> accountIds) {
+        return repository.findStaffActivationByAccountIds(accountIds);
+    }
+
+    @Override
+    public Optional<SessionAccess> findSessionAccess(long accountId) {
+        return repository.findSessionAccess(accountId);
+    }
+
+    @Override public Optional<Long> findActiveStaffIdByUserId(Long userId) {
+        return repository.findActiveStaffIdByUserId(userId);
+    }
     @Override public Optional<Staff> findByUserLoginId(String userLoginId) { return repository.findByUserLoginId(userLoginId); }
     @Override public boolean existsByUserLoginId(String userLoginId) { return repository.existsByUserLoginId(userLoginId); }
     @Override public boolean existsByCanonicalPhone(String phone) { return repository.existsByCanonicalPhone(phone); }
@@ -49,7 +79,12 @@ public class StaffPersistenceAdapter implements StaffPersistencePort {
         };
         if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) return repository.findAll(spec, pageable);
         var orders = pageable.getSort().stream()
-                .map(order -> order.withProperty("name".equals(order.getProperty()) ? "canonicalName" : order.getProperty()))
+                .map(order -> switch (order.getProperty()) {
+                    case "name" -> order.withProperty("canonicalName");
+                    case "employmentStatus" -> order.withProperty("isActive")
+                            .with(order.isAscending() ? Sort.Direction.DESC : Sort.Direction.ASC);
+                    default -> order;
+                })
                 .toList();
         Pageable sortedPageable = new OffsetPageable(pageable.getPageNumber(), pageable.getPageSize(),
                 pageable.getOffset(), Sort.by(orders));

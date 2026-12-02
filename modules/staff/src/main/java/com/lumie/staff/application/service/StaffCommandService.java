@@ -1,5 +1,6 @@
 package com.lumie.staff.application.service;
 
+import com.lumie.staff.api.StaffTerminationService;
 import com.lumie.staff.application.dto.request.StaffRequest;
 import com.lumie.staff.application.dto.request.StaffUpdateRequest;
 import com.lumie.staff.application.dto.response.StaffResponse;
@@ -37,7 +38,7 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class StaffCommandService {
+public class StaffCommandService implements StaffTerminationService {
 
     /** Roles a staff member can be created with via the staff module (OWNER is system-managed). */
     private static final EnumSet<Role> CREATABLE_ROLES = EnumSet.of(Role.MANAGER, Role.INSTRUCTOR);
@@ -162,13 +163,26 @@ public class StaffCommandService {
     }
 
     public void terminateStaff(Long id) {
-        String tenantSlug = TenantContextHolder.getRequiredTenant();
         Staff staff = staffRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(StaffErrorCode.STAFF_NOT_FOUND, "Staff not found with id: %d".formatted(id)));
+        terminate(staff);
+    }
+
+    @Override
+    public boolean terminateConfirmed(long staffId, long accountId, long expectedVersion) {
+        TenantContextHolder.getRequiredTenantId();
+        var target = staffRepository.findById(staffId)
+                .filter(staff -> staff.getUserId() == accountId && staff.getVersion() == expectedVersion && staff.isActive());
+        target.ifPresent(this::terminate);
+        return target.isPresent();
+    }
+
+    private void terminate(Staff staff) {
+        String tenantSlug = TenantContextHolder.getRequiredTenant();
         validateActorAuthority(staff, "terminate");
-        staff.terminate();
+        staff.deactivate();
         staffRepository.save(staff);
-        log.info("Staff terminated: {} in tenant: {}", id, tenantSlug);
+        log.info("Staff terminated: {} in tenant: {}", staff.getId(), tenantSlug);
     }
 
     public void resetStaffPassword(Long id) {

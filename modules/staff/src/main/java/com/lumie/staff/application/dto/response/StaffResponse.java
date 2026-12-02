@@ -16,7 +16,7 @@ public record StaffResponse(
     @Schema(nullable = true) String role,
     @Schema(nullable = true) String staffMemo,
     Boolean isActive,
-    EmploymentStatus employmentStatus,
+    @Schema(description = "Compatibility status derived from isActive", deprecated = true) EmploymentStatus employmentStatus,
     @Schema(nullable = true) String avatarSeed,
     Instant createdAt,
     Instant updatedAt
@@ -36,7 +36,7 @@ public record StaffResponse(
             staff.getRole(),
             staff.getStaffMemo(),
             staff.isActive(),
-            staff.getEmploymentStatus(),
+            staff.isActive() ? EmploymentStatus.ACTIVE : EmploymentStatus.INACTIVE,
             avatarSeed,
             staff.getCreatedAt(),
             staff.getUpdatedAt()

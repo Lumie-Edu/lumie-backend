@@ -96,6 +96,109 @@ tasks.bootJar {
     archiveFileName.set("lumie-backend.jar")
 }
 
+// One isolated owning route for the semantic-v2 BDD/ATDD feature files.
+// The tag override is for incremental RED/GREEN work; the default retains every fake-model scenario.
+tasks.register<Test>("semanticChatbotAcceptanceTest") {
+    group = "verification"
+    description = "Runs semantic-v2 API acceptance with migrated restricted databases and real domain services."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    dependsOn(tasks.testClasses)
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    val matchedWorker = providers.gradleProperty("semanticWorkerRoot")
+    doFirst {
+        if (!matchedWorker.isPresent) throw GradleException("semanticChatbotAcceptanceTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
+    }
+    systemProperty("cucumber.filter.tags", providers.gradleProperty("semanticTags")
+        .getOrElse("@semantic_v2 and not @model_evaluation"))
+    providers.gradleProperty("semanticWorkerRoot").orNull?.let {
+        val workerRoot = file(it)
+        systemProperty("lumie.semantic.workerRoot", workerRoot.absolutePath)
+        systemProperty("lumie.semantic.workerHelper", "true")
+        // Python runs out of process: make its actual source/contract inputs part of test caching.
+        inputs.files(
+            fileTree(workerRoot.resolve("services/chatbot/src")) { include("**/*.py") },
+            fileTree(workerRoot.resolve("services/chatbot/tests/acceptance")) { include("**/*.py") },
+            fileTree(workerRoot.resolve("libs/common")) { include("**/*.py") },
+            workerRoot.resolve("services/chatbot/main.py"),
+            workerRoot.resolve("services/chatbot/pyproject.toml"),
+            workerRoot.resolve("services/chatbot/requirements.txt"),
+            workerRoot.resolve("services/chatbot/uv.lock"),
+            workerRoot.resolve("services/chatbot/.python-version"),
+            workerRoot.resolve("uv.lock"),
+        ).withPropertyName("semanticWorkerSources")
+    }
+    if (providers.gradleProperty("semanticRealModel").getOrElse("false").toBoolean()) {
+        systemProperty("lumie.semantic.realModel", "true")
+    }
+    useJUnitPlatform { includeEngines("junit-platform-suite", "cucumber") }
+}
+
+tasks.named<Test>("integrationTest") {
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
+}
+
+// This suite has one owning task with its matched Worker and tag policy.
+tasks.named<Test>("test") {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
+}
+tasks.named("check") {
+    dependsOn("semanticChatbotAcceptanceTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
+}
+
+tasks.register<Test>("semanticChatbotLoadTest") {
+    group = "verification"
+    description = "Measures 200 code-only questions at concurrency 20 over real HTTP, Outbox and RabbitMQ."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    dependsOn(tasks.testClasses)
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
+    val matchedWorker = providers.gradleProperty("semanticWorkerRoot")
+    doFirst {
+        if (!matchedWorker.isPresent) throw GradleException("semanticChatbotLoadTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
+    }
+    providers.gradleProperty("semanticWorkerRoot").orNull?.let {
+        val workerRoot = file(it)
+        systemProperty("lumie.semantic.workerRoot", workerRoot.absolutePath)
+        inputs.dir(workerRoot.resolve("services/chatbot/src"))
+        inputs.dir(workerRoot.resolve("services/chatbot/tests/acceptance"))
+        inputs.dir(workerRoot.resolve("libs/common"))
+        inputs.file(workerRoot.resolve("services/chatbot/uv.lock"))
+        inputs.file(workerRoot.resolve("services/chatbot/.python-version"))
+    }
+    val report = providers.gradleProperty("semanticLoadReport")
+        .getOrElse(layout.buildDirectory.file("reports/semantic-load/result.json").get().asFile.absolutePath)
+    systemProperty("lumie.semantic.loadReport", report)
+    outputs.file(report)
+    outputs.upToDateWhen { false }
+    useJUnitPlatform { includeEngines("junit-jupiter") }
+}
+
+tasks.register<Test>("semanticMaintenanceIntegrationTest") {
+    group = "verification"
+    description = "Checks assistant maintenance with real restricted tenant transactions."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    dependsOn(tasks.testClasses)
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
+    useJUnitPlatform { includeEngines("junit-jupiter") }
+}
+
+tasks.register<Test>("semanticHttpContractTest") {
+    group = "verification"
+    description = "Checks signed assistant HTTP binding and validation against the real application."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    dependsOn(tasks.testClasses)
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
+    useJUnitPlatform { includeEngines("junit-jupiter") }
+}
+
 // The Tilt development image runs the compiled classpath directly rather than
 // keeping Gradle's bootRun process alive in the constrained development Pod.
 // This keeps DevTools on the runtime classpath while avoiding a second JVM.

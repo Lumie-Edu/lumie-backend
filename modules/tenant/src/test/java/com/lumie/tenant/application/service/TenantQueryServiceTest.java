@@ -1,6 +1,8 @@
 package com.lumie.tenant.application.service;
 
 import com.lumie.common.exception.ResourceNotFoundException;
+import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.tenant.api.TenantService.ChatbotBranding;
 import com.lumie.tenant.application.dto.response.PublicTenantResponse;
 import com.lumie.tenant.application.dto.response.TenantResponse;
 import com.lumie.tenant.application.port.out.TenantPersistencePort;
@@ -18,6 +20,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -151,5 +155,29 @@ class TenantQueryServiceTest {
 
         assertThatThrownBy(() -> tenantQueryService.getCurrentPublicTenant("suspended-academy"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void usesCurrentTenantIdentityForBothChatbotProjections() {
+        when(tenantPersistencePort.findChatbotIdentity(17L, "test-academy"))
+                .thenReturn(Optional.of("Legal Academy"));
+        when(tenantPersistencePort.findChatbotBranding(17L, "test-academy"))
+                .thenReturn(Optional.of(new ChatbotBranding("표시 학원", true)));
+
+        TenantContextHolder.withinContext("test-academy", 17L, () -> {
+            assertThat(tenantQueryService.getCurrentChatbotIdentity()).contains("Legal Academy");
+            assertThat(tenantQueryService.getCurrentChatbotBranding())
+                    .contains(new ChatbotBranding("표시 학원", true));
+        });
+        verifyNoMoreInteractions(tenantPersistencePort);
+    }
+
+    @Test
+    void rejectsUnboundChatbotTenantContextBeforeReadingGlobalRegistry() {
+        assertThatThrownBy(tenantQueryService::getCurrentChatbotIdentity)
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(tenantQueryService::getCurrentChatbotBranding)
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(tenantPersistencePort);
     }
 }

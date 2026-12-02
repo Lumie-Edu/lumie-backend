@@ -27,7 +27,9 @@ public class AssignmentPersistenceAdapter implements AssignmentPersistencePort {
     private final AssignmentJpaRepository repository;
 
     @Override public Page<Assignment> findByTargetClassId(Long classId, Pageable pageable) { return repository.findByTargetClassId(classId, pageable); }
+    @Override public boolean existsById(Long id) { return repository.existsById(id); }
     @Override public List<Assignment> findByIdIn(Collection<Long> ids) { return repository.findByIdIn(ids); }
+    @Override public List<Assignment> findByLinkedExamIdIn(Collection<Long> ids) { return ids.isEmpty()?List.of():repository.findByLinkedExamIdIn(ids); }
     @Override public List<Assignment> findActiveByTargetClassId(Long classId, Instant now) { return repository.findActiveByTargetClassId(classId, now); }
 
     @Override

@@ -14,6 +14,7 @@ import com.lumie.auth.domain.vo.AuthSession;
 import com.lumie.auth.domain.vo.SessionMetadata;
 import com.lumie.common.exception.ResourceNotFoundException;
 import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.staff.api.StaffSessionAccess;
 import com.lumie.tenant.api.TenantService;
 import com.lumie.tenant.api.TenantService.TenantData;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class AuthSessionService {
     private final SessionPersistencePort sessionPersistencePort;
     private final PasswordEncoder passwordEncoder;
     private final LoginSessionHelper loginSessionHelper;
+    private final StaffSessionAccess staffSessionAccess;
 
     public LoginResponse login(LoginRequest request, SessionMetadata metadata) {
         TenantData tenant = resolveLoginTenant(request);
@@ -48,7 +50,12 @@ public class AuthSessionService {
             if (!passwordEncoder.matches(request.password(), user.passwordHash())) {
                 throw new InvalidCredentialsException();
             }
-            AuthSession session = loginSessionHelper.create(user, tenant.slug(), tenant.id(), metadata);
+            var staffSessionGeneration = user.role().requiresActiveStaffProfile()
+                    ? staffSessionAccess.findSessionAccess(user.id())
+                            .orElseThrow(() -> new UserDisabledException("User account is disabled")).generation()
+                    : null;
+            AuthSession session = loginSessionHelper.create(user, tenant.slug(), tenant.id(), metadata,
+                    staffSessionGeneration);
             return LoginResponse.of(session, user.toUserResponse(tenant.slug(), tenant.onboardingCompletedAt()));
         });
         logLoginSuccess(tenant, response.user());

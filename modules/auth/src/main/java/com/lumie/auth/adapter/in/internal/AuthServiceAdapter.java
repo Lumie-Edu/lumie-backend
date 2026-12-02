@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -37,6 +38,59 @@ public class AuthServiceAdapter implements AuthService {
     @Override
     public Map<Long, String> getUserRoles(Collection<Long> userIds) {
         return userLookupPort.getUserRoles(userIds);
+    }
+
+    @Override
+    public Optional<String> getActiveUserRole(Long userId) {
+        return userLookupPort.findActiveRoleById(userId).map(Role::name);
+    }
+
+    @Override
+    public Optional<String> getUserDisplayName(Long userId) {
+        return userLookupPort.findDisplayNameById(userId);
+    }
+
+    @Override
+    public Map<Long, String> getUserDisplayNames(Collection<Long> userIds) {
+        return userLookupPort.findDisplayNamesByIds(userIds);
+    }
+
+    @Override
+    public List<AccountPhoneLink> findAccountLinksByPhones(java.util.Collection<String> canonicalPhones) {
+        if (canonicalPhones.size() > 1000) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        return userLookupPort.findAccountLinksByPhones(canonicalPhones);
+    }
+
+    @Override
+    public java.util.Map<Long, ReportContact> reportContacts(java.util.Collection<Long> accountIds) {
+        return userLookupPort.reportContacts(accountIds);
+    }
+
+    @Override
+    public List<NamedAccount> findAccountsByDisplayName(String name, int limit) {
+        if (name == null || name.isBlank() || name.length() > 200 || limit < 1 || limit > 1001) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        return userLookupPort.findAccountsByDisplayName(name.strip(), limit);
+    }
+
+    @Override
+    public List<Long> findAccountIdsByDisplayName(String name, int limit) {
+        return userLookupPort.findAccountIdsByDisplayName(validDisplayName(name, limit), limit);
+    }
+
+    @Override
+    public List<Long> findActiveAccountIdsByDisplayName(String name, int limit) {
+        return userLookupPort.findActiveAccountIdsByDisplayName(validDisplayName(name, limit), limit);
+    }
+
+    private static String validDisplayName(String name, int limit) {
+        if (name == null || name.isBlank() || name.length() > 200 || limit < 1 || limit > 1001) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        return name.strip();
     }
 
     @Override

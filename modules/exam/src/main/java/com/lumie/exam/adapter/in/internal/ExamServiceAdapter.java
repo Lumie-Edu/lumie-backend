@@ -12,6 +12,7 @@ import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
 import com.lumie.exam.application.service.ResultCommandService;
 import com.lumie.exam.application.service.StudentGradeQueryService;
+import com.lumie.exam.application.service.ChatbotExamQueryService;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.ExamSource;
@@ -30,6 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Instant;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -45,6 +48,30 @@ public class ExamServiceAdapter implements ExamService {
     private final GradeCalculator gradeCalculator;
     private final StudentGradeQueryService studentGradeQueryService;
     private final ExamQuestionTypeService examQuestionTypeService;
+    private final ChatbotExamQueryService chatbotQueries;
+    @Override public ChatbotScoreHistory getChatbotStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size) {
+        return withinTenant(tenantSlug,() -> chatbotQueries.studentHistory(studentId,examId,page,size));
+    }
+
+    @Override public ChatbotExamMatches findExactChatbotExams(String tenantSlug,String name,List<Long> permissionStudentIds) {
+        return withinTenant(tenantSlug,() -> chatbotQueries.findExact(name,permissionStudentIds));
+    }
+    @Override public Optional<ChatbotExamDescriptor> getChatbotExam(String tenantSlug,Long examId,List<Long> permissionStudentIds) {
+        return withinTenant(tenantSlug,() -> chatbotQueries.get(examId,permissionStudentIds));
+    }
+    @Override
+    public ChatbotExamMatches findExactChatbotAssignmentExams(String tenantSlug, String name) {
+        return withinTenant(tenantSlug, () -> chatbotQueries.findExactAssignmentExam(name));
+    }
+
+    @Override
+    public Optional<ChatbotExamDescriptor> getChatbotAssignmentExam(String tenantSlug, Long examId) {
+        return withinTenant(tenantSlug, () -> chatbotQueries.getAssignmentExam(examId));
+    }
+
+    @Override public ChatbotExamAggregate summarizeChatbotExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow) {
+        return withinTenant(tenantSlug,() -> chatbotQueries.summarize(examId,cohortStudentIds,scoreBelow));
+    }
 
     @Override
     public void seedTenantQuestionTypeDefaults(String tenantSlug, Long tenantId, List<String> subjects) {
@@ -82,6 +109,50 @@ public class ExamServiceAdapter implements ExamService {
                         grade.studentName(), grade.score(), grade.rank(), grade.percentile(), grade.grade(),
                         grade.examCategory().name(), grade.isPassed(), grade.submittedAt().toString()))
                 .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChatbotExamData> searchChatbotExams(String tenantSlug, String keyword) {
+        String normalized = keyword == null ? "" : keyword.strip().toLowerCase(java.util.Locale.ROOT);
+        return withinTenant(tenantSlug, () -> java.util.Arrays.stream(ExamSource.values())
+                .flatMap(source -> examRepository.findBySource(source).stream())
+                .filter(exam -> exam.getName().toLowerCase(java.util.Locale.ROOT).contains(normalized))
+                .sorted(Comparator.comparing(Exam::getName).thenComparing(Exam::getId))
+                .limit(50)
+                .map(exam -> new ChatbotExamData(
+                        exam.getId(), exam.getName(), exam.getCategory().name(),
+                        exam.getGradingType() == null ? null : exam.getGradingType().name(),
+                        exam.getGradeScale() == null ? null : exam.getGradeScale().name(),
+                        exam.getPassScore()))
+                .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChatbotExamStatisticsData getChatbotExamStatistics(String tenantSlug, Long examId) {
+        return withinTenant(tenantSlug, () -> {
+            List<StudentGradeData> grades = getStudentGradesForAssignment(tenantSlug, examId);
+            TreeMap<Integer, Long> distribution = new TreeMap<>();
+            grades.forEach(grade -> distribution.merge(grade.score(), 1L, Long::sum));
+            Double average = grades.isEmpty() ? null
+                    : grades.stream().mapToInt(StudentGradeData::score).average().orElseThrow();
+            return new ChatbotExamStatisticsData(grades.size(), average, distribution, Instant.now().toString());
+        });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChatbotStudentScoreData> getChatbotStudentScores(String tenantSlug, Long examId, Long studentId) {
+        return withinTenant(tenantSlug, () -> {
+            String examName = examRepository.findById(examId).map(Exam::getName).orElse(null);
+            return getStudentGradesForAssignment(tenantSlug, examId).stream()
+                    .filter(grade -> studentId.equals(grade.studentId()))
+                    .map(grade -> new ChatbotStudentScoreData(
+                            grade.studentId(), grade.score(), grade.grade(), grade.isPassed(),
+                            examName, grade.submittedAt()))
+                    .toList();
+        });
     }
 
     @Override

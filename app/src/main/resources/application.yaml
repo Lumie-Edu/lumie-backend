@@ -185,8 +185,6 @@ lumie:
       url: ${REPORT_SVC_URL:http://localhost:8002}
     analysis:
       url: ${ANALYSIS_SVC_URL:http://localhost:8000}
-    chatbot:
-      url: ${CHATBOT_SVC_URL:http://localhost:18002}
   cors:
     allowed-origins:
       - https://lumie-edu.com
@@ -194,6 +192,7 @@ lumie:
       - http://localhost:3000
   internal:
     hmac-secret: ${LUMIE_INTERNAL_HMAC_SECRET:?LUMIE_INTERNAL_HMAC_SECRET env var required (Vault → VSO → K8s Secret)}
+    chatbot-hmac-secret: ${LUMIE_INTERNAL_CHATBOT_HMAC_SECRET:}
   sms:
     provider: ${LUMIE_SMS_PROVIDER:mock}
     dispatch-batch-size: ${LUMIE_SMS_DISPATCH_BATCH_SIZE:50}

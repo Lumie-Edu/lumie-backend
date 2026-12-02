@@ -15,6 +15,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,7 +32,17 @@ class ExamResultPersistenceAdapterTest {
     @Test
     void everyPortOperationDelegates() throws Exception {
         PersistenceAdapterContractAssertions.everyPortOperationDelegates(
-                ExamResultPersistencePort.class, ExamResultJpaRepository.class, adapter, jpaRepository);
+                ExamResultPersistencePort.class, ExamResultJpaRepository.class, adapter, jpaRepository,java.util.Set.of("existsVisibleChatbotResult", "findChatbotScores"));
+    }
+
+    @Test void chatbotAuthorizationChecksOnlyNonDeletedResultsInTheExplicitStudentSet() {
+        when(jpaRepository.existsByExamIdAndStudentIdInAndStudentDeletedFalse(8L,List.of(11L))).thenReturn(true);
+        assertThat(adapter.existsVisibleChatbotResult(8L,List.of(11L))).isTrue();
+        verify(jpaRepository).existsByExamIdAndStudentIdInAndStudentDeletedFalse(8L,List.of(11L));
+    }
+    @Test void emptyStudentPermissionHasNoAuthorizationQuery() {
+        assertThat(adapter.existsVisibleChatbotResult(8L,List.of())).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(jpaRepository);
     }
 
     @Test
@@ -78,5 +90,18 @@ class ExamResultPersistenceAdapterTest {
         assertThat(adapter.save(result)).isSameAs(result);
         assertThatThrownBy(() -> adapter.deleteById(9L)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("database unavailable");
+    }
+    @Test
+    void chatbotScoresDistinguishAcademyWideEmptyAndRestrictedCohorts() {
+        var matched = List.of(mock(ExamResultPersistencePort.ChatbotScoreRow.class));
+        when(jpaRepository.findChatbotScores(8L, null)).thenReturn(matched);
+        when(jpaRepository.findChatbotCohortScores(8L, List.of(11L), 80)).thenReturn(matched);
+
+        assertThat(adapter.findChatbotScores(8L, null, null)).isEqualTo(matched);
+        assertThat(adapter.findChatbotScores(8L, List.of(), 80)).isEmpty();
+        assertThat(adapter.findChatbotScores(8L, List.of(11L), 80)).isEqualTo(matched);
+        verify(jpaRepository).findChatbotScores(8L, null);
+        verify(jpaRepository).findChatbotCohortScores(8L, List.of(11L), 80);
+        verifyNoMoreInteractions(jpaRepository);
     }
 }

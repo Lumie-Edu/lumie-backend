@@ -1,0 +1,31 @@
+package com.lumie.app.chatbot.semantic;
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+@Tag("integration")
+@TestPropertySource(properties = "lumie.internal.chatbot-hmac-secret=" + ChatbotScopedSigningIntegrationTest.KEY)
+class ChatbotScopedSigningIntegrationTest extends SemanticApiTestBase {
+    static final String KEY = "synthetic-assistant-dedicated-signing-key";
+    private final MockMvc mvc;
+
+    ChatbotScopedSigningIntegrationTest(MockMvc mvc) {
+        this.mvc = mvc;
+    }
+
+    @Test
+    void dedicatedSignerIsRequiredAndCanReachBothChatbotControllers() throws Exception {
+        String body = "{\"eventId\":\"00000000-0000-0000-0000-000000000000\",\"generation\":1}";
+        for (String prefix : new String[]{"/internal/chatbot", "/internal/chatbot/v2"}) {
+            String path = prefix + "/turns/999999/claim";
+            mvc.perform(SemanticInternalRequests.signedPost(path, "semantic-a", body))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(SemanticInternalRequests.signedChatbotPost(path, "semantic-a", body, KEY))
+                    .andExpect(status().isNotFound());
+        }
+    }
+}

@@ -1,6 +1,9 @@
 package com.lumie.app;
 
+import com.lumie.auth.api.AuthService;
+import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.exam.application.dto.request.ReportCallbackRequest;
 import com.lumie.exam.application.port.out.OmrStoragePort;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
@@ -62,6 +65,8 @@ class ReportCallbackStateIntegrationTest extends FullContextTestBase {
     private OmrStoragePort storagePort;
     @MockitoBean
     private StudentService studentService;
+    @MockitoBean
+    private AuthService authService;
 
     ReportCallbackStateIntegrationTest(
             @Autowired TransactionTemplate transactions,
@@ -269,7 +274,17 @@ class ReportCallbackStateIntegrationTest extends FullContextTestBase {
             assertThat(completed.getSuccessCount()).isEqualTo(1);
             assertThat(completed.getZipFileKey()).isNull();
 
-            assertThat(reportJobService.getZipBytes(data.jobId())).containsExactly(zip);
+            given(authService.getActiveUserRole(890_900L)).willReturn(java.util.Optional.of("OWNER"));
+            given(studentService.findAccountLinksByStudentIds(List.of(993_001L, 993_002L))).willReturn(List.of(
+                    new StudentService.StudentAccountLink(993_001L, 993_101L),
+                    new StudentService.StudentAccountLink(993_002L, 993_102L)));
+            UserContextHolder.setUserId(890_900L);
+            UserContextHolder.setUserRole(Role.OWNER);
+            try {
+                assertThat(reportJobService.getZipBytes(data.examId(), data.jobId())).containsExactly(zip);
+            } finally {
+                UserContextHolder.clear();
+            }
             var rebuilt = jobRepository.findById(data.jobId()).orElseThrow();
             assertThat(rebuilt.getProcessedReports()).isEqualTo(2);
             assertThat(rebuilt.getFailCount()).isEqualTo(1);

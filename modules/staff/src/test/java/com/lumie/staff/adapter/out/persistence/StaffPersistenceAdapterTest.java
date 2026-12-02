@@ -69,6 +69,21 @@ class StaffPersistenceAdapterTest {
     }
 
     @Test
+    void statusSortingUsesTheActiveColumnAndPreservesIndependentSorts() {
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+        var asc = Sort.by(Sort.Order.asc("employmentStatus"), Sort.Order.desc("id"));
+        var desc = Sort.by(Sort.Order.desc("employmentStatus"));
+        adapter.search(true, null, PageRequest.of(0, 10, asc));
+        adapter.search(false, null, PageRequest.of(0, 10, desc));
+        ArgumentCaptor<Pageable> pages = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository, times(2)).findAll(any(Specification.class), pages.capture());
+
+        assertThat(pages.getAllValues().get(0).getSort()).isEqualTo(
+                Sort.by(Sort.Order.desc("isActive"), Sort.Order.desc("id")));
+        assertThat(pages.getAllValues().get(1).getSort()).isEqualTo(Sort.by(Sort.Order.asc("isActive")));
+    }
+
+    @Test
     void searchPreservesRosterOffsetWhenOwnerShiftsSecondPage() {
         Pageable requested = new OffsetPageableForTest(1, 2, 1, Sort.by("name"));
         when(repository.findAll(any(Specification.class), any(Pageable.class)))

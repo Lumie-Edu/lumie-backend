@@ -15,7 +15,6 @@ import com.lumie.common.auth.Role;
 import com.lumie.file.application.service.FileCommandService;
 import com.lumie.student.application.service.StudentQueryService;
 import com.lumie.classroom.application.service.ClassQueryService;
-import com.lumie.ai.application.service.SchemaDiscoveryService;
 import com.lumie.tenant.api.TenantService;
 import com.lumie.tenant.api.TenantStatus;
 import com.lumie.content.application.port.out.AnnouncementPersistencePort;
@@ -70,10 +69,6 @@ public class StaffApiAuthorizationSteps {
 
     // lint: allow B-no-field-injection -- Cucumber Spring injects scenario glue fields.
     @Autowired
-    private SchemaDiscoveryService schemaDiscoveryService;
-
-    // lint: allow B-no-field-injection -- Cucumber Spring injects scenario glue fields.
-    @Autowired
     private TenantService tenantService;
 
     // lint: allow B-no-field-injection -- Cucumber Spring injects scenario glue fields.
@@ -107,7 +102,7 @@ public class StaffApiAuthorizationSteps {
     @Given("an authenticated {string} session")
     public void anAuthenticatedSession(String roleName) {
         clearInvocations(authQueryService, studentQueryService, fileCommandService,
-                classQueryService, schemaDiscoveryService, tenantService, announcementRepository,
+                classQueryService, tenantService, announcementRepository,
                 announcementClassTargetRepository, fileService, classService, staffService, staffQueryService);
         sessionId = java.util.UUID.randomUUID().toString();
         Role role = Role.valueOf(roleName);
@@ -195,25 +190,28 @@ public class StaffApiAuthorizationSteps {
                 .content(body));
     }
 
-    @When("an internal HMAC caller requests the schema for {string}")
-    public void anInternalHmacCallerRequestsSchema(String tenantSlug) throws Exception {
+    @When("an internal HMAC caller sends a malformed chatbot claim for {string}")
+    public void anInternalHmacCallerSendsMalformedChatbotClaim(String tenantSlug) throws Exception {
         long timestamp = Instant.now().getEpochSecond();
-        String signature = signature(timestamp, tenantSlug, new byte[0]);
+        String body = "{\"generation\":1}";
+        String path = "/internal/chatbot/v2/turns/999999/claim";
+        String signature = chatbotSignature(path, timestamp, tenantSlug, body.getBytes(StandardCharsets.UTF_8));
         given(tenantService.getTenantBySlug(tenantSlug)).willReturn(Optional.of(new TenantService.TenantData(
                 20L, tenantSlug, "Test Tenant", TenantStatus.ACTIVE, null, null, null)));
-        given(schemaDiscoveryService.getSchemaDescription(tenantSlug)).willReturn("test schema");
         perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .get("/internal/chatbot/schema")
-                .param("tenantSlug", tenantSlug)
+                .post(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
                 .header("X-Tenant-Slug", tenantSlug)
                 .header("X-Timestamp", Long.toString(timestamp))
                 .header("X-Signature", signature));
     }
 
-    private static String signature(long timestamp, String tenantSlug, byte[] body) throws Exception {
+    private static String chatbotSignature(String path, long timestamp, String tenantSlug, byte[] body) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(
-                "test-hmac-secret-for-full-context-tests".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+                CucumberSpringConfiguration.CHATBOT_KEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        mac.update(("chatbot-v1\nPOST\n" + path + "\n").getBytes(StandardCharsets.UTF_8));
         mac.update(Long.toString(timestamp).getBytes(StandardCharsets.UTF_8));
         mac.update((byte) '\n');
         mac.update(tenantSlug.getBytes(StandardCharsets.UTF_8));
@@ -280,8 +278,4 @@ public class StaffApiAuthorizationSteps {
         verify(classQueryService).getClassesForCurrentStudent(org.mockito.ArgumentMatchers.any());
     }
 
-    @Then("the schema service is called")
-    public void theSchemaServiceIsCalled() {
-        verify(schemaDiscoveryService).getSchemaDescription("test-tenant");
-    }
 }

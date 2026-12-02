@@ -1,6 +1,5 @@
 package com.lumie.staff.domain.entity;
 
-import com.lumie.staff.domain.vo.EmploymentStatus;
 import com.lumie.common.domain.TenantScopedEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -8,6 +7,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Formula;
+
+import java.util.UUID;
 
 @Entity
 @Table(name = "staff")
@@ -44,17 +45,16 @@ public class Staff extends TenantScopedEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "session_generation")
+    private UUID sessionGeneration;
+
     @Column(name = "staff_memo", columnDefinition = "TEXT")
     private String staffMemo;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "employment_status", nullable = false, length = 20)
-    private EmploymentStatus employmentStatus = EmploymentStatus.ACTIVE;
 
     @Builder
     private Staff(Long userId, String userLoginId, String name, String phone, String email,
                  String staffMemo,
-                 EmploymentStatus employmentStatus, Boolean isActive) {
+                 Boolean isActive) {
         this.userId = userId;
         this.userLoginId = userLoginId;
         this.canonicalName = name;
@@ -62,7 +62,6 @@ public class Staff extends TenantScopedEntity {
                 : com.lumie.common.util.PhoneNumberUtils.toDigits(phone);
         this.canonicalEmail = email;
         this.staffMemo = staffMemo;
-        this.employmentStatus = employmentStatus != null ? employmentStatus : EmploymentStatus.ACTIVE;
         this.isActive = isActive != null ? isActive : true;
     }
 
@@ -75,7 +74,6 @@ public class Staff extends TenantScopedEntity {
                 .phone(phone)
                 .email(email)
                 .staffMemo(staffMemo)
-                .employmentStatus(EmploymentStatus.ACTIVE)
                 .isActive(true)
                 .build();
     }
@@ -131,16 +129,13 @@ public class Staff extends TenantScopedEntity {
 
     public void deactivate() {
         this.isActive = false;
-        this.employmentStatus = EmploymentStatus.INACTIVE;
     }
 
     public void activate() {
-        this.isActive = true;
-        this.employmentStatus = EmploymentStatus.ACTIVE;
+        if (!isActive()) {
+            this.sessionGeneration = UUID.randomUUID();
+            this.isActive = true;
+        }
     }
 
-    public void terminate() {
-        this.isActive = false;
-        this.employmentStatus = EmploymentStatus.TERMINATED;
-    }
 }

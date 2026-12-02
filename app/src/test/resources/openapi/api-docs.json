@@ -73,6 +73,49 @@
       }
     },
     "schemas" : {
+      "ActiveCount" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "activeOnly" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ActiveList" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "activeOnly" : {
+              "type" : "boolean"
+            },
+            "page" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ActiveStaffCount" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "activeOnly" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "AiCommentaryResponse" : {
         "properties" : {
           "content" : {
@@ -132,6 +175,96 @@
         "required" : [ "autoRechargeEnabled", "autoRechargePackage", "autoRechargeThreshold", "balance", "id", "tenantId", "updatedAt" ],
         "type" : "object"
       },
+      "AnnouncementAudience" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "announcement" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AnnouncementDraft" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "body" : {
+              "type" : "string"
+            },
+            "title" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AnnouncementGroups" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AnnouncementGroupsEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "academyTitles" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "academyTruncated" : {
+              "type" : "boolean"
+            },
+            "className" : {
+              "type" : "string"
+            },
+            "classTitles" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "classTruncated" : {
+              "type" : "boolean"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AnnouncementReaderCount" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "announcement" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "AnnouncementResponse" : {
         "properties" : {
           "announcementContent" : {
@@ -183,6 +316,50 @@
         "required" : [ "announcementContent", "announcementTitle", "audienceScope", "authorId", "authorName", "classIds", "createdAt", "id", "isItAssetAnnouncement", "isItImportantAnnouncement", "updatedAt" ],
         "type" : "object"
       },
+      "AnnouncementTargetNames" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "announcementName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AnnouncementTargetNamesEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "announcementName" : {
+              "type" : "string"
+            },
+            "classCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "classNames" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "outcome" : {
+              "enum" : [ "ALL", "TARGETED", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "unresolvedClassCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "AnswerChange" : {
         "properties" : {
           "currentAnswer" : {
@@ -218,6 +395,68 @@
           }
         },
         "required" : [ "studentId" ],
+        "type" : "object"
+      },
+      "AssignmentAtomicEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "examResultId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_AVAILABLE", "NO_HISTORY", "NO_SCORE" ],
+              "type" : "string"
+            },
+            "percentage" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "recipientCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "score" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "submittedCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "unsubmittedCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentAtomicRead" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "asOf" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "assignmentRef" : {
+              "type" : "string"
+            },
+            "operation" : {
+              "enum" : [ "recipient_count", "current_submissions", "historical_unsubmitted", "submission_score" ],
+              "type" : "string"
+            },
+            "studentRef" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "AssignmentDashboardResponse" : {
@@ -271,6 +510,101 @@
           }
         },
         "required" : [ "correct", "correctAnswer", "questionNumber", "questionType", "score", "selectedChoice" ],
+        "type" : "object"
+      },
+      "AssignmentRecipientEligibility" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "className" : {
+              "type" : "string"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentRecipientEligibilityEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "nullable" : true,
+              "type" : "string"
+            },
+            "className" : {
+              "type" : "string"
+            },
+            "currentMember" : {
+              "type" : "boolean"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "MISSING_ASSIGNMENT", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "storedRecipient" : {
+              "type" : "boolean"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentRecipientHistory" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentRecipientHistoryEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "hasClassTargets" : {
+              "type" : "boolean"
+            },
+            "membership" : {
+              "enum" : [ "CURRENT", "WITHDRAWN", "NO_CURRENT_MEMBERSHIP" ],
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "storedRecipient" : {
+              "type" : "boolean"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "AssignmentResponse" : {
@@ -362,6 +696,53 @@
         "required" : [ "attachments", "createdAt", "dueDate", "evaluationMode", "examName", "id", "linkedExamId", "maxScore", "rosterAccuracy", "showCorrectAnswers", "showGrade", "showPassFail", "showQuestionResults", "showScore", "status", "submissionMode", "targetClassIds", "targetStudentIds", "updatedAt" ],
         "type" : "object"
       },
+      "AssignmentScoreComparison" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentScoreComparisonEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "nullable" : true,
+              "type" : "string"
+            },
+            "assignmentScore" : {
+              "format" : "int32",
+              "nullable" : true,
+              "type" : "integer"
+            },
+            "officialExamScore" : {
+              "format" : "int32",
+              "nullable" : true,
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "VERIFIED", "UNVERIFIED_LINK", "MISSING_ASSIGNMENT", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "AssignmentStudentGradeResponse" : {
         "properties" : {
           "examCategory" : {
@@ -429,6 +810,44 @@
         "required" : [ "examCategory", "grade", "isPassed", "isRegistered", "percentile", "phoneNumber", "rank", "recipientId", "resultId", "score", "studentId", "studentName", "submissionStatus", "submittedAt" ],
         "type" : "object"
       },
+      "AssignmentSubmissionRate" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentSubmissionRateEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "recipientCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "submittedCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "AssignmentSubmissionResultResponse" : {
         "properties" : {
           "questionResults" : {
@@ -486,6 +905,105 @@
           }
         },
         "required" : [ "recipientId", "status", "studentId", "studentName", "submission" ],
+        "type" : "object"
+      },
+      "AssignmentUnsubmitted" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentUnsubmittedEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "namesUnavailable" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "studentNames" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            },
+            "unsubmittedCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentUnsubmittedHistory" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "asOf" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "assignmentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "AssignmentUnsubmittedHistoryEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "asOf" : {
+              "format" : "date-time",
+              "nullable" : true,
+              "type" : "string"
+            },
+            "assignmentName" : {
+              "type" : "string"
+            },
+            "namesUnavailable" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "MISSING_TIME", "NO_HISTORY", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "studentNames" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "AttractiveDistractor" : {
@@ -687,35 +1205,6 @@
         "required" : [ "currentAnswer", "proposedAnswer" ],
         "type" : "object"
       },
-      "ChatReplyResponse" : {
-        "properties" : {
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "pendingAction" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "conversationId", "message", "pendingAction" ],
-        "type" : "object"
-      },
-      "ChatRequest" : {
-        "properties" : {
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "message" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "message" ],
-        "type" : "object"
-      },
       "ChoiceDistributionResponse" : {
         "properties" : {
           "examId" : {
@@ -756,6 +1245,179 @@
         "required" : [ "count", "isCorrect", "percentage" ],
         "type" : "object"
       },
+      "ChoiceView" : {
+        "properties" : {
+          "classNames" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "handle" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "classNames", "handle", "name" ],
+        "type" : "object"
+      },
+      "Claim" : {
+        "properties" : {
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "eventId", "generation" ],
+        "type" : "object"
+      },
+      "ClaimRequest" : {
+        "properties" : {
+          "eventId" : {
+            "type" : "string"
+          },
+          "generation" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "eventId", "generation" ],
+        "type" : "object"
+      },
+      "ClaimResponse" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "claimStatus" : {
+            "type" : "string"
+          },
+          "context" : {
+            "additionalProperties" : {
+              "type" : "object"
+            },
+            "type" : "object"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken", "claimStatus", "context", "message" ],
+        "type" : "object"
+      },
+      "ClaimView" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "claimStatus" : {
+            "type" : "string"
+          },
+          "context" : {
+            "$ref" : "#/components/schemas/ModelContext"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "taskReadDisposition" : {
+            "description" : "Required for claimed turns; null for unclaimed turns. Transport metadata excluded from ModelContext.",
+            "enum" : [ "available", "reconfirm", "restricted" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken", "claimStatus", "context", "message", "taskReadDisposition" ],
+        "type" : "object"
+      },
+      "ClassAnnouncementsLastWeek" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassAnnouncementsLastWeekEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            },
+            "fromDate" : {
+              "format" : "date",
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "titles" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            },
+            "untilDate" : {
+              "format" : "date",
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassCancellationNoticeEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "cancellationDate" : {
+              "format" : "date",
+              "nullable" : true,
+              "type" : "string"
+            },
+            "className" : {
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "READY", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassCancellationNoticePreview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ClassComparisonResponse" : {
         "properties" : {
           "classes" : {
@@ -791,6 +1453,44 @@
           }
         },
         "required" : [ "totalClasses" ],
+        "type" : "object"
+      },
+      "ClassEnrollmentEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "className" : {
+              "nullable" : true,
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "READY", "STUDENT_NOT_FOUND", "CLASS_NOT_FOUND", "AMBIGUOUS", "ALREADY_REGISTERED" ],
+              "type" : "string"
+            },
+            "studentName" : {
+              "nullable" : true,
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassEnrollmentPreview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            },
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "ClassEnrollmentResponse" : {
@@ -831,6 +1531,92 @@
           }
         },
         "required" : [ "classId", "createdAt", "droppedAt", "enrolledAt", "id", "status", "studentId", "updatedAt" ],
+        "type" : "object"
+      },
+      "ClassGradeEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            },
+            "examName" : {
+              "type" : "string"
+            },
+            "hypothetical" : {
+              "type" : "boolean"
+            },
+            "outcome" : {
+              "enum" : [ "AVAILABLE", "EXAM_NOT_FOUND", "CLASS_NOT_FOUND", "AMBIGUOUS", "NOT_GRADED" ],
+              "type" : "string"
+            },
+            "rows" : {
+              "items" : {
+                "$ref" : "#/components/schemas/GradeRow"
+              },
+              "type" : "array"
+            },
+            "scale" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassInstructor" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassInstructorEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "name" : {
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "CLASS_NOT_FOUND", "AMBIGUOUS", "UNASSIGNED", "NAME_UNAVAILABLE" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassMembers" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "classTarget" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "countOnly" : {
+              "type" : "boolean"
+            },
+            "page" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "ClassMetric" : {
@@ -883,6 +1669,44 @@
         "required" : [ "classId", "className", "grade1Ratio", "gradeDistribution", "highest", "lowest", "mean", "participantCount", "passRate", "stddev" ],
         "type" : "object"
       },
+      "ClassRemovalAnnouncementEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            },
+            "keepingOtherTargets" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "losingAllTargets" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ClassRemovalAnnouncementImpact" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ClassResponse" : {
         "properties" : {
           "createdAt" : {
@@ -920,15 +1744,178 @@
         "required" : [ "createdAt", "description", "id", "name", "schedulePattern", "teacherId", "teacherName", "updatedAt" ],
         "type" : "object"
       },
+      "Complete" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "completionId" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "evidenceIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 2,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "message" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "templateCode" : {
+            "enum" : [ "evidence", "clarification", "unsupported", "limited", "unavailable", "draft_cancelled", "review_delete_needs_selection" ],
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "attemptToken", "completionId", "evidenceIds", "generation", "outcome", "templateCode", "turnId" ],
+        "type" : "object"
+      },
       "CompleteTenantOnboardingRequest" : {
         "properties" : {
-
           "phone" : {
             "maxLength" : 30,
             "minLength" : 0,
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "CompletionRequest" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "completionId" : {
+            "type" : "string"
+          },
+          "evidenceIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "generation" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "templateCode" : {
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "attemptToken", "completionId", "generation", "outcome", "templateCode", "turnId" ],
+        "type" : "object"
+      },
+      "CompletionResponse" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "turnStatus" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "turnId", "turnStatus" ],
+        "type" : "object"
+      },
+      "Conclude" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "clarificationFields" : {
+            "items" : {
+              "enum" : [ "target", "period", "condition" ],
+              "type" : "string"
+            },
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "completionId" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "disposition" : {
+            "enum" : [ "reset_task", "keep_pending", "wait_for_condition" ],
+            "type" : "string"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "pendingField" : {
+            "enum" : [ "score", "max_score", "scale", "score_predicate", "min_age_hours", "active_staff_only", "tenant_read_detail", "auth_read_detail", "assignment_ref", "assignment_name", "assignment_as_of", "assignment_student_ref", "schedule_day", "schedule_time", "schedule_text" ],
+            "type" : "string"
+          },
+          "pendingQuery" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExamGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ExamStatistics"
+            }, {
+              "$ref" : "#/components/schemas/QnaUnanswered"
+            }, {
+              "$ref" : "#/components/schemas/ActiveStaffCount"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantIdentity"
+            }, {
+              "$ref" : "#/components/schemas/CurrentAccountDetails"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentAtomicRead"
+            }, {
+              "$ref" : "#/components/schemas/ScheduleInputDraft"
+            } ]
+          },
+          "scope" : {
+            "enum" : [ "current", "other", "unspecified" ],
+            "type" : "string"
+          },
+          "templateCode" : {
+            "enum" : [ "evidence", "clarification", "unsupported", "limited", "unavailable", "draft_cancelled", "review_delete_needs_selection" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken", "completionId", "contextVersion", "disposition", "generation", "scope", "templateCode" ],
         "type" : "object"
       },
       "ConfigureAutoRechargeRequest" : {
@@ -983,78 +1970,180 @@
         "required" : [ "orderId", "paymentKey" ],
         "type" : "object"
       },
-      "ConfirmRequest" : {
-        "properties" : {
-          "confirmed" : {
-            "type" : "boolean"
+      "ContentAudience" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "audienceScope" : {
+              "type" : "string"
+            },
+            "targetedClassCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
           },
-          "messageId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "messageId" ],
+          "type" : "object"
+        } ],
         "type" : "object"
       },
-      "ConversationDetailResponse" : {
-        "properties" : {
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
+      "ContentPolicy" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "code" : {
+              "enum" : [ "LEGACY_LABEL", "NO_CATEGORY_TAXONOMY", "NO_STRUCTURED_RATING", "DELETE_REQUIRES_EXPLICIT_SELECTION", "ACADEMY_SCOPED_REVIEW_SETTINGS" ],
+              "type" : "string"
+            }
           },
-          "id" : {
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ContentPopup" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "enabled" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ContentQnaList" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "titles" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "totalCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ContentQnaStatus" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "answered" : {
+              "type" : "boolean"
+            },
+            "staffComments" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "studentComments" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ContentText" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "excerpts" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ConversationItem" : {
+        "properties" : {
+          "contextVersion" : {
             "format" : "int64",
             "type" : "integer"
           },
-          "isActive" : {
-            "type" : "boolean"
-          },
-          "messages" : {
-            "items" : {
-              "$ref" : "#/components/schemas/MessageResponse"
-            },
-            "type" : "array"
-          },
-          "title" : {
-            "type" : "string"
+          "conversationId" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "id", "isActive", "messages", "title", "updatedAt" ],
+        "required" : [ "contextVersion", "conversationId", "updatedAt" ],
         "type" : "object"
       },
-      "ConversationIdResponse" : {
+      "ConversationPage" : {
         "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasMore", "items", "page", "size" ],
+        "type" : "object"
+      },
+      "ConversationResponse" : {
+        "properties" : {
+          "contextVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "conversationId" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "conversationId" ],
+        "required" : [ "contextVersion", "conversationId" ],
         "type" : "object"
       },
-      "ConversationSummaryResponse" : {
-        "properties" : {
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
+      "Count" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "count" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
           },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "createdAt", "id", "title", "updatedAt" ],
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "CreateAnnouncementRequest" : {
@@ -1234,25 +2323,6 @@
         "required" : [ "commentContent" ],
         "type" : "object"
       },
-      "CreateConversationRequest" : {
-        "properties" : {
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "CreateExamQuestionTypeRequest" : {
         "properties" : {
           "name" : {
@@ -1354,7 +2424,6 @@
         "required" : [ "name", "questionScores", "totalQuestions" ],
         "type" : "object"
       },
-
       "CreateQnaRequest" : {
         "properties" : {
           "qnaContent" : {
@@ -1502,6 +2571,20 @@
         "required" : [ "contentType", "entityType", "fileSize", "filename" ],
         "type" : "object"
       },
+      "CurrentAccountDetails" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "projection" : {
+              "enum" : [ "role", "display_name" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "CurrentResult" : {
         "nullable" : true,
         "properties" : {
@@ -1536,6 +2619,26 @@
         "required" : [ "createdAt", "currentSubmissionId", "grade", "manualOverrideAt", "resultId", "score" ],
         "type" : "object"
       },
+      "CurrentTenantBranding" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "projection" : {
+              "enum" : [ "display_name", "logo" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "CurrentTenantIdentity" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
       "DashboardStatisticsResponse" : {
         "properties" : {
           "gradeDistribution" : {
@@ -1567,6 +2670,22 @@
           }
         },
         "required" : [ "gradeDistribution", "overallAverageScore", "topIncorrectQuestions", "totalExams", "totalResults", "typeAccuracyList" ],
+        "type" : "object"
+      },
+      "DistinctStudents" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "classes" : {
+              "items" : {
+                "$ref" : "#/components/schemas/Target"
+              },
+              "type" : "array"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "DownloadGrant" : {
@@ -1623,6 +2742,300 @@
           }
         },
         "required" : [ "months" ],
+        "type" : "object"
+      },
+      "EvidenceResponse" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "completeness" : {
+            "type" : "string"
+          },
+          "data" : {
+            "additionalProperties" : {
+              "type" : "object"
+            },
+            "type" : "object"
+          },
+          "evidenceId" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asOf", "completeness", "data", "evidenceId", "outcome", "scope" ],
+        "type" : "object"
+      },
+      "EvidenceView" : {
+        "properties" : {
+          "appliedQuery" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ActiveCount"
+            }, {
+              "$ref" : "#/components/schemas/ActiveList"
+            }, {
+              "$ref" : "#/components/schemas/ActiveStaffCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementAudience"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementDraft"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementGroups"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementReaderCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementTargetNames"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentAtomicRead"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientEligibility"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientHistory"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentScoreComparison"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentSubmissionRate"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmitted"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmittedHistory"
+            }, {
+              "$ref" : "#/components/schemas/ClassAnnouncementsLastWeek"
+            }, {
+              "$ref" : "#/components/schemas/ClassCancellationNoticePreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassEnrollmentPreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassInstructor"
+            }, {
+              "$ref" : "#/components/schemas/ClassMembers"
+            }, {
+              "$ref" : "#/components/schemas/ClassRemovalAnnouncementImpact"
+            }, {
+              "$ref" : "#/components/schemas/CurrentAccountDetails"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantBranding"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantIdentity"
+            }, {
+              "$ref" : "#/components/schemas/DistinctStudents"
+            }, {
+              "$ref" : "#/components/schemas/ExamAndQnaOverview"
+            }, {
+              "$ref" : "#/components/schemas/ExamGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassRateCoverage"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassStatus"
+            }, {
+              "$ref" : "#/components/schemas/ExamRegistrationCheck"
+            }, {
+              "$ref" : "#/components/schemas/ExamStatistics"
+            }, {
+              "$ref" : "#/components/schemas/FindAssignment"
+            }, {
+              "$ref" : "#/components/schemas/FindExam"
+            }, {
+              "$ref" : "#/components/schemas/FindStudent"
+            }, {
+              "$ref" : "#/components/schemas/InstructorClasses"
+            }, {
+              "$ref" : "#/components/schemas/OmrDuplicatePolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrIdentityLinkPolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrJobStatus"
+            }, {
+              "$ref" : "#/components/schemas/PurposeExam"
+            }, {
+              "$ref" : "#/components/schemas/QnaAnswerStatus"
+            }, {
+              "$ref" : "#/components/schemas/QnaCategory"
+            }, {
+              "$ref" : "#/components/schemas/QnaSummary"
+            }, {
+              "$ref" : "#/components/schemas/QnaUnanswered"
+            }, {
+              "$ref" : "#/components/schemas/QuestionAuthorCheck"
+            }, {
+              "$ref" : "#/components/schemas/RecentReviews"
+            }, {
+              "$ref" : "#/components/schemas/RelativeClassGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ReportDownload"
+            }, {
+              "$ref" : "#/components/schemas/ReportGenerationPreview"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAcademyScope"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAverageRating"
+            }, {
+              "$ref" : "#/components/schemas/ReviewDeleteGuard"
+            }, {
+              "$ref" : "#/components/schemas/ReviewPopup"
+            }, {
+              "$ref" : "#/components/schemas/ScheduleInputDraft"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePolicy"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePreview"
+            }, {
+              "$ref" : "#/components/schemas/StaffActivation"
+            }, {
+              "$ref" : "#/components/schemas/StaffOnLeave"
+            }, {
+              "$ref" : "#/components/schemas/StaffTerminationPreview"
+            }, {
+              "$ref" : "#/components/schemas/StudentClasses"
+            }, {
+              "$ref" : "#/components/schemas/StudentScores"
+            }, {
+              "$ref" : "#/components/schemas/SubmissionStatistics"
+            }, {
+              "$ref" : "#/components/schemas/SummaryScopeRequirements"
+            }, {
+              "$ref" : "#/components/schemas/TenantDeletionGuard"
+            }, {
+              "$ref" : "#/components/schemas/TenantRenameGuard"
+            }, {
+              "$ref" : "#/components/schemas/UnenrolledActiveStudents"
+            }, {
+              "$ref" : "#/components/schemas/WeeklyAnalysisRequirements"
+            }, {
+              "$ref" : "#/components/schemas/WithdrawalsThisMonth"
+            } ]
+          },
+          "asOf" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "completeness" : {
+            "type" : "string"
+          },
+          "evidenceId" : {
+            "type" : "string"
+          },
+          "metric" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "planId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "population" : {
+            "type" : "string"
+          },
+          "values" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AnnouncementGroupsEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementTargetNamesEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentAtomicEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientEligibilityEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientHistoryEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentScoreComparisonEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentSubmissionRateEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmittedEvidence"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmittedHistoryEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassAnnouncementsLastWeekEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassCancellationNoticeEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassEnrollmentEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassGradeEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassInstructorEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ClassRemovalAnnouncementEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ContentAudience"
+            }, {
+              "$ref" : "#/components/schemas/ContentPolicy"
+            }, {
+              "$ref" : "#/components/schemas/ContentPopup"
+            }, {
+              "$ref" : "#/components/schemas/ContentQnaList"
+            }, {
+              "$ref" : "#/components/schemas/ContentQnaStatus"
+            }, {
+              "$ref" : "#/components/schemas/ContentText"
+            }, {
+              "$ref" : "#/components/schemas/Count"
+            }, {
+              "$ref" : "#/components/schemas/ExamGradeEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassRateCoverageEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ExamQnaOverviewEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ExamRegistrationEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ExamStats"
+            }, {
+              "$ref" : "#/components/schemas/Identified"
+            }, {
+              "$ref" : "#/components/schemas/InstructorClassList"
+            }, {
+              "$ref" : "#/components/schemas/OmrJobEvidence"
+            }, {
+              "$ref" : "#/components/schemas/QuestionAuthorEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ReportDownloadEvidence"
+            }, {
+              "$ref" : "#/components/schemas/ReportGenerationPreviewEvidence"
+            }, {
+              "$ref" : "#/components/schemas/StaffActivationEvidence"
+            }, {
+              "$ref" : "#/components/schemas/StaffOnLeaveNames"
+            }, {
+              "$ref" : "#/components/schemas/StaffTerminationEvidence"
+            }, {
+              "$ref" : "#/components/schemas/StudentClassList"
+            }, {
+              "$ref" : "#/components/schemas/StudentScores"
+            }, {
+              "$ref" : "#/components/schemas/StudentWithdrawals"
+            }, {
+              "$ref" : "#/components/schemas/Students"
+            }, {
+              "$ref" : "#/components/schemas/SubmissionStats"
+            } ]
+          }
+        },
+        "required" : [ "appliedQuery", "asOf", "completeness", "evidenceId", "metric", "outcome", "planId", "population", "values" ],
+        "type" : "object"
+      },
+      "ExamAndQnaOverview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "ExamAnswerKeyRevisionResponse" : {
@@ -1914,6 +3327,187 @@
         "required" : [ "category", "correctAnswers", "createdAt", "id", "name", "passScore", "questionScores", "questionTypes", "totalPossibleScore", "totalQuestions", "updatedAt" ],
         "type" : "object"
       },
+      "ExamGradeEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "betterGradeMinimum" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "hypothetical" : {
+              "type" : "boolean"
+            },
+            "maximumScore" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "mode" : {
+              "enum" : [ "ABSOLUTE", "RELATIVE" ],
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "AVAILABLE", "NOT_GRADED", "MAXIMUM_MISMATCH" ],
+              "type" : "string"
+            },
+            "rows" : {
+              "items" : {
+                "$ref" : "#/components/schemas/GradeRow"
+              },
+              "type" : "array"
+            },
+            "scale" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamGradeProjection" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "gradingType" : {
+              "enum" : [ "ABSOLUTE", "RELATIVE" ],
+              "type" : "string"
+            },
+            "maxScore" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "scale" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "score" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamPassEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "matchingResultCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "PASSED", "FAILED", "NO_MATCH", "NO_RECORDED_THRESHOLD", "NOT_PASS_FAIL" ],
+              "type" : "string"
+            },
+            "score" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "threshold" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamPassRateCoverage" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamPassRateCoverageEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "AVAILABLE", "NOT_PASS_FAIL", "NO_THRESHOLD", "NO_RESULTS", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "passingCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "resultCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamPassStatus" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "score" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamQnaOverviewEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "averageScore" : {
+              "nullable" : true,
+              "type" : "number"
+            },
+            "examName" : {
+              "type" : "string"
+            },
+            "examOutcome" : {
+              "enum" : [ "AVAILABLE", "NO_RESULTS", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "officialResultCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "unansweredQnaCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ExamQuestionTypeResponse" : {
         "properties" : {
           "createdAt" : {
@@ -1937,6 +3531,51 @@
           }
         },
         "required" : [ "createdAt", "displayOrder", "id", "name", "updatedAt" ],
+        "type" : "object"
+      },
+      "ExamRegistrationCheck" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ExamRegistrationEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            },
+            "noRegistrationMatch" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "registeredButUnlinked" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            },
+            "uncertain" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "ExamResponse" : {
@@ -2052,6 +3691,28 @@
         "required" : [ "correctCount", "createdAt", "examId", "examName", "grade", "hasOmrImage", "id", "incorrectCount", "isPassed", "isRegistered", "phoneNumber", "score", "studentId", "studentName", "totalPossibleScore" ],
         "type" : "object"
       },
+      "ExamStatistics" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "classScope" : {
+              "items" : {
+                "$ref" : "#/components/schemas/Target"
+              },
+              "type" : "array"
+            },
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "scorePredicate" : {
+              "$ref" : "#/components/schemas/ScorePredicate"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ExamStatisticsResponse" : {
         "properties" : {
           "average" : {
@@ -2142,6 +3803,30 @@
         "required" : [ "average", "examCategory", "examId", "examName", "failCount", "gradeDistribution", "gradeScale", "gradingType", "highest", "lowest", "participantCount", "passCount", "passRate", "scoreRangeDistribution", "standardDeviation", "topIncorrectQuestions", "typeAccuracyList" ],
         "type" : "object"
       },
+      "ExamStats" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "averageScore" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "resultCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "scoreBands" : {
+              "items" : {
+                "$ref" : "#/components/schemas/ScoreBand"
+              },
+              "type" : "array"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ExamTemplateResponse" : {
         "properties" : {
           "category" : {
@@ -2218,6 +3903,22 @@
         "required" : [ "id", "reason" ],
         "type" : "object"
       },
+      "FailureRequest" : {
+        "properties" : {
+          "errorCode" : {
+            "type" : "string"
+          },
+          "eventId" : {
+            "type" : "string"
+          },
+          "generation" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "errorCode", "eventId", "generation" ],
+        "type" : "object"
+      },
       "FileDownloaderResponse" : {
         "properties" : {
           "downloadedAt" : {
@@ -2269,6 +3970,45 @@
           }
         },
         "required" : [ "contentType", "createdAt", "entityId", "entityType", "fileSize", "id", "originalFilename", "uploadCompleted" ],
+        "type" : "object"
+      },
+      "FindAssignment" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignment" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "FindExam" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "FindStudent" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "student" : {
+              "$ref" : "#/components/schemas/StudentTarget"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "GradeBucket" : {
@@ -2331,16 +4071,160 @@
         "required" : [ "fiveGrade", "nineGrade" ],
         "type" : "object"
       },
-      "HistoryResponse" : {
+      "GradeRow" : {
         "properties" : {
-          "messages" : {
+          "grade" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resultCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "score" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "grade", "resultCount", "score" ],
+        "type" : "object"
+      },
+      "Identified" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "category" : {
+              "type" : "string"
+            },
+            "details" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "name" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "IdentityHint" : {
+        "properties" : {
+          "complete" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "enum" : [ "student", "class", "exam", "assignment" ],
+            "type" : "string"
+          },
+          "names" : {
             "items" : {
-              "$ref" : "#/components/schemas/MessageDto"
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "complete", "kind", "names", "text" ],
+        "type" : "object"
+      },
+      "IdentityHints" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "lookups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/IdentityLookup"
+            },
+            "maxItems" : 44,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "attemptToken", "contextVersion", "generation", "lookups" ],
+        "type" : "object"
+      },
+      "IdentityHintsView" : {
+        "properties" : {
+          "contextVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "hints" : {
+            "items" : {
+              "$ref" : "#/components/schemas/IdentityHint"
             },
             "type" : "array"
           }
         },
-        "required" : [ "messages" ],
+        "required" : [ "contextVersion", "hints" ],
+        "type" : "object"
+      },
+      "IdentityLookup" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "student", "class", "exam", "assignment" ],
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "text" ],
+        "type" : "object"
+      },
+      "InstructorClassList" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "classNames" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "InstructorClasses" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "instructorName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "InvoiceResponse" : {
@@ -2515,9 +4399,40 @@
         "type" : "object"
       },
       "JsonNode" : {
+        "nullable" : true,
         "type" : "object"
       },
-
+      "LegacyReadArguments" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "filters" : {
+            "additionalProperties" : {
+              "oneOf" : [ {
+                "type" : "string"
+              }, {
+                "format" : "int64",
+                "type" : "integer"
+              } ]
+            },
+            "maxProperties" : 6,
+            "nullable" : true,
+            "type" : "object"
+          },
+          "query" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "nullable" : true,
+            "type" : "string"
+          },
+          "selectionHandle" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "LoginRequest" : {
         "properties" : {
           "password" : {
@@ -2535,62 +4450,197 @@
         "required" : [ "password", "userLoginId" ],
         "type" : "object"
       },
-      "MessageDto" : {
+      "ModelContext" : {
         "properties" : {
-          "content" : {
-            "type" : "string"
+          "activeTask" : {
+            "items" : {
+              "oneOf" : [ {
+                "$ref" : "#/components/schemas/ActiveCount"
+              }, {
+                "$ref" : "#/components/schemas/ActiveList"
+              }, {
+                "$ref" : "#/components/schemas/ActiveStaffCount"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementAudience"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementDraft"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementGroups"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementReaderCount"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementTargetNames"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentAtomicRead"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentRecipientEligibility"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentRecipientHistory"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentScoreComparison"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentSubmissionRate"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentUnsubmitted"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentUnsubmittedHistory"
+              }, {
+                "$ref" : "#/components/schemas/ClassAnnouncementsLastWeek"
+              }, {
+                "$ref" : "#/components/schemas/ClassCancellationNoticePreview"
+              }, {
+                "$ref" : "#/components/schemas/ClassEnrollmentPreview"
+              }, {
+                "$ref" : "#/components/schemas/ClassInstructor"
+              }, {
+                "$ref" : "#/components/schemas/ClassMembers"
+              }, {
+                "$ref" : "#/components/schemas/ClassRemovalAnnouncementImpact"
+              }, {
+                "$ref" : "#/components/schemas/CurrentAccountDetails"
+              }, {
+                "$ref" : "#/components/schemas/CurrentTenantBranding"
+              }, {
+                "$ref" : "#/components/schemas/CurrentTenantIdentity"
+              }, {
+                "$ref" : "#/components/schemas/DistinctStudents"
+              }, {
+                "$ref" : "#/components/schemas/ExamAndQnaOverview"
+              }, {
+                "$ref" : "#/components/schemas/ExamGradeProjection"
+              }, {
+                "$ref" : "#/components/schemas/ExamPassRateCoverage"
+              }, {
+                "$ref" : "#/components/schemas/ExamPassStatus"
+              }, {
+                "$ref" : "#/components/schemas/ExamRegistrationCheck"
+              }, {
+                "$ref" : "#/components/schemas/ExamStatistics"
+              }, {
+                "$ref" : "#/components/schemas/FindAssignment"
+              }, {
+                "$ref" : "#/components/schemas/FindExam"
+              }, {
+                "$ref" : "#/components/schemas/FindStudent"
+              }, {
+                "$ref" : "#/components/schemas/InstructorClasses"
+              }, {
+                "$ref" : "#/components/schemas/OmrDuplicatePolicy"
+              }, {
+                "$ref" : "#/components/schemas/OmrIdentityLinkPolicy"
+              }, {
+                "$ref" : "#/components/schemas/OmrJobStatus"
+              }, {
+                "$ref" : "#/components/schemas/PurposeExam"
+              }, {
+                "$ref" : "#/components/schemas/QnaAnswerStatus"
+              }, {
+                "$ref" : "#/components/schemas/QnaCategory"
+              }, {
+                "$ref" : "#/components/schemas/QnaSummary"
+              }, {
+                "$ref" : "#/components/schemas/QnaUnanswered"
+              }, {
+                "$ref" : "#/components/schemas/QuestionAuthorCheck"
+              }, {
+                "$ref" : "#/components/schemas/RecentReviews"
+              }, {
+                "$ref" : "#/components/schemas/RelativeClassGradeProjection"
+              }, {
+                "$ref" : "#/components/schemas/ReportDownload"
+              }, {
+                "$ref" : "#/components/schemas/ReportGenerationPreview"
+              }, {
+                "$ref" : "#/components/schemas/ReviewAcademyScope"
+              }, {
+                "$ref" : "#/components/schemas/ReviewAverageRating"
+              }, {
+                "$ref" : "#/components/schemas/ReviewDeleteGuard"
+              }, {
+                "$ref" : "#/components/schemas/ReviewPopup"
+              }, {
+                "$ref" : "#/components/schemas/ScheduleInputDraft"
+              }, {
+                "$ref" : "#/components/schemas/SchedulePolicy"
+              }, {
+                "$ref" : "#/components/schemas/SchedulePreview"
+              }, {
+                "$ref" : "#/components/schemas/StaffActivation"
+              }, {
+                "$ref" : "#/components/schemas/StaffOnLeave"
+              }, {
+                "$ref" : "#/components/schemas/StaffTerminationPreview"
+              }, {
+                "$ref" : "#/components/schemas/StudentClasses"
+              }, {
+                "$ref" : "#/components/schemas/StudentScores"
+              }, {
+                "$ref" : "#/components/schemas/SubmissionStatistics"
+              }, {
+                "$ref" : "#/components/schemas/SummaryScopeRequirements"
+              }, {
+                "$ref" : "#/components/schemas/TenantDeletionGuard"
+              }, {
+                "$ref" : "#/components/schemas/TenantRenameGuard"
+              }, {
+                "$ref" : "#/components/schemas/UnenrolledActiveStudents"
+              }, {
+                "$ref" : "#/components/schemas/WeeklyAnalysisRequirements"
+              }, {
+                "$ref" : "#/components/schemas/WithdrawalsThisMonth"
+              } ]
+            },
+            "type" : "array"
           },
-          "id" : {
+          "choiceSlot" : {
+            "$ref" : "#/components/schemas/PendingSlot"
+          },
+          "choices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChoiceView"
+            },
+            "type" : "array"
+          },
+          "contextVersion" : {
             "format" : "int64",
             "type" : "integer"
           },
-          "pendingAction" : {
+          "pendingField" : {
+            "enum" : [ "score", "max_score", "scale", "score_predicate", "min_age_hours", "active_staff_only", "tenant_read_detail", "auth_read_detail", "assignment_ref", "assignment_name", "assignment_as_of", "assignment_student_ref", "schedule_day", "schedule_time", "schedule_text" ],
             "type" : "string"
           },
-          "role" : {
+          "pendingSlots" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PendingSlot"
+            },
+            "type" : "array"
+          },
+          "phase" : {
+            "enum" : [ "IDLE", "RESOLVING", "WAITING_FOR_TARGET", "WAITING_FOR_SELECTION", "WAITING_FOR_CONSTRAINT", "READY", "COMPLETED" ],
             "type" : "string"
           },
-          "toolCallId" : {
+          "reconfirm" : {
+            "type" : "boolean"
+          },
+          "scopeMention" : {
+            "enum" : [ "current", "other", "unspecified" ],
             "type" : "string"
           },
-          "toolCalls" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "content", "id", "pendingAction", "role", "toolCallId", "toolCalls" ],
-        "type" : "object"
-      },
-      "MessageIdResponse" : {
-        "properties" : {
-          "messageId" : {
-            "format" : "int64",
+          "selectedTargets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TargetHint"
+            },
+            "type" : "array"
+          },
+          "selectionApplied" : {
+            "type" : "boolean"
+          },
+          "semanticVersion" : {
+            "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "messageId" ],
-        "type" : "object"
-      },
-      "MessageResponse" : {
-        "properties" : {
-          "content" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "pendingAction" : {
-            "type" : "string"
-          },
-          "role" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "content", "createdAt", "id", "pendingAction", "role" ],
+        "required" : [ "activeTask", "choiceSlot", "choices", "contextVersion", "pendingField", "pendingSlots", "phase", "reconfirm", "scopeMention", "selectedTargets", "selectionApplied", "semanticVersion" ],
         "type" : "object"
       },
       "MonthlyEnrollment" : {
@@ -2686,6 +4736,65 @@
           }
         },
         "required" : [ "batchKey", "objectKeys" ],
+        "type" : "object"
+      },
+      "OmrDuplicatePolicy" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "OmrIdentityLinkPolicy" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "OmrJobEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "failed" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "processed" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "saved" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "state" : {
+              "enum" : [ "PENDING", "PROCESSING", "COMPLETED", "FAILED" ],
+              "type" : "string"
+            },
+            "succeeded" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "total" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "OmrJobStatus" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "gradingJob" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "OmrJobStatusResponse" : {
@@ -3125,37 +5234,6 @@
         "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
         "type" : "object"
       },
-      "PageResponseConversationSummaryResponse" : {
-        "properties" : {
-          "hasNext" : {
-            "type" : "boolean"
-          },
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/ConversationSummaryResponse"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "perPage" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "total" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
-        "type" : "object"
-      },
       "PageResponseExamAnswerKeyRevisionResponse" : {
         "properties" : {
           "hasNext" : {
@@ -3280,7 +5358,6 @@
         "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
         "type" : "object"
       },
-
       "PageResponseQnaBoardResponse" : {
         "properties" : {
           "hasNext" : {
@@ -3529,6 +5606,26 @@
         "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
         "type" : "object"
       },
+      "PendingSlot" : {
+        "description" : "Context projection v3 only: current authorized candidate slot; null when no choices are offered.",
+        "nullable" : true,
+        "properties" : {
+          "ordinal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "slot" : {
+            "enum" : [ "STUDENT", "EXAM", "ASSIGNMENT", "CLASS", "CLASSES", "CLASS_SCOPE", "ANNOUNCEMENT", "QNA", "GRADING_JOB", "REPORT_JOB" ],
+            "type" : "string"
+          },
+          "taskIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "ordinal", "slot", "taskIndex" ],
+        "type" : "object"
+      },
       "PermissionResponse" : {
         "properties" : {
           "category" : {
@@ -3642,6 +5739,358 @@
         "required" : [ "active", "description", "displayOrder", "features", "id", "limits", "monthlyPrice", "name", "yearlyPrice" ],
         "type" : "object"
       },
+      "PlanView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "population" : {
+            "type" : "string"
+          },
+          "query" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ActiveCount"
+            }, {
+              "$ref" : "#/components/schemas/ActiveList"
+            }, {
+              "$ref" : "#/components/schemas/ActiveStaffCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementAudience"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementDraft"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementGroups"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementReaderCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementTargetNames"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentAtomicRead"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientEligibility"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientHistory"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentScoreComparison"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentSubmissionRate"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmitted"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmittedHistory"
+            }, {
+              "$ref" : "#/components/schemas/ClassAnnouncementsLastWeek"
+            }, {
+              "$ref" : "#/components/schemas/ClassCancellationNoticePreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassEnrollmentPreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassInstructor"
+            }, {
+              "$ref" : "#/components/schemas/ClassMembers"
+            }, {
+              "$ref" : "#/components/schemas/ClassRemovalAnnouncementImpact"
+            }, {
+              "$ref" : "#/components/schemas/CurrentAccountDetails"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantBranding"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantIdentity"
+            }, {
+              "$ref" : "#/components/schemas/DistinctStudents"
+            }, {
+              "$ref" : "#/components/schemas/ExamAndQnaOverview"
+            }, {
+              "$ref" : "#/components/schemas/ExamGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassRateCoverage"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassStatus"
+            }, {
+              "$ref" : "#/components/schemas/ExamRegistrationCheck"
+            }, {
+              "$ref" : "#/components/schemas/ExamStatistics"
+            }, {
+              "$ref" : "#/components/schemas/FindAssignment"
+            }, {
+              "$ref" : "#/components/schemas/FindExam"
+            }, {
+              "$ref" : "#/components/schemas/FindStudent"
+            }, {
+              "$ref" : "#/components/schemas/InstructorClasses"
+            }, {
+              "$ref" : "#/components/schemas/OmrDuplicatePolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrIdentityLinkPolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrJobStatus"
+            }, {
+              "$ref" : "#/components/schemas/PurposeExam"
+            }, {
+              "$ref" : "#/components/schemas/QnaAnswerStatus"
+            }, {
+              "$ref" : "#/components/schemas/QnaCategory"
+            }, {
+              "$ref" : "#/components/schemas/QnaSummary"
+            }, {
+              "$ref" : "#/components/schemas/QnaUnanswered"
+            }, {
+              "$ref" : "#/components/schemas/QuestionAuthorCheck"
+            }, {
+              "$ref" : "#/components/schemas/RecentReviews"
+            }, {
+              "$ref" : "#/components/schemas/RelativeClassGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ReportDownload"
+            }, {
+              "$ref" : "#/components/schemas/ReportGenerationPreview"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAcademyScope"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAverageRating"
+            }, {
+              "$ref" : "#/components/schemas/ReviewDeleteGuard"
+            }, {
+              "$ref" : "#/components/schemas/ReviewPopup"
+            }, {
+              "$ref" : "#/components/schemas/ScheduleInputDraft"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePolicy"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePreview"
+            }, {
+              "$ref" : "#/components/schemas/StaffActivation"
+            }, {
+              "$ref" : "#/components/schemas/StaffOnLeave"
+            }, {
+              "$ref" : "#/components/schemas/StaffTerminationPreview"
+            }, {
+              "$ref" : "#/components/schemas/StudentClasses"
+            }, {
+              "$ref" : "#/components/schemas/StudentScores"
+            }, {
+              "$ref" : "#/components/schemas/SubmissionStatistics"
+            }, {
+              "$ref" : "#/components/schemas/SummaryScopeRequirements"
+            }, {
+              "$ref" : "#/components/schemas/TenantDeletionGuard"
+            }, {
+              "$ref" : "#/components/schemas/TenantRenameGuard"
+            }, {
+              "$ref" : "#/components/schemas/UnenrolledActiveStudents"
+            }, {
+              "$ref" : "#/components/schemas/WeeklyAnalysisRequirements"
+            }, {
+              "$ref" : "#/components/schemas/WithdrawalsThisMonth"
+            } ]
+          },
+          "taskIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "population", "query", "taskIndex" ],
+        "type" : "object"
+      },
+      "Prepare" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "mode" : {
+            "enum" : [ "new", "resume", "refine", "repeat", "next_page" ],
+            "type" : "string"
+          },
+          "queries" : {
+            "items" : {
+              "oneOf" : [ {
+                "$ref" : "#/components/schemas/ActiveCount"
+              }, {
+                "$ref" : "#/components/schemas/ActiveList"
+              }, {
+                "$ref" : "#/components/schemas/ActiveStaffCount"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementAudience"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementDraft"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementGroups"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementReaderCount"
+              }, {
+                "$ref" : "#/components/schemas/AnnouncementTargetNames"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentAtomicRead"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentRecipientEligibility"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentRecipientHistory"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentScoreComparison"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentSubmissionRate"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentUnsubmitted"
+              }, {
+                "$ref" : "#/components/schemas/AssignmentUnsubmittedHistory"
+              }, {
+                "$ref" : "#/components/schemas/ClassAnnouncementsLastWeek"
+              }, {
+                "$ref" : "#/components/schemas/ClassCancellationNoticePreview"
+              }, {
+                "$ref" : "#/components/schemas/ClassEnrollmentPreview"
+              }, {
+                "$ref" : "#/components/schemas/ClassInstructor"
+              }, {
+                "$ref" : "#/components/schemas/ClassMembers"
+              }, {
+                "$ref" : "#/components/schemas/ClassRemovalAnnouncementImpact"
+              }, {
+                "$ref" : "#/components/schemas/CurrentAccountDetails"
+              }, {
+                "$ref" : "#/components/schemas/CurrentTenantBranding"
+              }, {
+                "$ref" : "#/components/schemas/CurrentTenantIdentity"
+              }, {
+                "$ref" : "#/components/schemas/DistinctStudents"
+              }, {
+                "$ref" : "#/components/schemas/ExamAndQnaOverview"
+              }, {
+                "$ref" : "#/components/schemas/ExamGradeProjection"
+              }, {
+                "$ref" : "#/components/schemas/ExamPassRateCoverage"
+              }, {
+                "$ref" : "#/components/schemas/ExamPassStatus"
+              }, {
+                "$ref" : "#/components/schemas/ExamRegistrationCheck"
+              }, {
+                "$ref" : "#/components/schemas/ExamStatistics"
+              }, {
+                "$ref" : "#/components/schemas/FindAssignment"
+              }, {
+                "$ref" : "#/components/schemas/FindExam"
+              }, {
+                "$ref" : "#/components/schemas/FindStudent"
+              }, {
+                "$ref" : "#/components/schemas/InstructorClasses"
+              }, {
+                "$ref" : "#/components/schemas/OmrDuplicatePolicy"
+              }, {
+                "$ref" : "#/components/schemas/OmrIdentityLinkPolicy"
+              }, {
+                "$ref" : "#/components/schemas/OmrJobStatus"
+              }, {
+                "$ref" : "#/components/schemas/PurposeExam"
+              }, {
+                "$ref" : "#/components/schemas/QnaAnswerStatus"
+              }, {
+                "$ref" : "#/components/schemas/QnaCategory"
+              }, {
+                "$ref" : "#/components/schemas/QnaSummary"
+              }, {
+                "$ref" : "#/components/schemas/QnaUnanswered"
+              }, {
+                "$ref" : "#/components/schemas/QuestionAuthorCheck"
+              }, {
+                "$ref" : "#/components/schemas/RecentReviews"
+              }, {
+                "$ref" : "#/components/schemas/RelativeClassGradeProjection"
+              }, {
+                "$ref" : "#/components/schemas/ReportDownload"
+              }, {
+                "$ref" : "#/components/schemas/ReportGenerationPreview"
+              }, {
+                "$ref" : "#/components/schemas/ReviewAcademyScope"
+              }, {
+                "$ref" : "#/components/schemas/ReviewAverageRating"
+              }, {
+                "$ref" : "#/components/schemas/ReviewDeleteGuard"
+              }, {
+                "$ref" : "#/components/schemas/ReviewPopup"
+              }, {
+                "$ref" : "#/components/schemas/ScheduleInputDraft"
+              }, {
+                "$ref" : "#/components/schemas/SchedulePolicy"
+              }, {
+                "$ref" : "#/components/schemas/SchedulePreview"
+              }, {
+                "$ref" : "#/components/schemas/StaffActivation"
+              }, {
+                "$ref" : "#/components/schemas/StaffOnLeave"
+              }, {
+                "$ref" : "#/components/schemas/StaffTerminationPreview"
+              }, {
+                "$ref" : "#/components/schemas/StudentClasses"
+              }, {
+                "$ref" : "#/components/schemas/StudentScores"
+              }, {
+                "$ref" : "#/components/schemas/SubmissionStatistics"
+              }, {
+                "$ref" : "#/components/schemas/SummaryScopeRequirements"
+              }, {
+                "$ref" : "#/components/schemas/TenantDeletionGuard"
+              }, {
+                "$ref" : "#/components/schemas/TenantRenameGuard"
+              }, {
+                "$ref" : "#/components/schemas/UnenrolledActiveStudents"
+              }, {
+                "$ref" : "#/components/schemas/WeeklyAnalysisRequirements"
+              }, {
+                "$ref" : "#/components/schemas/WithdrawalsThisMonth"
+              } ]
+            },
+            "maxItems" : 2,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "scope" : {
+            "enum" : [ "current", "other", "unspecified" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken", "contextVersion", "generation", "mode", "queries", "scope" ],
+        "type" : "object"
+      },
+      "Prepared" : {
+        "properties" : {
+          "choices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChoiceView"
+            },
+            "type" : "array"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanView"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "choices", "contextVersion", "plans", "status", "taskId" ],
+        "type" : "object"
+      },
       "PresignedUpload" : {
         "properties" : {
           "fileName" : {
@@ -3723,6 +6172,36 @@
         "required" : [ "loginTheme", "logoUrl", "name", "phone", "slug" ],
         "type" : "object"
       },
+      "PurposeExam" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "purpose" : {
+              "enum" : [ "EXAM_MANAGEMENT", "ASSIGNMENT" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "QnaAnswerStatus" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "question" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "QnaBoardResponse" : {
         "properties" : {
           "commentCount" : {
@@ -3758,6 +6237,19 @@
           }
         },
         "required" : [ "commentCount", "createdAt", "id", "isAnswered", "qnaTitle", "qnaUserId", "qnaUserName", "updatedAt" ],
+        "type" : "object"
+      },
+      "QnaCategory" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "label" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "QnaCommentResponse" : {
@@ -3843,6 +6335,36 @@
         "required" : [ "comments", "createdAt", "id", "isAnswered", "qnaContent", "qnaTitle", "qnaUserId", "qnaUserName", "updatedAt" ],
         "type" : "object"
       },
+      "QnaSummary" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "question" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "QnaUnanswered" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "countOnly" : {
+              "type" : "boolean"
+            },
+            "minAgeHours" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "QnaUnansweredOverdueResponse" : {
         "properties" : {
           "thresholdHours" : {
@@ -3855,25 +6377,6 @@
           }
         },
         "required" : [ "thresholdHours", "unansweredOverdueCount" ],
-        "type" : "object"
-      },
-      "QueryRequest" : {
-        "properties" : {
-          "sql" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
         "type" : "object"
       },
       "Question" : {
@@ -3904,6 +6407,40 @@
           }
         },
         "required" : [ "correctAnswer", "earnedScore", "maxScore", "questionNumber", "questionType", "studentAnswer" ],
+        "type" : "object"
+      },
+      "QuestionAuthorCheck" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "questionTitle" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "QuestionAuthorEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "authorName" : {
+              "nullable" : true,
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "UNAVAILABLE", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "questionTitle" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "QuestionChoiceDistribution" : {
@@ -4002,6 +6539,211 @@
         "required" : [ "allowed", "currentUsage", "limit", "message", "metricType" ],
         "type" : "object"
       },
+      "Read" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "lookupId" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "planId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "query" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ActiveCount"
+            }, {
+              "$ref" : "#/components/schemas/ActiveList"
+            }, {
+              "$ref" : "#/components/schemas/ActiveStaffCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementAudience"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementDraft"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementGroups"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementReaderCount"
+            }, {
+              "$ref" : "#/components/schemas/AnnouncementTargetNames"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentAtomicRead"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientEligibility"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentRecipientHistory"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentScoreComparison"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentSubmissionRate"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmitted"
+            }, {
+              "$ref" : "#/components/schemas/AssignmentUnsubmittedHistory"
+            }, {
+              "$ref" : "#/components/schemas/ClassAnnouncementsLastWeek"
+            }, {
+              "$ref" : "#/components/schemas/ClassCancellationNoticePreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassEnrollmentPreview"
+            }, {
+              "$ref" : "#/components/schemas/ClassInstructor"
+            }, {
+              "$ref" : "#/components/schemas/ClassMembers"
+            }, {
+              "$ref" : "#/components/schemas/ClassRemovalAnnouncementImpact"
+            }, {
+              "$ref" : "#/components/schemas/CurrentAccountDetails"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantBranding"
+            }, {
+              "$ref" : "#/components/schemas/CurrentTenantIdentity"
+            }, {
+              "$ref" : "#/components/schemas/DistinctStudents"
+            }, {
+              "$ref" : "#/components/schemas/ExamAndQnaOverview"
+            }, {
+              "$ref" : "#/components/schemas/ExamGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassRateCoverage"
+            }, {
+              "$ref" : "#/components/schemas/ExamPassStatus"
+            }, {
+              "$ref" : "#/components/schemas/ExamRegistrationCheck"
+            }, {
+              "$ref" : "#/components/schemas/ExamStatistics"
+            }, {
+              "$ref" : "#/components/schemas/FindAssignment"
+            }, {
+              "$ref" : "#/components/schemas/FindExam"
+            }, {
+              "$ref" : "#/components/schemas/FindStudent"
+            }, {
+              "$ref" : "#/components/schemas/InstructorClasses"
+            }, {
+              "$ref" : "#/components/schemas/OmrDuplicatePolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrIdentityLinkPolicy"
+            }, {
+              "$ref" : "#/components/schemas/OmrJobStatus"
+            }, {
+              "$ref" : "#/components/schemas/PurposeExam"
+            }, {
+              "$ref" : "#/components/schemas/QnaAnswerStatus"
+            }, {
+              "$ref" : "#/components/schemas/QnaCategory"
+            }, {
+              "$ref" : "#/components/schemas/QnaSummary"
+            }, {
+              "$ref" : "#/components/schemas/QnaUnanswered"
+            }, {
+              "$ref" : "#/components/schemas/QuestionAuthorCheck"
+            }, {
+              "$ref" : "#/components/schemas/RecentReviews"
+            }, {
+              "$ref" : "#/components/schemas/RelativeClassGradeProjection"
+            }, {
+              "$ref" : "#/components/schemas/ReportDownload"
+            }, {
+              "$ref" : "#/components/schemas/ReportGenerationPreview"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAcademyScope"
+            }, {
+              "$ref" : "#/components/schemas/ReviewAverageRating"
+            }, {
+              "$ref" : "#/components/schemas/ReviewDeleteGuard"
+            }, {
+              "$ref" : "#/components/schemas/ReviewPopup"
+            }, {
+              "$ref" : "#/components/schemas/ScheduleInputDraft"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePolicy"
+            }, {
+              "$ref" : "#/components/schemas/SchedulePreview"
+            }, {
+              "$ref" : "#/components/schemas/StaffActivation"
+            }, {
+              "$ref" : "#/components/schemas/StaffOnLeave"
+            }, {
+              "$ref" : "#/components/schemas/StaffTerminationPreview"
+            }, {
+              "$ref" : "#/components/schemas/StudentClasses"
+            }, {
+              "$ref" : "#/components/schemas/StudentScores"
+            }, {
+              "$ref" : "#/components/schemas/SubmissionStatistics"
+            }, {
+              "$ref" : "#/components/schemas/SummaryScopeRequirements"
+            }, {
+              "$ref" : "#/components/schemas/TenantDeletionGuard"
+            }, {
+              "$ref" : "#/components/schemas/TenantRenameGuard"
+            }, {
+              "$ref" : "#/components/schemas/UnenrolledActiveStudents"
+            }, {
+              "$ref" : "#/components/schemas/WeeklyAnalysisRequirements"
+            }, {
+              "$ref" : "#/components/schemas/WithdrawalsThisMonth"
+            } ]
+          }
+        },
+        "required" : [ "attemptToken", "contextVersion", "generation", "lookupId", "planId", "query" ],
+        "type" : "object"
+      },
+      "ReadRequest" : {
+        "properties" : {
+          "arguments" : {
+            "$ref" : "#/components/schemas/LegacyReadArguments"
+          },
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "generation" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lookupId" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "operation" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "arguments", "attemptToken", "generation", "lookupId", "operation" ],
+        "type" : "object"
+      },
+      "Receipt" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "turnStatus" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "turnId", "turnStatus" ],
+        "type" : "object"
+      },
       "RecentCompletedExamResponse" : {
         "properties" : {
           "averageScore" : {
@@ -4025,6 +6767,12 @@
           }
         },
         "required" : [ "averageScore", "completedAt", "examId", "examName", "participantCount" ],
+        "type" : "object"
+      },
+      "RecentReviews" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
         "type" : "object"
       },
       "RechargeAlimtalkCreditRequest" : {
@@ -4143,6 +6891,26 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "RelativeClassGradeProjection" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "className" : {
+              "type" : "string"
+            },
+            "examName" : {
+              "type" : "string"
+            },
+            "scale" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "ReportBatchDataRequest" : {
         "properties" : {
           "jobId" : {
@@ -4188,6 +6956,74 @@
           }
         },
         "required" : [ "studentIds" ],
+        "type" : "object"
+      },
+      "ReportDownload" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "reportJob" : {
+              "$ref" : "#/components/schemas/Target"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ReportDownloadEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "downloadPath" : {
+              "type" : "string"
+            },
+            "expiresAt" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "state" : {
+              "enum" : [ "PENDING", "PROCESSING", "COMPLETED", "FAILED" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ReportGenerationPreview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ReportGenerationPreviewEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "examName" : {
+              "type" : "string"
+            },
+            "outcome" : {
+              "enum" : [ "READY", "NOT_FOUND", "AMBIGUOUS", "NO_STUDENTS", "LIMIT_EXCEEDED" ],
+              "type" : "string"
+            },
+            "studentCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "ReportJobStatusResponse" : {
@@ -4249,6 +7085,30 @@
           }
         },
         "required" : [ "contentLength", "contentType", "examId", "studentId" ],
+        "type" : "object"
+      },
+      "ReviewAcademyScope" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "ReviewAverageRating" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "ReviewDeleteGuard" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "ReviewPopup" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
         "type" : "object"
       },
       "ReviewPopupSettingResponse" : {
@@ -4323,58 +7183,29 @@
         "required" : [ "code", "column", "message", "rowNumber", "value" ],
         "type" : "object"
       },
-      "SaveMessageRequest" : {
-        "properties" : {
-          "content" : {
-            "type" : "string"
+      "ScheduleInputDraft" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "dayOfWeek" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "hour" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "minute" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "text" : {
+              "type" : "string"
+            }
           },
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "role" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "toolCallId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "SavePendingActionRequest" : {
-        "properties" : {
-          "arguments" : {
-            "$ref" : "#/components/schemas/JsonNode"
-          },
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "toolName" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "SchedulePatternRequest" : {
@@ -4400,6 +7231,66 @@
           }
         },
         "required" : [ "sessions" ],
+        "type" : "object"
+      },
+      "SchedulePolicy" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "SchedulePreview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "dayOfWeek" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "hour" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "minute" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "text" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "ScheduleRequest" : {
+        "properties" : {
+          "dayOfWeek" : {
+            "format" : "int32",
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "hour" : {
+            "format" : "int32",
+            "maximum" : 23,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "minute" : {
+            "format" : "int32",
+            "maximum" : 59,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "text" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "dayOfWeek", "hour", "minute", "text" ],
         "type" : "object"
       },
       "ScheduleSessionRequest" : {
@@ -4432,13 +7323,65 @@
         "required" : [ "day", "endTime", "startTime" ],
         "type" : "object"
       },
-      "SchemaResponse" : {
+      "ScheduleView" : {
         "properties" : {
-          "description" : {
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "conversationId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "dayOfWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastDeliveredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "minute" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nextRunAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "scheduleId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "timeZone" : {
             "type" : "string"
           }
         },
-        "required" : [ "description" ],
+        "required" : [ "cancelledAt", "conversationId", "dayOfWeek", "hour", "lastDeliveredAt", "minute", "nextRunAt", "scheduleId", "text", "timeZone" ],
+        "type" : "object"
+      },
+      "ScoreBand" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "percentage" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "range" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "percentage", "range" ],
         "type" : "object"
       },
       "ScoreHistory" : {
@@ -4479,6 +7422,18 @@
         "required" : [ "examCategory", "examDate", "examId", "examName", "grade", "isPassed", "score", "totalPossibleScore" ],
         "type" : "object"
       },
+      "ScorePredicate" : {
+        "properties" : {
+          "operator" : {
+            "type" : "string"
+          },
+          "value" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ScoreRangeDistribution" : {
         "description" : "점수 구간별 분포. PASS_FAIL 시험에서는 빈 배열.",
         "properties" : {
@@ -4495,6 +7450,42 @@
           }
         },
         "required" : [ "count", "percentage", "range" ],
+        "type" : "object"
+      },
+      "Selection" : {
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          },
+          "contextVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "generation" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "handle" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken", "contextVersion", "generation", "handle" ],
+        "type" : "object"
+      },
+      "SemanticQuery" : {
+        "discriminator" : {
+          "propertyName" : "metric"
+        },
+        "properties" : {
+          "metric" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "metric" ],
         "type" : "object"
       },
       "SendSmsRequest" : {
@@ -4886,6 +7877,33 @@
         "required" : [ "averageScore", "coefficientOfVariation", "examCount", "scoreHistory", "stabilityLevel", "standardDeviation", "studentId" ],
         "type" : "object"
       },
+      "StaffActivation" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "staffName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "StaffActivationEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "outcome" : {
+              "enum" : [ "ACTIVE", "INACTIVE", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "StaffDashboardResponse" : {
         "properties" : {
           "roleDistribution" : {
@@ -4901,6 +7919,35 @@
           }
         },
         "required" : [ "roleDistribution", "totalStaff" ],
+        "type" : "object"
+      },
+      "StaffOnLeave" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "StaffOnLeaveNames" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "missingNames" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "names" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "StaffPermissionResponse" : {
@@ -4955,6 +8002,8 @@
             "type" : "string"
           },
           "employmentStatus" : {
+            "deprecated" : true,
+            "description" : "Compatibility status derived from isActive",
             "enum" : [ "ACTIVE", "INACTIVE", "ON_LEAVE", "TERMINATED" ],
             "type" : "string"
           },
@@ -4992,6 +8041,36 @@
           }
         },
         "required" : [ "avatarSeed", "createdAt", "email", "employmentStatus", "id", "isActive", "name", "phone", "role", "staffMemo", "updatedAt", "userId", "userLoginId" ],
+        "type" : "object"
+      },
+      "StaffTerminationEvidence" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "outcome" : {
+              "enum" : [ "READY", "NOT_FOUND", "AMBIGUOUS", "INACTIVE", "FORBIDDEN" ],
+              "type" : "string"
+            },
+            "staffName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "StaffTerminationPreview" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "staffName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "StaffUpdateRequest" : {
@@ -5056,6 +8135,29 @@
         "required" : [ "assignment", "canSubmit", "exam", "questionResults", "submission" ],
         "type" : "object"
       },
+      "StudentClassList" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "classNames" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "outcome" : {
+              "enum" : [ "FOUND", "NOT_FOUND", "AMBIGUOUS" ],
+              "type" : "string"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
       "StudentClassSummary" : {
         "properties" : {
           "classId" : {
@@ -5067,6 +8169,19 @@
           }
         },
         "required" : [ "classId", "className" ],
+        "type" : "object"
+      },
+      "StudentClasses" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "studentName" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "StudentData" : {
@@ -5349,6 +8464,58 @@
         "required" : [ "classes", "examCategory", "grade", "isActive", "isPassed", "isRegistered", "phoneNumber", "resultId", "score", "studentId", "studentName" ],
         "type" : "object"
       },
+      "StudentRow" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isActive" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "studentName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "isActive", "studentName" ],
+        "type" : "object"
+      },
+      "StudentScores" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "exam" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "page" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "student" : {
+              "$ref" : "#/components/schemas/StudentTarget"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "StudentTarget" : {
+        "properties" : {
+          "className" : {
+            "type" : "string"
+          },
+          "fromContext" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fromContext" ],
+        "type" : "object"
+      },
       "StudentUpdateRequest" : {
         "properties" : {
           "classIds" : {
@@ -5384,6 +8551,70 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "StudentWithdrawals" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "coveredFrom" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "fullMonthCovered" : {
+              "type" : "boolean"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            },
+            "withdrawals" : {
+              "items" : {
+                "$ref" : "#/components/schemas/WithdrawalRow"
+              },
+              "type" : "array"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "Students" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "firstPage" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "hasMore" : {
+              "type" : "boolean"
+            },
+            "lastPage" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "pageSize" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "students" : {
+              "items" : {
+                "$ref" : "#/components/schemas/StudentRow"
+              },
+              "type" : "array"
+            },
+            "totalCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "truncated" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "SubmissionResponse" : {
@@ -5468,6 +8699,50 @@
           }
         },
         "required" : [ "answers", "assignmentId", "attachments", "content", "createdAt", "examResultId", "feedback", "gradeValue", "gradedAt", "id", "passed", "score", "status", "studentId", "submittedAt", "updatedAt" ],
+        "type" : "object"
+      },
+      "SubmissionStatistics" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "assignment" : {
+              "$ref" : "#/components/schemas/Target"
+            },
+            "includeUnsubmitted" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "SubmissionStats" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Values"
+        }, {
+          "properties" : {
+            "percentage" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "recipientCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "submittedCount" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "unsubmitted" : {
+              "items" : {
+                "$ref" : "#/components/schemas/StudentRow"
+              },
+              "type" : "array"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "SubmitAssignmentRequest" : {
@@ -5600,6 +8875,51 @@
         "required" : [ "billingKeyId", "cancelledAt", "createdAt", "expiresAt", "id", "limits", "nextChargeAt", "pendingPlanId", "planId", "planName", "scheduledChangeAt", "startedAt", "status", "suspensionReason", "tenantId", "tenantSlug", "updatedAt" ],
         "type" : "object"
       },
+      "SummaryScopeRequirements" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "Target" : {
+        "properties" : {
+          "fromContext" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fromContext" ],
+        "type" : "object"
+      },
+      "TargetHint" : {
+        "properties" : {
+          "disambiguators" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "slot" : {
+            "enum" : [ "STUDENT", "EXAM", "ASSIGNMENT", "CLASS", "CLASSES", "CLASS_SCOPE", "ANNOUNCEMENT", "QNA", "GRADING_JOB", "REPORT_JOB" ],
+            "type" : "string"
+          },
+          "taskIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "disambiguators", "name", "ordinal", "slot", "taskIndex" ],
+        "type" : "object"
+      },
       "TemporaryAttachment" : {
         "properties" : {
           "contentType" : {
@@ -5619,6 +8939,18 @@
         "required" : [ "contentType", "filename", "objectKey" ],
         "type" : "object"
       },
+      "TenantDeletionGuard" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
+      "TenantRenameGuard" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
+      },
       "TenantResponse" : {
         "properties" : {
           "createdAt" : {
@@ -5629,7 +8961,6 @@
             "nullable" : true,
             "type" : "string"
           },
-
           "id" : {
             "format" : "int64",
             "type" : "integer"
@@ -5650,16 +8981,16 @@
             "nullable" : true,
             "type" : "string"
           },
-          "preferredGradeScale" : {
-            "enum" : [ "NINE_GRADE", "FIVE_GRADE" ],
-            "type" : "string"
-          },
           "phone" : {
             "nullable" : true,
             "type" : "string"
           },
           "plan" : {
             "enum" : [ "FREE", "BASIC", "PRO", "MAX" ],
+            "type" : "string"
+          },
+          "preferredGradeScale" : {
+            "enum" : [ "NINE_GRADE", "FIVE_GRADE" ],
             "type" : "string"
           },
           "slug" : {
@@ -5681,40 +9012,6 @@
           }
         },
         "required" : [ "createdAt", "displayName", "id", "instituteName", "logoUrl", "name", "onboardingCompletedAt", "phone", "plan", "preferredGradeScale", "slug", "status", "subjects", "updatedAt" ],
-        "type" : "object"
-      },
-      "ToolExecuteRequest" : {
-        "properties" : {
-          "arguments" : {
-            "$ref" : "#/components/schemas/JsonNode"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "ToolResultResponse" : {
-        "properties" : {
-          "data" : {
-            "type" : "string"
-          },
-          "error" : {
-            "type" : "string"
-          },
-          "success" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "data", "error", "success" ],
         "type" : "object"
       },
       "TopIncorrectQuestion" : {
@@ -5803,6 +9100,83 @@
         "required" : [ "accuracy", "correctCount", "examDate", "examId", "examName", "totalCount" ],
         "type" : "object"
       },
+      "TurnPage" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TurnResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasMore", "items", "page", "size" ],
+        "type" : "object"
+      },
+      "TurnRequest" : {
+        "properties" : {
+          "message" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "selectionHandle" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
+      "TurnResponse" : {
+        "properties" : {
+          "assistantMessageId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "duplicate" : {
+            "type" : "boolean"
+          },
+          "generation" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "response" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "userMessageId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "assistantMessageId", "createdAt", "duplicate", "generation", "message", "response", "status", "turnId", "userMessageId" ],
+        "type" : "object"
+      },
       "TypeAccuracy" : {
         "description" : "문항 유형별 정답률 목록. 채점 데이터가 없으면 빈 배열.",
         "properties" : {
@@ -5883,6 +9257,19 @@
           }
         },
         "required" : [ "overallGrowthRate", "questionType", "trendPoints" ],
+        "type" : "object"
+      },
+      "UnenrolledActiveStudents" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "activeOnly" : {
+              "type" : "boolean"
+            }
+          },
+          "type" : "object"
+        } ],
         "type" : "object"
       },
       "UpdateAiCommentaryRequest" : {
@@ -6132,7 +9519,6 @@
         },
         "type" : "object"
       },
-
       "UpdateOmrSubmissionPhoneRequest" : {
         "properties" : {
           "phoneNumber" : {
@@ -6262,7 +9648,6 @@
             "minLength" : 0,
             "type" : "string"
           },
-
           "name" : {
             "maxLength" : 100,
             "minLength" : 0,
@@ -6412,6 +9797,55 @@
         },
         "required" : [ "avatarSeed", "email", "id", "name", "phone", "role", "tenantId", "tenantOnboardingCompletedAt", "tenantSlug", "userLoginId" ],
         "type" : "object"
+      },
+      "Values" : {
+        "discriminator" : {
+          "propertyName" : "kind"
+        },
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind" ],
+        "type" : "object"
+      },
+      "WeeklyAnalysisRequirements" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        }, {
+          "properties" : {
+            "dayOfWeek" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        } ],
+        "type" : "object"
+      },
+      "WithdrawalRow" : {
+        "properties" : {
+          "studentId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "studentName" : {
+            "type" : "string"
+          },
+          "withdrawnAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "studentId", "studentName", "withdrawnAt" ],
+        "type" : "object"
+      },
+      "WithdrawalsThisMonth" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SemanticQuery"
+        } ],
+        "type" : "object"
       }
     },
     "securitySchemes" : {
@@ -6430,14 +9864,14 @@
   },
   "openapi" : "3.0.1",
   "paths" : {
-    "/internal/chatbot/conversations" : {
+    "/internal/chatbot/callback" : {
       "post" : {
-        "operationId" : "createConversation",
+        "operationId" : "complete",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateConversationRequest"
+                "$ref" : "#/components/schemas/CompletionRequest"
               }
             }
           },
@@ -6448,7 +9882,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ConversationIdResponse"
+                  "$ref" : "#/components/schemas/CompletionResponse"
                 }
               }
             },
@@ -6458,183 +9892,23 @@
         "tags" : [ "internal-chatbot-controller" ]
       }
     },
-    "/internal/chatbot/history" : {
-      "get" : {
-        "operationId" : "history",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "tenantSlug",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "tenantId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "limit",
-          "required" : false,
-          "schema" : {
-            "default" : 20,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HistoryResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/pending-action" : {
+    "/internal/chatbot/turns/{turnId}/claim" : {
       "post" : {
-        "operationId" : "savePendingAction",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SavePendingActionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageIdResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/query" : {
-      "post" : {
-        "operationId" : "query",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/QueryRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ToolResultResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/save-message" : {
-      "post" : {
-        "operationId" : "saveMessage",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SaveMessageRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageIdResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/schema" : {
-      "get" : {
-        "operationId" : "schema",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "tenantSlug",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SchemaResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/tools/{toolName}" : {
-      "post" : {
-        "operationId" : "executeTool",
+        "operationId" : "claim",
         "parameters" : [ {
           "in" : "path",
-          "name" : "toolName",
+          "name" : "turnId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "format" : "int64",
+            "type" : "integer"
           }
         } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ToolExecuteRequest"
+                "$ref" : "#/components/schemas/ClaimRequest"
               }
             }
           },
@@ -6645,7 +9919,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ToolResultResponse"
+                  "$ref" : "#/components/schemas/ClaimResponse"
                 }
               }
             },
@@ -6653,6 +9927,348 @@
           }
         },
         "tags" : [ "internal-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/turns/{turnId}/failure" : {
+      "post" : {
+        "operationId" : "fail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FailureRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompletionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/turns/{turnId}/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvidenceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/callback" : {
+      "post" : {
+        "operationId" : "complete",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Complete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/claim" : {
+      "post" : {
+        "operationId" : "claim",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Context representation only; absent or 2 preserves the legacy field set, 3 includes nullable choiceSlot.",
+          "in" : "header",
+          "name" : "X-Chatbot-Context-Version",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "2", "3" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Claim"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClaimView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/conclude" : {
+      "post" : {
+        "operationId" : "conclude",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Conclude"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/identity-hints" : {
+      "post" : {
+        "operationId" : "identityHints",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IdentityHints"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdentityHintsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/prepare" : {
+      "post" : {
+        "operationId" : "prepare",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Prepare"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Prepared"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Read"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvidenceView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
+      }
+    },
+    "/internal/chatbot/v2/turns/{turnId}/selection" : {
+      "post" : {
+        "operationId" : "selection",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Context representation only; absent or 2 preserves the legacy field set, 3 includes nullable choiceSlot.",
+          "in" : "header",
+          "name" : "X-Chatbot-Context-Version",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "2", "3" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Selection"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModelContext"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
     "/internal/files/worker/omr-jobs/{jobId}/items/{imageIndex}/download-url" : {
@@ -8157,41 +11773,136 @@
         "tags" : [ "billing-subscribe-controller" ]
       }
     },
-    "/v1/chat" : {
-      "post" : {
-        "operationId" : "chat",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ChatRequest"
-              }
-            }
-          },
-          "required" : true
-        },
+    "/v1/chatbot/conversations" : {
+      "get" : {
+        "operationId" : "listConversations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ChatReplyResponse"
+                  "$ref" : "#/components/schemas/ConversationPage"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [ "chat-controller" ]
-      }
-    },
-    "/v1/chat/confirm" : {
+        "tags" : [ "chatbot-controller" ]
+      },
       "post" : {
-        "operationId" : "confirm",
+        "operationId" : "createConversation",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
-          "required" : false,
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}" : {
+      "delete" : {
+        "operationId" : "deleteConversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      },
+      "get" : {
+        "operationId" : "getConversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/schedules" : {
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -8200,7 +11911,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ConfirmRequest"
+                "$ref" : "#/components/schemas/ScheduleRequest"
               }
             }
           },
@@ -8211,24 +11922,163 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ChatReplyResponse"
+                  "$ref" : "#/components/schemas/ScheduleView"
+                }
+              }
+            },
+            "description" : "Existing schedule"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleView"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "tags" : [ "chatbot-schedule-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/schedules/{scheduleId}" : {
+      "delete" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scheduleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "chatbot-schedule-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scheduleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleView"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [ "chat-controller" ]
+        "tags" : [ "chatbot-schedule-controller" ]
       }
     },
-    "/v1/chat/stream" : {
+    "/v1/chatbot/conversations/{conversationId}/turns" : {
+      "get" : {
+        "operationId" : "listTurns",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      },
       "post" : {
-        "operationId" : "chatStream",
+        "operationId" : "createTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ChatRequest"
+                "$ref" : "#/components/schemas/TurnRequest"
               }
             }
           },
@@ -8237,16 +12087,131 @@
         "responses" : {
           "200" : {
             "content" : {
-              "text/event-stream" : {
+              "application/json" : {
                 "schema" : {
-                  "type" : "string"
+                  "$ref" : "#/components/schemas/TurnResponse"
                 }
               }
             },
-            "description" : "Server-sent chat events"
+            "description" : "Completed"
+          },
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "Accepted",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
-        "tags" : [ "chat-controller" ]
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/turns/{turnId}" : {
+      "get" : {
+        "operationId" : "getTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/turns/{turnId}/retry" : {
+      "post" : {
+        "operationId" : "retryTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "Completed"
+          },
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "Accepted",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
       }
     },
     "/v1/classes" : {
@@ -8797,101 +12762,6 @@
           }
         },
         "tags" : [ "class-controller" ]
-      }
-    },
-    "/v1/conversations" : {
-      "get" : {
-        "operationId" : "listConversations",
-        "parameters" : [ {
-          "description" : "Zero-based page index (0..N)",
-          "in" : "query",
-          "name" : "page",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "minimum" : 0,
-            "type" : "integer"
-          }
-        }, {
-          "description" : "The size of the page to be returned",
-          "in" : "query",
-          "name" : "size",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "minimum" : 1,
-            "type" : "integer"
-          }
-        }, {
-          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
-          "in" : "query",
-          "name" : "sort",
-          "required" : false,
-          "schema" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseConversationSummaryResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
-      }
-    },
-    "/v1/conversations/{id}" : {
-      "delete" : {
-        "operationId" : "deleteConversation",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
-      },
-      "get" : {
-        "operationId" : "getConversation",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConversationDetailResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
       }
     },
     "/v1/exam-question-types" : {
@@ -10945,10 +14815,6 @@
         "tags" : [ "file-controller" ]
       }
     },
-
-
-
-
     "/v1/login" : {
       "post" : {
         "operationId" : "login",

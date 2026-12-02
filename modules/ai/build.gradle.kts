@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(project(":libs:common"))
     implementation(project(":libs:internal-api"))
+    implementation(project(":libs:messaging"))
 
     // Spring Boot
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -12,9 +13,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-security")
-
-    // HTTP Client — used by ChatbotClient (BE→chatbot-svc SSE proxy)
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
+    implementation("org.springframework.boot:spring-boot-starter-amqp")
 
     // Jackson
     implementation("com.fasterxml.jackson.core:jackson-databind")

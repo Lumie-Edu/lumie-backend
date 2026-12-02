@@ -31,6 +31,21 @@ public class TenantServiceAdapter implements TenantService {
     private final TenantPersistencePort tenantPersistencePort;
 
     @Override
+    public Optional<String> getCurrentChatbotIdentity() {
+        return tenantQueryService.getCurrentChatbotIdentity();
+    }
+
+    @Override
+    public Optional<ChatbotBranding> getCurrentChatbotBranding() {
+        return tenantQueryService.getCurrentChatbotBranding();
+    }
+
+    @Override
+    public Optional<ChatbotBranding> getCurrentChatbotBranding(BrandingField requested) {
+        return tenantQueryService.getCurrentChatbotBranding(requested);
+    }
+
+    @Override
     public Optional<TenantData> getTenant(Long tenantId) {
         try {
             TenantResponse tenant = tenantQueryService.getTenantById(tenantId);
@@ -72,6 +87,14 @@ public class TenantServiceAdapter implements TenantService {
                         t.getCreatedAt() != null ? t.getCreatedAt().toString() : "",
                         t.getUpdatedAt() != null ? t.getUpdatedAt().toString() : ""
                 ))
+                .toList();
+    }
+
+    @Override
+    public List<TenantScopeData> listTenantsForMaintenance() {
+        return tenantPersistencePort.findAll().stream()
+                .filter(tenant -> tenant.getStatus() != TenantStatus.DELETED)
+                .map(tenant -> new TenantScopeData(tenant.getId(), tenant.getSlug().getValue(), tenant.getStatus()))
                 .toList();
     }
 

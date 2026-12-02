@@ -51,7 +51,7 @@ public class StaffController {
     }
 
     @GetMapping
-    @AllowedSortFields({"createdAt", "name", "employmentStatus"})
+    @AllowedSortFields({"createdAt", "name", "isActive", "employmentStatus"})
     public ResponseEntity<PageResponse<StaffResponse>> getAllStaff(
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(required = false) String search,

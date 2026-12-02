@@ -33,6 +33,27 @@ class AuthServiceAdapterRoleLookupTest {
     }
 
     @Test
+    void activeRoleIncludesOnlyTheCurrentEnabledAccount() {
+        given(users.findActiveRoleById(8L)).willReturn(Optional.of(Role.OWNER));
+        assertThat(adapter.getActiveUserRole(8L)).contains("OWNER");
+    }
+
+    @Test
+    void missingActiveRoleIsReturnedAsEmpty() {
+        given(users.findActiveRoleById(8L)).willReturn(Optional.empty());
+        assertThat(adapter.getActiveUserRole(8L)).isEmpty();
+    }
+
+    @Test
+    void displayNameDelegatesToTheNarrowLookup() {
+        given(users.findDisplayNameById(8L)).willReturn(Optional.of("Academy Owner"));
+        given(users.findDisplayNameById(9L)).willReturn(Optional.empty());
+
+        assertThat(adapter.getUserDisplayName(8L)).contains("Academy Owner");
+        assertThat(adapter.getUserDisplayName(9L)).isEmpty();
+    }
+
+    @Test
     void getTenantOwnerMapsTheOwnerLookupResult() {
         given(users.findTenantOwner()).willReturn(Optional.of(new UserLookupPort.UserData(
                 8L, "owner-login", "Academy Owner", "01012345678", "owner@example.com", "hash",

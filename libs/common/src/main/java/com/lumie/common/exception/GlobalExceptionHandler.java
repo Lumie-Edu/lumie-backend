@@ -86,7 +86,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     "rejectedValue", String.valueOf(fe.getRejectedValue())
             ));
         }
-        log.warn("Validation failed: {}", violations);
+        log.warn("Validation failed code={} fields={}", CommonErrorCode.VALIDATION_ERROR.getCode(),
+                ex.getBindingResult().getFieldErrors().stream().map(FieldError::getField).distinct().toList());
         List<Map<String, Object>> userViolations = localizeViolations(violations);
 
         ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,

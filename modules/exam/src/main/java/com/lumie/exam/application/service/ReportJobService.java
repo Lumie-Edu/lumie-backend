@@ -47,14 +47,13 @@ public class ReportJobService {
     private final ApplicationEventPublisher eventPublisher;
     private final StudentService studentService;
     private final Tx tx;
+    private final ReportBatchAccess access;
 
     @Transactional
     public Long createBatchJob(Long examId, List<Long> studentIds) {
         log.info("Creating batch report job: examId={}, students={}", examId, studentIds.size());
 
-        Exam exam = examRepository.findById(examId)
-                .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
-
+        Exam exam = requireBatchExam(examId, studentIds);
         String tenantSlug = TenantContextHolder.getRequiredTenant();
 
         ReportGenerationJob job = ReportGenerationJob.create(exam, tenantSlug, studentIds);
@@ -82,10 +81,23 @@ public class ReportJobService {
     }
 
     @Transactional(readOnly = true)
-    public ReportJobStatusResponse getJobStatus(Long jobId) {
+    public void requireBatchCreationAccess(Long examId, List<Long> studentIds) {
+        requireBatchExam(examId, studentIds);
+    }
+
+    private Exam requireBatchExam(Long examId, List<Long> studentIds) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
+        access.requireCreation(examId, studentIds);
+        return exam;
+    }
+
+    @Transactional(readOnly = true)
+    public ReportJobStatusResponse getJobStatus(Long examId, Long jobId) {
         ReportGenerationJob job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
 
+        access.requireJob(examId, job);
         return new ReportJobStatusResponse(
                 job.getId(),
                 job.getStatus().name(),
@@ -98,8 +110,8 @@ public class ReportJobService {
         );
     }
 
-    public byte[] getZipBytes(Long jobId) {
-        ReportZipDownloadState state = tx.loadZipDownloadState(jobId);
+    public byte[] getZipBytes(Long examId, Long jobId) {
+        ReportZipDownloadState state = tx.loadZipDownloadState(examId, jobId);
 
         if (isExpired(state.zipExpiresAt())) {
             throw new BusinessException(ExamErrorCode.REPORT_ZIP_EXPIRED);
@@ -113,7 +125,7 @@ public class ReportJobService {
                 throw new BusinessException(ExamErrorCode.RESULT_NOT_FOUND);
             }
             createZipFileForDownload(jobId, null);
-            state = tx.loadZipDownloadState(jobId);
+            state = tx.loadZipDownloadState(examId, jobId);
             if (state.zipFileKey() == null || state.zipExpiresAt() == null) {
                 throw new BusinessException(ExamErrorCode.RESULT_NOT_FOUND);
             }
@@ -133,13 +145,13 @@ public class ReportJobService {
             if (!canCreateZip(state)) {
                 throw e;
             }
-            ReportZipDownloadState latestState = tx.loadZipDownloadState(jobId);
+            ReportZipDownloadState latestState = tx.loadZipDownloadState(examId, jobId);
             if (isExpired(latestState.zipExpiresAt())) {
                 throw new BusinessException(ExamErrorCode.REPORT_ZIP_EXPIRED);
             }
             log.warn("Failed to download report ZIP; retrying after rebuild: jobId={}", jobId, e);
             createZipFileForDownload(jobId, state.zipExpiresAt());
-            ReportZipDownloadState refreshedState = tx.loadZipDownloadState(jobId);
+            ReportZipDownloadState refreshedState = tx.loadZipDownloadState(examId, jobId);
             if (refreshedState.zipFileKey() == null || refreshedState.zipExpiresAt() == null) {
                 throw new BusinessException(ExamErrorCode.RESULT_NOT_FOUND);
             }
@@ -169,9 +181,8 @@ public class ReportJobService {
         return buildReportFilename(studentName, exam.getName());
     }
 
-    public String getZipFilename(Long jobId) {
-        ReportZipManifest manifest = tx.loadZipManifest(jobId);
-        return buildZipFilename(manifest.examName());
+    public String getZipFilename(Long examId, Long jobId) {
+        return buildZipFilename(tx.loadZipDownloadState(examId, jobId).examName());
     }
 
     public void processCallback(ReportCallbackRequest request) {
@@ -383,7 +394,7 @@ public class ReportJobService {
     private record ReportZipItem(Long studentId, String fileKey) {
     }
 
-    private record ReportZipDownloadState(JobStatus status, int successCount, String zipFileKey, Instant zipExpiresAt) {
+    private record ReportZipDownloadState(JobStatus status, int successCount, String zipFileKey, Instant zipExpiresAt, String examName) {
     }
 
     private record StoredReport(byte[] bytes, String extension) {
@@ -417,6 +428,7 @@ public class ReportJobService {
         private final ReportGenerationJobPersistencePort jobRepository;
         private final ReportGenerationItemPersistencePort itemRepository;
         private final StudentService studentService;
+        private final ReportBatchAccess access;
 
         @Transactional
         public void createItems(List<ReportGenerationItem> items) {
@@ -548,14 +560,16 @@ public class ReportJobService {
         }
 
         @Transactional(readOnly = true)
-        public ReportZipDownloadState loadZipDownloadState(Long jobId) {
+        public ReportZipDownloadState loadZipDownloadState(Long examId, Long jobId) {
             ReportGenerationJob job = jobRepository.findById(jobId)
                     .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
+            access.requireJob(examId, job);
             return new ReportZipDownloadState(
                     job.getStatus(),
                     job.getSuccessCount(),
                     job.getZipFileKey(),
-                    job.getZipExpiresAt()
+                    job.getZipExpiresAt(),
+                    job.getExam().getName()
             );
         }
 

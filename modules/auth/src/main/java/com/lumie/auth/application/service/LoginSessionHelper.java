@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** Creates and enforces lifecycle rules for opaque browser sessions. */
 @Slf4j
@@ -30,6 +31,11 @@ public class LoginSessionHelper {
     private final SessionConfig sessionConfig;
 
     public AuthSession create(UserData user, String tenantSlug, Long tenantId, SessionMetadata metadata) {
+        return create(user, tenantSlug, tenantId, metadata, null);
+    }
+
+    public AuthSession create(UserData user, String tenantSlug, Long tenantId, SessionMetadata metadata,
+                              UUID staffSessionGeneration) {
         DeviceCategory category = metadata.category() == null ? DeviceCategory.UNKNOWN : metadata.category();
         enforceSingleSessionPerDeviceCategory(tenantSlug, user.id(), category);
 
@@ -44,7 +50,8 @@ public class LoginSessionHelper {
                 metadata.device() == null ? "Unknown" : metadata.device(),
                 category,
                 now,
-                now.plusSeconds(sessionConfig.getExpiration())
+                now.plusSeconds(sessionConfig.getExpiration()),
+                staffSessionGeneration
         );
         registerRollbackCleanup(session);
         sessionPersistencePort.save(session);

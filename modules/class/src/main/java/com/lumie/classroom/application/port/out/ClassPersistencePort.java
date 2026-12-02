@@ -10,11 +10,24 @@ import com.lumie.classroom.domain.vo.EnrollmentStatus;
 
 public interface ClassPersistencePort {
     Optional<ClassEntity> findByIdWithLock(Long id);
+    List<com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget> findExactEnrollmentTargets(
+            String name, Pageable pageable);
+    List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(long teacherId, Pageable pageable);
+
     Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable);
     Page<ClassEntity> findEnrolledClassesByStudentIdAndStatus(Long studentId, EnrollmentStatus status, Pageable pageable);
     List<ClassEntity> findAllByTeacherId(Long teacherId);
     boolean existsByTeacherId(Long teacherId);
     Page<ClassEntity> findAll(ClassSearchCriteria criteria, Pageable pageable);
+    Page<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable);
+    List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(List<Long> classIds);
+    List<Long> findChatbotAssignedClassIds(long teacherId, Pageable pageable);
+
+    List<Long> findCurrentTeacherIdsByExactClassName(String name, Pageable pageable);
+
+    Optional<ChatbotClassRow> findChatbotClassById(Long id);
+
+    record ChatbotClassRow(Long id, String name, java.time.Instant createdAt) {}
     Optional<ClassEntity> findById(Long id);
     ClassEntity save(ClassEntity entity);
     void delete(ClassEntity entity);

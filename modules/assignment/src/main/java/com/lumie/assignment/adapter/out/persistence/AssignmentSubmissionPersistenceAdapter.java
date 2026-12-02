@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -22,6 +23,20 @@ public class AssignmentSubmissionPersistenceAdapter implements AssignmentSubmiss
     @Override public Page<AssignmentSubmission> findByStudentId(Long id, Pageable pageable) { return repository.findByStudentId(id, pageable); }
     @Override public Page<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, Pageable pageable) { return repository.findByAssignmentIdAndStudentId(assignmentId, studentId, pageable); }
     @Override public Optional<AssignmentSubmission> findFirstByAssignmentIdAndStudentId(Long assignmentId, Long studentId) { return repository.findFirstByAssignmentIdAndStudentId(assignmentId, studentId); }
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SubmissionScore> submissionScoreForExam(long examId, long studentId) {
+        return repository.submissionScoreForExam(examId, studentId)
+                .map(score -> new SubmissionScore(score.getScore(), score.getExamResultId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SubmissionScore> findChatbotSubmissionScore(Long assignmentId, Long studentId) {
+        return repository.findChatbotSubmissionScore(assignmentId, studentId)
+                .map(score -> new SubmissionScore(score.getScore(), score.getExamResultId()));
+    }
+
     @Override public boolean existsByAssignmentIdAndStudentId(Long assignmentId, Long studentId) { return repository.existsByAssignmentIdAndStudentId(assignmentId, studentId); }
     @Override public List<Long> findAssignmentIdsByStudentId(Long studentId) { return repository.findAssignmentIdsByStudentId(studentId); }
     @Override public List<Object[]> countGroupedByStatus() { return repository.countGroupedByStatus(); }

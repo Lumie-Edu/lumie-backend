@@ -69,13 +69,7 @@ class UserRoleLookupIntegrationTest {
                 "hash", Role.OWNER)).getId();
         entityManager.clear();
 
-        jdbc.execute("CREATE ROLE role_lookup_reader");
-        jdbc.execute("GRANT USAGE ON SCHEMA public TO role_lookup_reader");
-        jdbc.execute("GRANT SELECT ON users TO role_lookup_reader");
-        jdbc.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY");
-        jdbc.execute("ALTER TABLE users FORCE ROW LEVEL SECURITY");
-        jdbc.execute("CREATE POLICY tenant_isolation ON users USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::bigint)");
-        jdbc.execute("SET LOCAL ROLE role_lookup_reader");
+        limitRoleReaderTo("GRANT SELECT (id, role) ON users TO role_lookup_reader");
 
         jdbc.execute("SELECT set_config('app.tenant_id', '11', true)");
         assertThat(adapter.getUserRoles(List.of(studentId, ownerId)))
@@ -84,6 +78,73 @@ class UserRoleLookupIntegrationTest {
         jdbc.execute("SELECT set_config('app.tenant_id', '12', true)");
         assertThat(adapter.getUserRoles(List.of(studentId, ownerId)))
                 .isEqualTo(Map.of(ownerId, "OWNER"));
+    }
+
+    @Test
+    void activeRoleLookupUsesOnlyAuthorizedColumnsAndRespectsTenantRls() {
+        TenantContextHolder.setTenant("first");
+        TenantContextHolder.setTenantId(11L);
+        Long activeId = repository.saveAndFlush(User.create("active-role-lookup", "Active", null,
+                "hash", Role.OWNER)).getId();
+        Long inactiveId = repository.saveAndFlush(User.create("inactive-role-lookup", "Inactive", null,
+                "hash", Role.OWNER)).getId();
+        jdbc.update("UPDATE users SET status = 'INACTIVE' WHERE id = ?", inactiveId);
+        entityManager.clear();
+
+        limitRoleReaderTo("GRANT SELECT (id, role, status) ON users TO role_lookup_reader");
+
+        assertThat(adapter.findActiveRoleById(activeId)).isEmpty();
+
+        jdbc.execute("SELECT set_config('app.tenant_id', '11', true)");
+        assertThat(adapter.findActiveRoleById(activeId)).contains(Role.OWNER);
+        assertThat(adapter.findActiveRoleById(inactiveId)).isEmpty();
+        assertThat(adapter.findActiveRoleById(-1L)).isEmpty();
+
+        jdbc.execute("SELECT set_config('app.tenant_id', '12', true)");
+        assertThat(adapter.findActiveRoleById(activeId)).isEmpty();
+    }
+
+    @Test
+    void displayNameLookupUsesOnlyIdAndNameForExistingTenantUsers() {
+        TenantContextHolder.setTenant("first");
+        TenantContextHolder.setTenantId(11L);
+        Long activeId = repository.saveAndFlush(User.create("active-name", "Active Name", null,
+                "hash", Role.OWNER)).getId();
+        Long inactiveId = repository.saveAndFlush(User.create("inactive-name", "Inactive Name", null,
+                "hash", Role.MANAGER)).getId();
+        Long deletedId = repository.saveAndFlush(User.create("deleted-name", "Deleted Name", null,
+                "hash", Role.STUDENT)).getId();
+        jdbc.update("UPDATE users SET status = 'INACTIVE' WHERE id = ?", inactiveId);
+        jdbc.update("DELETE FROM users WHERE id = ?", deletedId);
+        entityManager.clear();
+
+        limitRoleReaderTo("GRANT SELECT (id, name) ON users TO role_lookup_reader");
+
+        TenantContextHolder.clear();
+        assertThat(adapter.findDisplayNameById(activeId)).isEmpty();
+
+        TenantContextHolder.setTenant("first");
+        TenantContextHolder.setTenantId(11L);
+        jdbc.execute("SELECT set_config('app.tenant_id', '11', true)");
+        assertThat(adapter.findDisplayNameById(activeId)).contains("Active Name");
+        assertThat(adapter.findDisplayNameById(inactiveId)).contains("Inactive Name");
+        assertThat(adapter.findDisplayNameById(deletedId)).isEmpty();
+        assertThat(adapter.findDisplayNameById(-1L)).isEmpty();
+
+        TenantContextHolder.setTenant("second");
+        TenantContextHolder.setTenantId(12L);
+        jdbc.execute("SELECT set_config('app.tenant_id', '12', true)");
+        assertThat(adapter.findDisplayNameById(activeId)).isEmpty();
+    }
+
+    private void limitRoleReaderTo(String grant) {
+        jdbc.execute("CREATE ROLE role_lookup_reader");
+        jdbc.execute("GRANT USAGE ON SCHEMA public TO role_lookup_reader");
+        jdbc.execute(grant);
+        jdbc.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY");
+        jdbc.execute("ALTER TABLE users FORCE ROW LEVEL SECURITY");
+        jdbc.execute("CREATE POLICY tenant_isolation ON users USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::bigint)");
+        jdbc.execute("SET LOCAL ROLE role_lookup_reader");
     }
 
     @SpringBootConfiguration

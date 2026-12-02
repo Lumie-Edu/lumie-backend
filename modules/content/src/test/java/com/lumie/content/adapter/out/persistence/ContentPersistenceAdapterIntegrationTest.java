@@ -1,6 +1,8 @@
 package com.lumie.content.adapter.out.persistence;
 
 import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.content.adapter.in.internal.ContentChatbotServiceAdapter;
+import com.lumie.content.api.ContentChatbotService;
 import com.lumie.content.application.port.out.*;
 import com.lumie.content.domain.entity.*;
 import com.lumie.content.domain.vo.AnnouncementAudienceScope;
@@ -43,7 +45,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         QnaBoardPersistenceAdapter.class,
         QnaCommentPersistenceAdapter.class,
         ReviewPopupSettingPersistenceAdapter.class,
-        ReviewPersistenceAdapter.class
+        ReviewPersistenceAdapter.class,
+        ContentChatbotServiceAdapter.class,
+        ContentChatbotPersistenceAdapter.class
 })
 class ContentPersistenceAdapterIntegrationTest {
 
@@ -66,6 +70,7 @@ class ContentPersistenceAdapterIntegrationTest {
     @Autowired ReviewPopupSettingPersistencePort popupSettings;
     @Autowired ReviewPersistencePort reviews;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ContentChatbotService assistant;
 
     @BeforeEach
     void enableTenantPolicies() {
@@ -216,6 +221,53 @@ class ContentPersistenceAdapterIntegrationTest {
         assertThat(popupSettings.findFirst()).isEmpty();
         ReviewPopupSetting setting = popupSettings.save(new ReviewPopupSetting(1L, true));
         assertThat(popupSettings.findFirst()).contains(setting);
+    }
+
+    @Test
+    void chatbotReadsOnlyContentProjectionsAndPreservesReviewSettingAbsence() {
+        Announcement local = persistAnnouncement("N1", false, AnnouncementAudienceScope.TARGETED);
+        assertThat(announcementReads.insertIfAbsent(1L, local.getId(), 10L)).isEqualTo(1);
+        assertThat(announcementReads.insertIfAbsent(1L, local.getId(), 10L)).isZero();
+        QnaBoard old = qnaBoards.save(QnaBoard.create(101L, "Old question", "Old body"));
+        QnaBoard recent = qnaBoards.save(QnaBoard.create(102L, "Recent question", "Question body"));
+        QnaComment answer = qnaComments.save(QnaComment.createByStaff(recent, 901L, "Answer body"));
+        recent.addComment(answer);
+        qnaBoards.flush();
+        jdbc.update("update qna_boards set created_at = ? where id = ?",
+                Timestamp.from(Instant.parse("2026-11-26T00:00:00Z")), old.getId());
+        reviews.save(Review.create("Reviewer private name", "Local review", "Local review body"));
+        bindTenant(2L);
+        var foreign = persistAnnouncement("N1", false, AnnouncementAudienceScope.ALL);
+        jdbc.update("insert into toggles (id, tenant_id, is_review_popup_on, version, created_at, updated_at) values (2, 2, true, 0, now(), now())");
+        bindTenant(1L);
+        jdbc.execute("RESET ROLE");
+        jdbc.execute("ALTER TABLE qna_boards ADD COLUMN category_name varchar(50)");
+        jdbc.update("update qna_boards set category_name = ? where id = ?", "문법/기초", old.getId());
+        jdbc.execute("REVOKE SELECT ON ALL TABLES IN SCHEMA public FROM lumie_content_test");
+        jdbc.execute("GRANT SELECT (id, announcement_title, audience_scope) ON announcements TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (announcement_id) ON announcement_class_targets TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (announcement_id, user_id) ON announcement_reads TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (id, qna_title, is_answered, created_at, qna_content, category_name) ON qna_boards TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (qna_id, student_id, comment_content, created_at) ON qna_comments TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (id, review_title, review_content, created_at) ON reviews TO lumie_content_test");
+        jdbc.execute("GRANT SELECT (is_review_popup_on) ON toggles TO lumie_content_test");
+        jdbc.execute("SET LOCAL ROLE lumie_content_test");
+
+        assertThat(assistant.findAnnouncements("N1")).containsExactly(new ContentChatbotService.Reference(local.getId(), "N1"));
+        assertThat(assistant.announcement(foreign.getId())).isEmpty();
+        assertThat(assistant.announcementAudience(local.getId())).contains(new ContentChatbotService.Audience("TARGETED", 0));
+        assertThat(assistant.announcementReaderCount(local.getId())).hasValue(1);
+        assertThat(assistant.announcementReaderCount(foreign.getId())).isEmpty();
+        var threshold = Instant.parse("2026-11-27T00:00:00Z");
+        assertThat(assistant.unansweredCount(threshold)).isEqualTo(1);
+        assertThat(assistant.unanswered(threshold, 20).questions()).extracting(ContentChatbotService.Reference::title).containsExactly("Old question");
+        assertThat(assistant.questionStatus(recent.getId())).contains(new ContentChatbotService.QuestionStatus(true, 0, 1));
+        assertThat(assistant.questionDiscussion(recent.getId()).orElseThrow().answers()).containsExactly("Answer body");
+        assertThat(assistant.hasLegacyQuestionCategory("문법/기초")).isTrue();
+        assertThat(assistant.hasLegacyQuestionCategory("공식 미존재")).isFalse();
+        assertThat(assistant.recentReviews(Instant.now().minusSeconds(86400), 5))
+                .containsExactly(new ContentChatbotService.Text("Local review", "Local review body", false));
+        assertThat(assistant.reviewPopup()).isEmpty();
     }
 
     private Announcement persistAnnouncement(String title, boolean important, AnnouncementAudienceScope scope) {

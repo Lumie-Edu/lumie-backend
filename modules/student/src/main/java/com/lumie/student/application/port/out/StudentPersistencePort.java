@@ -1,5 +1,7 @@
 package com.lumie.student.application.port.out;
 
+import com.lumie.student.api.StudentService.StudentAccountLink;
+import com.lumie.student.api.StudentService.ActiveStudentIdentity;
 import com.lumie.student.domain.entity.Student;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +33,31 @@ public interface StudentPersistencePort {
     Optional<Student> findByCanonicalPhone(String phone);
 
     Page<Student> findByIsActive(Boolean isActive, Pageable pageable);
+
+    List<ActiveStudentIdentity> findActiveChatbotIdentities(Pageable pageable);
+
+    Page<ActiveStudentIdentity> pageActiveChatbotIdentities(Pageable pageable);
+
+    List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds);
+
+    List<Long> findRegisteredAccountIds(List<Long> accountIds);
+    List<Long> findStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
+
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds);
+
+    List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
+
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
+            List<Long> accountIds, List<Long> allowedStudentIds, Pageable pageable);
+
+    Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId);
+
+    boolean lockActiveStudentAccountLink(long studentId, long accountId);
+
+    Instant withdrawalCaptureStartedAt();
+
+    List<com.lumie.student.api.StudentService.Withdrawal> findWithdrawals(
+            Instant from, Instant through, int limit);
 
     long countByIsActive(Boolean isActive);
 

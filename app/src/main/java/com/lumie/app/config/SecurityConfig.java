@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers("/tenant-root").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/internal/chatbot/**").hasRole("INTERNAL_CHATBOT")
                         .requestMatchers("/internal/**").hasRole("INTERNAL")
                         .requestMatchers("/v1/payments/paddle/webhook").permitAll()
                         .requestMatchers("/v1/sms/solapi/webhook").permitAll()

@@ -1,6 +1,9 @@
 package com.lumie.student.adapter.out.persistence;
 
+import com.lumie.student.api.StudentService.StudentAccountLink;
 import com.lumie.student.application.port.out.StudentPersistencePort;
+import com.lumie.student.api.StudentService.ActiveStudentIdentity;
+import com.lumie.student.api.StudentService.Withdrawal;
 import com.lumie.student.domain.entity.Student;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +25,6 @@ import java.util.Optional;
 @Repository
 @RequiredArgsConstructor
 public class StudentPersistenceAdapter implements StudentPersistencePort {
-
     private final StudentJpaRepository repository;
 
     @Override public Student save(Student student) { return repository.save(student); }
@@ -44,6 +46,81 @@ public class StudentPersistenceAdapter implements StudentPersistencePort {
     @Override
     public Page<Student> findByIsActive(Boolean isActive, Pageable pageable) {
         return repository.findByIsActive(isActive, pageable);
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveChatbotIdentities(Pageable pageable) {
+        return repository.findActiveChatbotIdentities(pageable).stream()
+                .map(StudentPersistenceAdapter::toActiveIdentity)
+                .toList();
+    }
+
+    @Override
+    public Page<ActiveStudentIdentity> pageActiveChatbotIdentities(Pageable pageable) {
+        return repository.pageActiveChatbotIdentities(pageable).map(StudentPersistenceAdapter::toActiveIdentity);
+    }
+
+    @Override
+    public List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds) {
+        return repository.findAccountLinksByStudentIds(studentIds);
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds) {
+        return repository.findActiveChatbotIdentitiesByStudentIds(studentIds).stream()
+                .map(StudentPersistenceAdapter::toActiveIdentity)
+                .toList();
+    }
+
+    private static ActiveStudentIdentity toActiveIdentity(StudentJpaRepository.ActiveIdentityRow row) {
+        return new ActiveStudentIdentity(row.getStudentId(), row.getUserId());
+    }
+
+    @Override
+    public List<Long> findStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable) {
+        return repository.findStudentIdsByAccountIds(accountIds, pageable);
+    }
+
+    @Override
+    public List<Long> findRegisteredAccountIds(List<Long> accountIds) {
+        return repository.findRegisteredAccountIds(accountIds);
+    }
+
+    @Override
+    public boolean lockActiveStudentAccountLink(long studentId, long accountId) {
+        return repository.lockActiveStudentAccountLink(studentId, accountId).isPresent();
+    }
+
+    @Override
+    public List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable) {
+        return repository.findActiveStudentIdsByAccountIds(accountIds, pageable);
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
+            List<Long> accountIds, List<Long> allowedStudentIds, Pageable pageable) {
+        return repository.findActiveChatbotIdentitiesByAccountIds(accountIds, allowedStudentIds != null,
+                        allowedStudentIds == null ? List.of() : allowedStudentIds, pageable).stream()
+                .map(StudentPersistenceAdapter::toActiveIdentity)
+                .toList();
+    }
+
+    @Override
+    public Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId) {
+        return repository.findActiveChatbotIdentity(studentId)
+                .map(StudentPersistenceAdapter::toActiveIdentity);
+    }
+
+    @Override
+    public Instant withdrawalCaptureStartedAt() {
+        return repository.withdrawalCaptureStartedAt();
+    }
+
+    @Override
+    public List<Withdrawal> findWithdrawals(Instant from, Instant through, int limit) {
+        return repository.findWithdrawals(from, through, limit).stream()
+                .map(row -> new Withdrawal(row.getStudentId(), row.getUserId(), row.getWithdrawnAt()))
+                .toList();
     }
 
     @Override public long countByIsActive(Boolean isActive) { return repository.countByIsActive(isActive); }

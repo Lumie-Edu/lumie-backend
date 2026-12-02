@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Tag;
 @Tag("bdd")
 @IncludeEngines("cucumber")
 @SelectClasspathResource("features/atdd")
-@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.lumie.app")
+@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.lumie.app.security.bdd,com.lumie.app.exam")
 @ConfigurationParameter(
         key = PLUGIN_PROPERTY_NAME,
         value = "pretty,json:build/reports/cucumber/atdd.json,html:build/reports/cucumber/atdd.html")

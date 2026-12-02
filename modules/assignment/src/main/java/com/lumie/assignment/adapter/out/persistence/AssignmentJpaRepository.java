@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface AssignmentJpaRepository extends JpaRepository<Assignment, Long>, JpaSpecificationExecutor<Assignment> {
     List<Assignment> findByIdIn(Collection<Long> ids);
+    List<Assignment> findByLinkedExamIdIn(Collection<Long> ids);
     @Query("""
             select distinct assignment from Assignment assignment
             where assignment.submissionMode = com.lumie.assignment.domain.vo.SubmissionMode.EXAM_MANUAL

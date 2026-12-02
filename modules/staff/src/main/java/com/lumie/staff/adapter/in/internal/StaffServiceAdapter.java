@@ -3,6 +3,7 @@ package com.lumie.staff.adapter.in.internal;
 import com.lumie.staff.application.dto.request.StaffFilterRequest;
 import com.lumie.staff.application.dto.response.StaffResponse;
 import com.lumie.staff.application.service.StaffQueryService;
+import com.lumie.staff.application.service.StaffStatisticsQueryService;
 import com.lumie.staff.domain.entity.Staff;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.staff.domain.exception.StaffErrorCode;
@@ -22,6 +23,7 @@ import java.util.Optional;
 public class StaffServiceAdapter implements StaffService {
 
     private final StaffQueryService staffQueryService;
+    private final StaffStatisticsQueryService staffStatisticsQueryService;
     private final StaffPersistencePort staffRepository;
     private final StaffPermissionPersistencePort staffPermissionRepository;
 
@@ -45,6 +47,49 @@ public class StaffServiceAdapter implements StaffService {
         return TenantContextHolder.withinContext(tenantSlug, () ->
                 staffRepository.findByUserId(userId).map(this::toStaffDataFromEntity)
         );
+    }
+
+    @Override
+    public long countActiveStaff(String tenantSlug) {
+        requireCurrentTenant(tenantSlug);
+        return staffStatisticsQueryService.countActiveStaff();
+    }
+
+    @Override
+    public Optional<TerminationCandidate> findTerminationCandidate(long accountId) {
+        TenantContextHolder.getRequiredTenantId();
+        return staffQueryService.findTerminationCandidate(accountId);
+    }
+
+    @Override
+    public Optional<Long> findAccountIdByStaffId(long staffId) {
+        TenantContextHolder.getRequiredTenantId();
+        return staffQueryService.findAccountIdByStaffId(staffId);
+    }
+
+    @Override
+    public List<Boolean> findStaffActivationByAccountIds(List<Long> accountIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return staffQueryService.findStaffActivationByAccountIds(accountIds);
+    }
+
+    @Override
+    public List<Long> findActiveStaffIdsByUserIds(List<Long> userIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return staffQueryService.findActiveStaffIdsByUserIds(userIds);
+    }
+
+    @Override
+    public Optional<Long> findActiveStaffIdByUserId(String tenantSlug, Long userId) {
+        requireCurrentTenant(tenantSlug);
+        return staffQueryService.findActiveStaffIdByUserId(userId);
+    }
+
+    private static void requireCurrentTenant(String tenantSlug) {
+        TenantContextHolder.getRequiredTenantId();
+        if (!TenantContextHolder.getRequiredTenant().equals(tenantSlug)) {
+            throw new BusinessException(StaffErrorCode.TENANT_INVALID);
+        }
     }
 
     @Override
@@ -108,7 +153,7 @@ public class StaffServiceAdapter implements StaffService {
                 staff.getStaffPhone() != null ? staff.getStaffPhone() : "",
                 staff.getEmail() != null ? staff.getEmail() : "",
                 staff.isActive(),
-                staff.getEmploymentStatus() != null ? staff.getEmploymentStatus().name() : "",
+                staff.isActive() ? "ACTIVE" : "INACTIVE",
                 staff.getCreatedAt().toString(), staff.getUpdatedAt().toString()
         );
     }

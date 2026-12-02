@@ -1,19 +1,24 @@
 package com.lumie.auth.adapter.out.persistence;
 
+import com.lumie.auth.api.AuthService.NamedAccount;
 import com.lumie.auth.application.port.out.UserLookupPort;
 import com.lumie.auth.domain.entity.User;
+import com.lumie.auth.domain.vo.UserStatus;
 import com.lumie.common.auth.Role;
 import com.lumie.common.validation.LoginIdPolicy;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
 
 import java.util.Optional;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -44,6 +49,57 @@ public class UserPersistenceAdapter implements UserLookupPort {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<Long, String> findDisplayNamesByIds(Collection<Long> userIds) {
+        if (userIds.isEmpty()) return Map.of();
+        Assert.state(TenantContextHolder.getTenantId() != null, "Tenant ID required for display names");
+        return userRepository.findDisplayNamesByIds(userIds).stream()
+                .collect(Collectors.toUnmodifiableMap(UserJpaRepository.UserDisplayNameRow::getId,
+                        UserJpaRepository.UserDisplayNameRow::getName));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.lumie.auth.api.AuthService.AccountPhoneLink> findAccountLinksByPhones(Collection<String> canonicalPhones) {
+        TenantContextHolder.getRequiredTenantId();
+        return canonicalPhones.isEmpty() ? List.of() : userRepository.findAccountLinksByPhones(canonicalPhones);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, com.lumie.auth.api.AuthService.ReportContact> reportContacts(Collection<Long> accountIds) {
+        TenantContextHolder.getRequiredTenantId();
+        if (accountIds.isEmpty()) return Map.of();
+        return userRepository.reportContacts(accountIds).stream().collect(Collectors.toUnmodifiableMap(
+                UserJpaRepository.ReportContactRow::getId,
+                row -> new com.lumie.auth.api.AuthService.ReportContact(row.getName(), row.getPhone())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<NamedAccount> findAccountsByDisplayName(String name, int limit) {
+        Assert.state(TenantContextHolder.getTenantId() != null, "Tenant ID required for display names");
+        return userRepository.findByExactDisplayName(name, PageRequest.of(0, limit)).stream()
+                .map(row -> new NamedAccount(row.getId(), row.getName()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findAccountIdsByDisplayName(String name, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        return userRepository.findAccountIdsByExactDisplayName(name, PageRequest.of(0, limit));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findActiveAccountIdsByDisplayName(String name, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        return userRepository.findAccountIdsByExactDisplayNameAndStatus(name, UserStatus.ACTIVE,
+                PageRequest.of(0, limit));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, String> getUserRoles(Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) return Collections.emptyMap();
         return userRepository.findRolesByIds(userIds).stream()
@@ -65,6 +121,23 @@ public class UserPersistenceAdapter implements UserLookupPort {
         log.debug("Looking up user by ID: {}", userId);
         return userRepository.findById(userId)
                 .map(this::toUserData);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Role> findActiveRoleById(Long userId) {
+        Assert.notNull(userId, "User ID must not be null");
+        return userRepository.findRoleByIdAndStatus(userId, UserStatus.ACTIVE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> findDisplayNameById(Long userId) {
+        Assert.notNull(userId, "User ID must not be null");
+        if (TenantContextHolder.getTenantId() == null) {
+            return Optional.empty();
+        }
+        return userRepository.findDisplayNameById(userId);
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.lumie.classroom.application.dto.EnrollStudentsRequest;
 import com.lumie.classroom.application.dto.UpdateClassRequest;
 import com.lumie.classroom.application.dto.UpdateEnrollmentRequest;
 import com.lumie.classroom.api.ClassEnrollmentCreatedEvent;
+import com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget;
 import com.lumie.classroom.domain.entity.ClassEnrollment;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.staff.api.StaffService;
@@ -111,7 +112,20 @@ public class ClassCommandService {
             .orElseThrow(() -> new BusinessException(ClassErrorCode.CLASS_NOT_FOUND,
                 "Class not found with id: %d".formatted(classId)));
 
-        for (Long studentId : request.studentIds()) {
+        return enrollInLockedClass(classId, classEntity, request.studentIds());
+    }
+
+    public boolean enrollConfirmed(ClassTarget target, long studentId) {
+        var entity = classRepository.findByIdWithLock(target.classId()).orElse(null);
+        if (entity == null || entity.getVersion() != target.version() || !entity.getName().equals(target.name())) {
+            return false;
+        }
+        enrollInLockedClass(target.classId(), entity, List.of(studentId));
+        return true;
+    }
+
+    private List<ClassEnrollmentResponse> enrollInLockedClass(Long classId, ClassEntity classEntity, List<Long> studentIds) {
+        for (Long studentId : studentIds) {
             if (enrollmentRepository.existsByClassEntityIdAndStudentId(classId, studentId)) {
                 throw new BusinessException(ClassErrorCode.DUPLICATE_ENROLLMENT,
                     "Student %d is already enrolled in class %d".formatted(studentId, classId));
@@ -119,7 +133,7 @@ public class ClassCommandService {
             validateNoStudentScheduleOverlap(studentId, classEntity);
         }
 
-        List<ClassEnrollment> enrollments = request.studentIds().stream()
+        List<ClassEnrollment> enrollments = studentIds.stream()
             .map(studentId -> ClassEnrollment.create(classEntity, studentId))
             .toList();
 

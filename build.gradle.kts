@@ -8,6 +8,7 @@ import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     java
+    jacoco
     alias(libs.plugins.spring.boot) apply false
     alias(libs.plugins.spring.dependency.mgmt) apply false
     alias(libs.plugins.dependency.license.report)
@@ -141,8 +142,11 @@ subprojects {
         // Ramp to googleJavaFormat() when ready for the larger diff.
         configure<com.diffplug.gradle.spotless.SpotlessExtension> {
             java {
-                target("src/**/*.java")
-                targetExclude("**/build/**", "**/generated/**")
+                // Root the target and exclusions in owned sources, never volatile compiler output.
+                target(fileTree("src") {
+                    include("**/*.java")
+                    exclude("**/generated/**")
+                })
                 removeUnusedImports()
                 trimTrailingWhitespace()
                 endWithNewline()
@@ -284,5 +288,30 @@ listOf("checkLicensePreparation", "checkLicense", "generateLicenseReport").forEa
         notCompatibleWithConfigurationCache(
             "jk1.license plugin retains Project references (upstream issue)."
         )
+    }
+}
+
+// Combine current owning API/maintenance execution with the affected domain unit suites.
+tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
+    group = "verification"
+    description = "Reports assistant coverage across real API and affected domain unit tests."
+    val owners = listOf(":app", ":modules:ai", ":modules:auth", ":modules:student",
+        ":modules:class", ":modules:exam", ":modules:assignment", ":libs:internal-api")
+    // Include the real app unit/contract producer tests as well as domain suites.
+    val unitOwners = owners
+    dependsOn(unitOwners.map { "$it:test" })
+    dependsOn(":app:semanticChatbotAcceptanceTest", ":app:semanticMaintenanceIntegrationTest", ":app:semanticHttpContractTest")
+    val mainSources = owners.map { project(it).extensions.getByType<SourceSetContainer>().named("main") }
+    classDirectories.from(mainSources.map { it.get().output.classesDirs })
+    sourceDirectories.from(mainSources.map { it.get().allJava.srcDirs })
+    executionData.from(unitOwners.map { project(it).layout.buildDirectory.file("jacoco/test.exec") })
+    executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticChatbotAcceptanceTest.exec"),
+        project(":app").layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"),
+        project(":app").layout.buildDirectory.file("jacoco/semanticHttpContractTest.exec"))
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/semantic-chatbot/coverage.xml"))
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/semantic-chatbot/html"))
     }
 }

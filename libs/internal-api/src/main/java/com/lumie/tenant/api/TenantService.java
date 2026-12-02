@@ -6,6 +6,17 @@ import java.util.Optional;
 
 public interface TenantService {
 
+    /** Minimal read scoped to the current authenticated tenant context. */
+    Optional<String> getCurrentChatbotIdentity();
+
+    /** Does not disclose storage keys or fetch the logo object. */
+    Optional<ChatbotBranding> getCurrentChatbotBranding();
+
+    Optional<ChatbotBranding> getCurrentChatbotBranding(BrandingField requested);
+    enum BrandingField { DISPLAY_NAME, LOGO }
+
+    record ChatbotBranding(String displayName, boolean hasLogo) {}
+
     Optional<TenantData> getTenant(Long tenantId);
 
     Optional<TenantData> getTenantBySlug(String slug);
@@ -29,6 +40,9 @@ public interface TenantService {
      */
     List<TenantData> listActiveTenants();
 
+    /** Tenant identities for maintenance jobs that must expire data for suspended tenants too. */
+    List<TenantScopeData> listTenantsForMaintenance();
+
     ValidateTenantResult validateTenant(String slug);
 
     CreateTenantResult createTenant(String instituteName);
@@ -49,6 +63,8 @@ public interface TenantService {
             return status == TenantStatus.ACTIVE;
         }
     }
+
+    record TenantScopeData(Long id, String slug, TenantStatus status) {}
 
     record ValidateTenantResult(
             boolean valid,
