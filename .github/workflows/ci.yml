@@ -30,6 +30,7 @@ jobs:
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2
       JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,9 +63,13 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Run checks
+      - name: Check application test fixtures
         run: |
           chmod +x ./gradlew
+          ./gradlew :app:test :app:semanticMaintenanceIntegrationTest --no-configuration-cache --no-daemon --console=plain
+
+      - name: Run checks
+        run: |
           ./gradlew check -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" --no-configuration-cache --no-daemon --console=plain
 
       - name: Run changed-module integration and coverage gates

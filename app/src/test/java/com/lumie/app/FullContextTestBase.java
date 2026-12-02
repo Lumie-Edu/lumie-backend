@@ -7,9 +7,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.lifecycle.Startables;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * Shared base for the app module's full-{@code @SpringBootApplication}-context tests
@@ -42,25 +39,13 @@ public abstract class FullContextTestBase {
             new PostgreSQLContainer<>("postgres:18-alpine")
                     .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT);
 
-    @SuppressWarnings("resource")
-    static final GenericContainer<?> REDIS =
-            new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
-                    .withExposedPorts(6379)
-                    .waitingFor(Wait.forLogMessage(".*Ready to accept connections.*\\n", 1))
-                    .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT);
-
-    @SuppressWarnings("resource")
-    static final GenericContainer<?> RABBITMQ =
-            new GenericContainer<>(DockerImageName.parse("rabbitmq:3-alpine"))
-                    .withExposedPorts(5672)
-                    .withEnv("RABBITMQ_DEFAULT_USER", "guest")
-                    .withEnv("RABBITMQ_DEFAULT_PASS", "guest")
-                    .withEnv("RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS", "-setcookie lumie-full-context-fixture")
-                    .waitingFor(Wait.forLogMessage(".*Server startup complete.*\\n", 1))
-                    .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT);
+    static final GenericContainer<?> REDIS = AppDependencyContainers.redis();
+    static final GenericContainer<?> RABBITMQ = AppDependencyContainers.rabbitMq();
 
     static {
-        Startables.deepStart(POSTGRES, REDIS, RABBITMQ).join();
+        POSTGRES.start();
+        REDIS.start();
+        RABBITMQ.start();
     }
 
     @DynamicPropertySource

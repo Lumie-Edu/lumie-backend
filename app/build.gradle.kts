@@ -142,6 +142,7 @@ tasks.named<Test>("integrationTest") {
 
 // This suite has one owning task with its matched Worker and tag policy.
 tasks.named<Test>("test") {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
