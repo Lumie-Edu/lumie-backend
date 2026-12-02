@@ -1,5 +1,6 @@
 package com.lumie.ai.application.service;
 
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.application.port.out.ChatbotRetentionPort;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.common.tenant.TenantContextHolder;
@@ -45,17 +46,17 @@ public class ChatbotRetentionService {
                         || !conversation.getOwnerId().equals(turn.getOwnerId())
                         || !conversation.getOwnerId().equals(turn.getConversation().getOwnerId())) continue;
                 if (turn.getEvidenceJson()==null && turn.getAttemptToken()==null) continue;
-                if ("COMPLETED".equals(turn.getStatus()) && turn.getEvidenceJson()!=null
+                if (turn.status() == Status.COMPLETED && turn.getEvidenceJson()!=null
                         && turn.getEvidenceJson().path("semanticVersion").asInt()==2
                         && (!"output_authorization".equals(turn.getEvidenceJson().path("documentType").asText()) || turn.getAttemptToken()!=null)) {
                     try { documents.compactCompleted(turn);compacted++; }
                     catch (AiException invalidProof) { turn.discardAttemptPayload();discarded++; }
                     work++;
-                } else if ("COMPLETED".equals(turn.getStatus()) && turn.getAttemptToken()!=null) {
+                } else if (turn.status() == Status.COMPLETED && turn.getAttemptToken()!=null) {
                     turn.discardCompletedToken();discarded++;work++;
-                } else if ("FAILED".equals(turn.getStatus())) {
+                } else if (turn.status() == Status.FAILED) {
                     turn.discardAttemptPayload();discarded++;work++;
-                } else if (("PENDING".equals(turn.getStatus()) || "PROCESSING".equals(turn.getStatus())) && turn.isPastDeadline(now)) {
+                } else if ((turn.status() == Status.PENDING || turn.status() == Status.PROCESSING) && turn.isPastDeadline(now)) {
                     turn.failPermanently(now);discarded++;work++;
                 }
             }

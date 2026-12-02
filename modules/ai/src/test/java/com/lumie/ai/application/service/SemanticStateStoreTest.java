@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class SemanticStateStoreTest {
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore store = new SemanticStateStore(mapper);
+    private final SemanticStateStore store = new SemanticStateStore();
     private final Instant now = Instant.parse("2026-11-26T00:00:00Z");
 
     private ChatbotConversation conversation() {
@@ -87,7 +87,7 @@ class SemanticStateStoreTest {
 
     @Test void unexpectedStoredFieldsAreRejectedEvenIfApplicationMapperIgnoresThem() {
         mapper.disable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        var permissiveBaseStore = new SemanticStateStore(mapper);
+        var permissiveBaseStore = new SemanticStateStore();
         var conversation = conversation();
         var state = begin(permissiveBaseStore.load(conversation).state(),List.of(new SemanticQuery.ActiveCount(true)));
         permissiveBaseStore.write(conversation,0,state);

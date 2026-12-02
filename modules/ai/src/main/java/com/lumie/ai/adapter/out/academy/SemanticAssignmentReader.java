@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +25,9 @@ public class SemanticAssignmentReader implements SemanticDomainReader {
     private final AssignmentService assignments;
     private final StudentService students;
     private final SemanticReferenceResolver resolver;
-    @Override public boolean supports(SemanticQuery query) { return query instanceof SemanticQuery.FindAssignment || query instanceof SemanticQuery.SubmissionStatistics; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.FindAssignment.class, SemanticQuery.SubmissionStatistics.class);
+    }
     @Override public Class<? extends Values> valueType(SemanticQuery query) { return query instanceof SemanticQuery.FindAssignment?Identified.class:SubmissionStats.class; }
     @Override public Material prepare(SemanticQuery query,int index,AccessScope scope,SemanticConversationState state) {
         if (!supports(query)) throw new AiException(AiErrorCode.INVALID_TOOL);

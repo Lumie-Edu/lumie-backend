@@ -20,7 +20,6 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ClassEnrollmentConfirmationCommand;
 import com.lumie.classroom.api.ClassEnrollmentApprovalService;
 import com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget;
 import com.lumie.common.auth.Role;
@@ -72,7 +71,6 @@ class ChatbotClassEnrollmentConfirmationTest {
     private final EnrollmentTarget target = new EnrollmentTarget(ACCOUNT, STUDENT, classroom);
     private final ChatbotClassEnrollmentConfirmation service = new ChatbotClassEnrollmentConfirmation(
             conversations, turns, authorization, states, evidence, targets, students, classes, mapper);
-    private final ClassEnrollmentConfirmationCommand command = new ClassEnrollmentConfirmationCommand(previewId);
 
     @BeforeEach
     void setup() {
@@ -101,10 +99,10 @@ class ChatbotClassEnrollmentConfirmationTest {
 
     @Test
     void expiredOrDifferentPreviewNeverReachesClass() {
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", new ClassEnrollmentConfirmationCommand(UUID.randomUUID())))
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", UUID.randomUUID()))
                 .isInstanceOf(AiException.class);
         latest.complete(latest.getResponseJson(), now.minusSeconds(601));
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verifyNoInteractions(targets, students, classes);
     }
 
@@ -114,8 +112,8 @@ class ChatbotClassEnrollmentConfirmationTest {
         var changedClass = new EnrollmentTarget(ACCOUNT, STUDENT, new ClassTarget(70L, VERSION + 1, "A반"));
         when(targets.resolve(query)).thenReturn(ready(wrongStudent), ready(changedClass));
 
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "first", command)).isInstanceOf(AiException.class);
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "second", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "first", previewId)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "second", previewId)).isInstanceOf(AiException.class);
         verifyNoInteractions(students, classes);
     }
 
@@ -124,7 +122,7 @@ class ChatbotClassEnrollmentConfirmationTest {
         when(targets.resolve(query)).thenReturn(ready(target));
         when(students.lockActiveStudentAccountLink(STUDENT, ACCOUNT)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verify(students).lockActiveStudentAccountLink(STUDENT, ACCOUNT);
         verifyNoInteractions(classes);
     }
@@ -135,7 +133,7 @@ class ChatbotClassEnrollmentConfirmationTest {
         when(students.lockActiveStudentAccountLink(STUDENT, ACCOUNT)).thenReturn(true);
         when(classes.enrollConfirmed(classroom, STUDENT)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verify(classes).enrollConfirmed(classroom, STUDENT);
         verify(turns, never()).saveAndFlush(any());
     }
@@ -144,10 +142,4 @@ class ChatbotClassEnrollmentConfirmationTest {
         return new ClassEnrollmentEvidence(ClassEnrollmentOutcome.READY, "S5", "A반", target);
     }
 
-    @Test
-    void recognizesOnlyTheStandaloneApprovalCommand() {
-        assertThat(ClassEnrollmentConfirmationCommand.parse(command.message())).contains(command);
-        assertThat(ClassEnrollmentConfirmationCommand.parse("승인합니다.")).isEmpty();
-        assertThat(ClassEnrollmentConfirmationCommand.parse(command.message() + " 진행해 줘.")).isEmpty();
-    }
 }

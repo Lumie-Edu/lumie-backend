@@ -62,6 +62,28 @@ class OpenApiSnapshotTest extends FullContextTestBase {
     }
 
     @Test
+    void chatbotContractDescribesAsyncAndNullableResponses() throws Exception {
+        var raw = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var spec = MAPPER.readTree(raw);
+        var paths = spec.path("paths");
+        var conversations = paths.path("/v1/chatbot/conversations");
+        assertThat(conversations.path("post").path("responses").has("201")).isTrue();
+        var conversation = paths.path("/v1/chatbot/conversations/{conversationId}");
+        assertThat(conversation.path("get").path("responses").has("200")).isTrue();
+        assertThat(conversation.path("delete").path("responses").has("204")).isTrue();
+        var turns = paths.path("/v1/chatbot/conversations/{conversationId}/turns");
+        assertThat(turns.path("post").path("responses").has("202")).isTrue();
+        var schemas = spec.path("components").path("schemas");
+        var payload = schemas.path("TurnResponse").path("properties").path("response");
+        if (payload.has("$ref")) {
+            payload = schemas.path(payload.path("$ref").asText().replace("#/components/schemas/", ""));
+        }
+        assertThat(payload.path("nullable").asBoolean()).isTrue();
+        assertThat(payload.path("type").asText()).isEqualTo("object");
+    }
+
+    @Test
     @DisplayName("ATDD-US1-003:example-001 shared contract drift blocks integration")
     void specMatchesCommittedSnapshot() throws Exception {
         final String raw = mockMvc.perform(get("/v3/api-docs"))

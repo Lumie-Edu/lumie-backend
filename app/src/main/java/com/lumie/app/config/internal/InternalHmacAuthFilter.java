@@ -84,13 +84,13 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
                             + MIN_SECRET_BYTES + " bytes; got " + secretBytes.length);
         }
         this.keySpec = new SecretKeySpec(secretBytes, HMAC_ALGORITHM);
-        String assistantSecret = properties.chatbotHmacSecret();
-        if (!isBlank(assistantSecret)) {
-            byte[] assistantBytes = assistantSecret.getBytes(StandardCharsets.UTF_8);
-            if (assistantBytes.length < MIN_SECRET_BYTES || MessageDigest.isEqual(secretBytes, assistantBytes)) {
-                throw new IllegalStateException("Assistant HMAC requires a distinct key of at least 32 bytes");
+        String chatbotSecret = properties.chatbotHmacSecret();
+        if (!isBlank(chatbotSecret)) {
+            byte[] chatbotBytes = chatbotSecret.getBytes(StandardCharsets.UTF_8);
+            if (chatbotBytes.length < MIN_SECRET_BYTES || MessageDigest.isEqual(secretBytes, chatbotBytes)) {
+                throw new IllegalStateException("Chatbot HMAC requires a distinct key of at least 32 bytes");
             }
-            this.chatbotKeySpec = new SecretKeySpec(assistantBytes, HMAC_ALGORITHM);
+            this.chatbotKeySpec = new SecretKeySpec(chatbotBytes, HMAC_ALGORITHM);
         }
     }
 
@@ -104,6 +104,12 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
+        boolean chatbotRequest = request.getRequestURI().startsWith(CHATBOT_PATH_PREFIX);
+        if (chatbotRequest && chatbotKeySpec == null && !properties.allowLegacyChatbotSigning()) {
+            reject(request, response, "chatbot signing key is not configured");
+            return;
+        }
+
         String tenantSlug = request.getHeader(TENANT_SLUG_HEADER);
         if (isBlank(tenantSlug)) {
             reject(request, response, "missing X-Tenant-Slug header");
@@ -143,8 +149,7 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
         }
         CachedBodyHttpServletRequest wrapped = new CachedBodyHttpServletRequest(request, body);
 
-        boolean assistant = request.getRequestURI().startsWith(CHATBOT_PATH_PREFIX);
-        boolean scopedSignature = assistant && chatbotKeySpec != null;
+        boolean scopedSignature = chatbotRequest && chatbotKeySpec != null;
         String route = scopedSignature
                 ? CHATBOT_SIGNING_AUDIENCE + "\n" + request.getMethod() + "\n" + request.getRequestURI()
                         + (request.getQueryString() == null ? "" : "?" + request.getQueryString()) + "\n"
@@ -165,9 +170,9 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.getContext().setAuthentication(
                 new PreAuthenticatedAuthenticationToken(
-                        assistant ? CHATBOT_SIGNING_AUDIENCE : INTERNAL_PRINCIPAL,
+                        chatbotRequest ? CHATBOT_SIGNING_AUDIENCE : INTERNAL_PRINCIPAL,
                         null,
-                        List.of(new SimpleGrantedAuthority(assistant ? "ROLE_INTERNAL_CHATBOT" : "ROLE_INTERNAL")))
+                        List.of(new SimpleGrantedAuthority(chatbotRequest ? "ROLE_INTERNAL_CHATBOT" : "ROLE_INTERNAL")))
         );
         TenantContextHolder.setTenant(tenant.slug());
         TenantContextHolder.setTenantId(tenant.id());

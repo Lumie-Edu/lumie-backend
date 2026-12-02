@@ -13,12 +13,15 @@ import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
 public class SemanticActiveStudentsReader implements SemanticDomainReader {
     private final StudentService students;
-    @Override public boolean supports(SemanticQuery query) { return query instanceof SemanticQuery.ActiveCount; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.ActiveCount.class);
+    }
     @Override public Class<? extends Values> valueType(SemanticQuery query) { return Count.class; }
     @Override public boolean authorizeReference(SemanticQuery query,CanonicalReference target,AccessScope scope) { return false; }
     @Override public Material prepare(SemanticQuery query,int taskIndex,AccessScope scope,SemanticConversationState state) {

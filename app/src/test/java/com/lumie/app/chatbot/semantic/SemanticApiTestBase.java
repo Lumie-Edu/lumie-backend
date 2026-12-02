@@ -61,6 +61,8 @@ abstract class SemanticApiTestBase {
         registry.add("session.expiration", () -> 604800);
         registry.add("tenant.edge.root-hosts", () -> "localhost");
         registry.add("lumie.internal.hmac-secret", () -> HMAC_SECRET);
+        // The separate scripted acceptance harness still exercises the legacy signing format.
+        registry.add("lumie.internal.allow-legacy-chatbot-signing", () -> true);
         registry.add("lumie.ai.chatbot.enabled", () -> true);
         registry.add("lumie.ai.chatbot.page-size", () -> 2);
         registry.add("lumie.services.grading.url", () -> "http://localhost:8001");

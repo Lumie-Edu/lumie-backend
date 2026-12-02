@@ -22,9 +22,6 @@ import com.lumie.exam.api.ExamChatbotService.UnlinkedResultIdentity;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -41,8 +38,8 @@ public class SemanticExamRegistrationCheckReader implements SemanticDomainReader
     private final AuthService accounts;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof ExamRegistrationCheck;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(ExamRegistrationCheck.class);
     }
 
     @Override
@@ -72,7 +69,6 @@ public class SemanticExamRegistrationCheckReader implements SemanticDomainReader
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

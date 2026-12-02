@@ -4,6 +4,7 @@ import com.lumie.ai.application.port.out.ChatbotOutboxPersistencePort;
 import com.lumie.ai.application.port.out.ChatbotTurnMaintenancePort;
 import com.lumie.ai.domain.entity.ChatbotOutbox;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.messaging.chatbot.ChatbotTurnRequestedV1;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -66,8 +67,8 @@ public class ChatbotOutboxService {
         return recovered;
     }
     private boolean expired(ChatbotTurn turn,Instant now) {
-        return ("PENDING".equals(turn.getStatus()) && turn.isPastDeadline(now))
-                || ("PROCESSING".equals(turn.getStatus()) && (turn.isPastDeadline(now)
+        return (turn.status() == Status.PENDING && turn.isPastDeadline(now))
+                || (turn.status() == Status.PROCESSING && (turn.isPastDeadline(now)
                     || (turn.getLeaseUntil()!=null && !turn.getLeaseUntil().isAfter(now))));
     }
 

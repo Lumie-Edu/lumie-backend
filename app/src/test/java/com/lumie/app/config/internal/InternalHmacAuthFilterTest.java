@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 class InternalHmacAuthFilterTest {
 
     private final ExposedInternalHmacAuthFilter filter = new ExposedInternalHmacAuthFilter(
-            new InternalAuthProperties("test-secret-that-is-long-enough-for-hmac", null),
+            new InternalAuthProperties("test-secret-that-is-long-enough-for-hmac", null, false),
             mock(TenantService.class));
 
     @Test
@@ -35,6 +35,22 @@ class InternalHmacAuthFilterTest {
     }
 
     @Test
+    void aMissingChatbotKeyDoesNotGrantTheSharedInternalCredentialChatbotAccess() throws Exception {
+        String shared = "shared-hmac-fixture-that-is-long-enough";
+        var tenants = mock(TenantService.class);
+        var auth = new ExposedInternalHmacAuthFilter(new InternalAuthProperties(shared, null, false), tenants);
+        auth.init();
+        long timestamp = Instant.now().getEpochSecond();
+        var signature = hmac(shared, timestamp + "\nfixture\n{}");
+        var chain = mock(FilterChain.class);
+
+        auth.doFilter(request("POST", "/internal/chatbot/v2/turns/4/claim", timestamp, signature),
+                new MockHttpServletResponse(), chain);
+
+        verifyNoInteractions(chain, tenants);
+    }
+
+    @Test
     void dedicatedChatbotSignatureAuthorizesOnlyItsServiceAndExactRoute() throws Exception {
         String shared = "shared-hmac-fixture-that-is-long-enough";
         String dedicated = "assistant-hmac-fixture-that-is-distinct";
@@ -42,7 +58,7 @@ class InternalHmacAuthFilterTest {
         TenantService tenants = mock(TenantService.class);
         when(tenants.getTenantBySlug("fixture")).thenReturn(Optional.of(
                 new TenantData(7L, "fixture", "Fixture", TenantStatus.ACTIVE, null, null, null)));
-        var scoped = new ExposedInternalHmacAuthFilter(new InternalAuthProperties(shared, dedicated), tenants);
+        var scoped = new ExposedInternalHmacAuthFilter(new InternalAuthProperties(shared, dedicated, false), tenants);
         scoped.init();
 
         long timestamp = Instant.now().getEpochSecond();

@@ -18,6 +18,7 @@ import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.service.*;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +46,8 @@ class SemanticContextNegotiationTest {
         var converter=new MappingJackson2HttpMessageConverter(mapper);
         List<HttpMessageConverter<?>> converters=new java.util.ArrayList<>();converters.add(converter);
         new SemanticWebConfiguration().extendMessageConverters(converters);
-        mvc=MockMvcBuilders.standaloneSetup(new SemanticChatbotController(execution,claims,mock(IdentityHintsService.class)))
+        mvc=MockMvcBuilders.standaloneSetup(new SemanticChatbotController(execution, claims, mock(IdentityHintsService.class),
+                new ChatbotOperationTelemetry(new SimpleMeterRegistry())))
                 .setMessageConverters(converter).build();
     }
     @ParameterizedTest @CsvSource({"claim,default","claim,2","selection,default","selection,2"})

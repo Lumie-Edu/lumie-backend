@@ -44,7 +44,7 @@ class SemanticPartialAnswerMatrixTest {
     void partialCompletionNamesOnlyTheMissingApprovedMetricAndRetainsSuccessfulFacts(Case example) {
         var mapper=new ObjectMapper().findAndRegisterModules();var persistence=mock(SemanticTurnPersistencePort.class);
         var reader=mock(SemanticDomainReader.class);var policy=mock(SemanticAuthorizationService.class);
-        var service=new SemanticExecutionService(persistence,new SemanticStateStore(mapper),new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+        var service=new SemanticExecutionService(persistence,new SemanticStateStore(),new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         var conversation=new ChatbotConversation(41L,"partial-matrix",Instant.now().plusSeconds(3600));ReflectionTestUtils.setField(conversation,"id",3L);
         var turn=new ChatbotTurn(conversation,41L,"partial-matrix","hash","question",null,Instant.now().plusSeconds(45));ReflectionTestUtils.setField(turn,"id",12L);
         var token=turn.claim(Instant.now(),Instant.now().plusSeconds(15));var scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);

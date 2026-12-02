@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -27,8 +28,8 @@ public class SemanticActiveStaffReader implements SemanticDomainReader {
     private final StaffService staff;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.ActiveStaffCount;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.ActiveStaffCount.class);
     }
 
     @Override

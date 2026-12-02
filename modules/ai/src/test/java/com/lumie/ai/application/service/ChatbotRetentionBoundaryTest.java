@@ -19,7 +19,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class ChatbotRetentionBoundaryTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
     private final ChatbotRetentionPort persistence=mock(ChatbotRetentionPort.class);
-    private final ChatbotRetentionService service=new ChatbotRetentionService(persistence,new SemanticEvidenceStore(mapper));
+    private final ChatbotRetentionService service=new ChatbotRetentionService(persistence,new SemanticEvidenceStore());
     private final Instant now=Instant.parse("2026-11-27T00:00:00Z");
     @AfterEach void clear() { TenantContextHolder.clear(); }
     private ChatbotConversation conversation(long id,long owner,boolean expired) {
@@ -74,7 +74,7 @@ class ChatbotRetentionBoundaryTest {
             List.of(new com.lumie.ai.application.dto.response.SemanticExecution.Evidence("evidence",plan,"lookup",0,result)),"completion","1".repeat(64),List.of());
         turn.replaceEvidence(mapper.valueToTree(document));turn.complete(mapper.createObjectNode().put("text","stored final answer"),now.minusSeconds(10));
         if (state.startsWith("completed_final")) {
-            new SemanticEvidenceStore(mapper).compactCompleted(turn);
+            new SemanticEvidenceStore().compactCompleted(turn);
             if (state.equals("completed_final_token")) ReflectionTestUtils.setField(turn,"attemptToken",token);
         }
         if (state.equals("completed_v1")) turn.replaceEvidence(mapper.createObjectNode().put("semanticVersion",1));

@@ -18,7 +18,6 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.StaffTerminationConfirmationCommand;
 import com.lumie.auth.api.AuthService;
 import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.UserContextHolder;
@@ -65,7 +64,6 @@ class ChatbotStaffTerminationConfirmationTest {
     private final StaffTerminationService staff = mock(StaffTerminationService.class);
     private final ChatbotStaffTerminationConfirmation service = new ChatbotStaffTerminationConfirmation(
             conversations, turns, authorization, states, evidence, accounts, staff, mapper);
-    private final StaffTerminationConfirmationCommand command = new StaffTerminationConfirmationCommand(previewId);
 
     @BeforeEach
     void setup() {
@@ -95,18 +93,18 @@ class ChatbotStaffTerminationConfirmationTest {
 
     @Test
     void expiredOrDifferentPreviewNeverReachesStaff() {
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", new StaffTerminationConfirmationCommand(UUID.randomUUID())))
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", UUID.randomUUID()))
                 .isInstanceOf(AiException.class);
         latest.complete(latest.getResponseJson(), now.minusSeconds(601));
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verifyNoInteractions(accounts, staff);
     }
 
     @Test
     void rejectsANameThatBecameAmbiguousOrWasReassigned() {
         when(accounts.findAccountIdsByDisplayName("T2", 2)).thenReturn(List.of(ACCOUNT, ACCOUNT + 1), List.of(ACCOUNT + 1));
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "first", command)).isInstanceOf(AiException.class);
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "second", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "first", previewId)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "second", previewId)).isInstanceOf(AiException.class);
         verifyNoInteractions(staff);
     }
 
@@ -114,15 +112,9 @@ class ChatbotStaffTerminationConfirmationTest {
     void verifiesTheExactStaffVersionAndLeavesNoReceiptOnStaleStaff() {
         when(accounts.findAccountIdsByDisplayName("T2", 2)).thenReturn(List.of(ACCOUNT));
         when(staff.terminateConfirmed(STAFF, ACCOUNT, VERSION)).thenReturn(false);
-        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", command)).isInstanceOf(AiException.class);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verify(staff).terminateConfirmed(STAFF, ACCOUNT, VERSION);
         verify(turns, never()).saveAndFlush(any());
     }
 
-    @Test
-    void recognizesOnlyTheStandaloneApprovalCommand() {
-        assertThat(StaffTerminationConfirmationCommand.parse(command.message())).contains(command);
-        assertThat(StaffTerminationConfirmationCommand.parse("승인합니다.")).isEmpty();
-        assertThat(StaffTerminationConfirmationCommand.parse(command.message() + " 진행해 줘.")).isEmpty();
-    }
 }

@@ -13,14 +13,16 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.application.service.ChatbotTurnService.TurnResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ClassEnrollmentConfirmationCommand;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.classroom.api.ClassEnrollmentApprovalService;
 import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.student.api.StudentService;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,7 +44,7 @@ public class ChatbotClassEnrollmentConfirmation {
     private final ObjectMapper mapper;
 
     @Transactional
-    public TurnResponse confirm(Long conversationId, String idempotencyKey, ClassEnrollmentConfirmationCommand command) {
+    public TurnResponse confirm(Long conversationId, String idempotencyKey, UUID previewId) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
             throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID, "유효한 Idempotency-Key가 필요합니다.");
         }
@@ -58,7 +60,7 @@ public class ChatbotClassEnrollmentConfirmation {
         Instant now = Instant.now();
         if (!conversation.getExpiresAt().isAfter(now)) throw new AiException(AiErrorCode.CONVERSATION_NOT_FOUND);
 
-        String message = command.message();
+        String message = Action.ENROLL_STUDENT.message(previewId);
         String fingerprint = ChatbotTurnService.fingerprint("class_enrollment_confirmation\u0000" + message);
         var existing = turns.findByConversationIdAndIdempotencyKey(conversationId, idempotencyKey);
         if (existing.isPresent()) {
@@ -70,7 +72,7 @@ public class ChatbotClassEnrollmentConfirmation {
         }
 
         var loaded = states.load(conversation);
-        var preview = requireCurrentPreview(conversation, command, loaded, principal, now);
+        var preview = requireCurrentPreview(conversation, previewId, loaded, principal, now);
         var target = preview.target();
         if (!target.equals(targets.resolve(preview.query()).target())
                 || !students.lockActiveStudentAccountLink(target.studentId(), target.accountId())
@@ -92,7 +94,7 @@ public class ChatbotClassEnrollmentConfirmation {
     private record Preview(ClassEnrollmentPreview query, EnrollmentTarget target) {}
 
     private Preview requireCurrentPreview(ChatbotConversation conversation,
-            ClassEnrollmentConfirmationCommand command, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
+            UUID previewId, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
         var state = loaded.state();
         if (loaded.status() != SemanticStateStore.LoadStatus.READY || state.phase() != Phase.COMPLETED
                 || state.taskId() == null || state.scopeMention() == Scope.OTHER
@@ -105,7 +107,7 @@ public class ChatbotClassEnrollmentConfirmation {
         if (!plan.query().equals(preview) || !plan.authorization().equals(principal.stamp())) throw stalePreview();
         var previous = turns.findLatestInteractive(conversation.getId(), conversation.getOwnerId())
                 .orElseThrow(ChatbotClassEnrollmentConfirmation::stalePreview);
-        if (!"COMPLETED".equals(previous.getStatus()) || previous.getFinishedAt() == null
+        if (previous.status() != Status.COMPLETED || previous.getFinishedAt() == null
                 || previous.getFinishedAt().isAfter(now)
                 || !previous.getFinishedAt().isAfter(now.minus(CONFIRMATION_WINDOW))) throw stalePreview();
         var output = evidence.loadOutput(previous).orElseThrow(ChatbotClassEnrollmentConfirmation::stalePreview);
@@ -115,7 +117,7 @@ public class ChatbotClassEnrollmentConfirmation {
         var section = output.scopes().getFirst();
         if (!(section.query() instanceof ClassEnrollmentPreview) || !section.population().equals(plan.population())
                 || !section.complete() || !section.references().isEmpty() || section.classEnrollmentApproval() == null
-                || !command.previewId().equals(section.classEnrollmentApproval().previewId())
+                || !previewId.equals(section.classEnrollmentApproval().previewId())
                 || !plan.id().equals(section.classEnrollmentApproval().planId())
                 || !section.authorization().stamp().equals(principal.stamp())) throw stalePreview();
         return new Preview(preview, section.classEnrollmentApproval().target());

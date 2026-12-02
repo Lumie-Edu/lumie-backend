@@ -19,11 +19,9 @@ import com.lumie.common.auth.Role;
 import com.lumie.staff.api.StaffService;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -33,8 +31,8 @@ public class SemanticStaffTerminationReader implements SemanticDomainReader {
     private final StaffService staff;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof StaffTerminationPreview;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(StaffTerminationPreview.class);
     }
 
     @Override
@@ -64,7 +62,6 @@ public class SemanticStaffTerminationReader implements SemanticDomainReader {
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

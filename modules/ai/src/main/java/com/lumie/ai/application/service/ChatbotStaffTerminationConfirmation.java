@@ -13,14 +13,16 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.application.service.ChatbotTurnService.TurnResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.StaffTerminationConfirmationCommand;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.auth.api.AuthService;
 import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.staff.api.StaffTerminationService;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +43,7 @@ public class ChatbotStaffTerminationConfirmation {
     private final ObjectMapper mapper;
 
     @Transactional
-    public TurnResponse confirm(Long conversationId, String idempotencyKey, StaffTerminationConfirmationCommand command) {
+    public TurnResponse confirm(Long conversationId, String idempotencyKey, UUID previewId) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
             throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID, "유효한 Idempotency-Key가 필요합니다.");
         }
@@ -57,7 +59,7 @@ public class ChatbotStaffTerminationConfirmation {
         Instant now = Instant.now();
         if (!conversation.getExpiresAt().isAfter(now)) throw new AiException(AiErrorCode.CONVERSATION_NOT_FOUND);
 
-        String message = command.message();
+        String message = Action.TERMINATE_STAFF.message(previewId);
         String fingerprint = ChatbotTurnService.fingerprint("staff_termination_confirmation\u0000" + message);
         var existing = turns.findByConversationIdAndIdempotencyKey(conversationId, idempotencyKey);
         if (existing.isPresent()) {
@@ -69,7 +71,7 @@ public class ChatbotStaffTerminationConfirmation {
         }
 
         var loaded = states.load(conversation);
-        var preview = requireCurrentPreview(conversation, command, loaded, principal, now);
+        var preview = requireCurrentPreview(conversation, previewId, loaded, principal, now);
         var matches = accounts.findAccountIdsByDisplayName(preview.name(), 2);
         var target = preview.target();
         if (matches.size() != 1 || matches.getFirst() != target.accountId()
@@ -90,7 +92,7 @@ public class ChatbotStaffTerminationConfirmation {
     private record Preview(String name, StaffTerminationTarget target) {}
 
     private Preview requireCurrentPreview(ChatbotConversation conversation,
-            StaffTerminationConfirmationCommand command, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
+            UUID previewId, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
         var state = loaded.state();
         if (loaded.status() != SemanticStateStore.LoadStatus.READY || state.phase() != Phase.COMPLETED
                 || state.taskId() == null || state.scopeMention() == Scope.OTHER
@@ -103,7 +105,7 @@ public class ChatbotStaffTerminationConfirmation {
         if (!plan.query().equals(preview) || !plan.authorization().equals(principal.stamp())) throw stalePreview();
         var previous = turns.findLatestInteractive(conversation.getId(), conversation.getOwnerId())
                 .orElseThrow(ChatbotStaffTerminationConfirmation::stalePreview);
-        if (!"COMPLETED".equals(previous.getStatus()) || previous.getFinishedAt() == null
+        if (previous.status() != Status.COMPLETED || previous.getFinishedAt() == null
                 || previous.getFinishedAt().isAfter(now)
                 || !previous.getFinishedAt().isAfter(now.minus(CONFIRMATION_WINDOW))) throw stalePreview();
         var output = evidence.loadOutput(previous).orElseThrow(ChatbotStaffTerminationConfirmation::stalePreview);
@@ -113,7 +115,7 @@ public class ChatbotStaffTerminationConfirmation {
         var section = output.scopes().getFirst();
         if (!(section.query() instanceof StaffTerminationPreview) || !section.population().equals(plan.population())
                 || !section.complete() || !section.references().isEmpty() || section.staffTerminationApproval() == null
-                || !command.previewId().equals(section.staffTerminationApproval().previewId())
+                || !previewId.equals(section.staffTerminationApproval().previewId())
                 || !plan.id().equals(section.staffTerminationApproval().planId())
                 || !section.authorization().stamp().equals(principal.stamp())) throw stalePreview();
         return new Preview(preview.staffName(), section.staffTerminationApproval().target());

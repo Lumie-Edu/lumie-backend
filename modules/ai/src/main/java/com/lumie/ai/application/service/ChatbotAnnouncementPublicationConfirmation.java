@@ -13,13 +13,15 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.application.service.ChatbotTurnService.TurnResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.AnnouncementPublicationConfirmationCommand;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.content.api.AnnouncementPublicationService;
 import com.lumie.common.tenant.UserContextHolder;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,7 +42,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
     private final ObjectMapper mapper;
 
     @Transactional
-    public TurnResponse confirm(Long conversationId, String idempotencyKey, AnnouncementPublicationConfirmationCommand command) {
+    public TurnResponse confirm(Long conversationId, String idempotencyKey, UUID previewId) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
             throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID, "유효한 Idempotency-Key가 필요합니다.");
         }
@@ -56,7 +58,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
         Instant now = Instant.now();
         if (!conversation.getExpiresAt().isAfter(now)) throw new AiException(AiErrorCode.CONVERSATION_NOT_FOUND);
 
-        String message = command.message();
+        String message = Action.PUBLISH_ANNOUNCEMENT.message(previewId);
         String fingerprint = ChatbotTurnService.fingerprint("class_notice_publication_confirmation\u0000" + message);
         var existing = turns.findByConversationIdAndIdempotencyKey(conversationId, idempotencyKey);
         if (existing.isPresent()) {
@@ -68,7 +70,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
         }
 
         var loaded = states.load(conversation);
-        var preview = requireCurrentPreview(conversation, command, loaded, principal, now);
+        var preview = requireCurrentPreview(conversation, previewId, loaded, principal, now);
         var target = preview.target();
         if (!target.equals(targets.resolve(preview.query().className(), now).target())) throw stalePreview();
         long announcementId = publications.publishClassNotice(target.classId(), target.title(), target.content());
@@ -87,7 +89,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
     private record Preview(ClassCancellationNoticePreview query, ClassCancellationNoticeTarget target) {}
 
     private Preview requireCurrentPreview(ChatbotConversation conversation,
-            AnnouncementPublicationConfirmationCommand command, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
+            UUID previewId, SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
         var state = loaded.state();
         if (loaded.status() != SemanticStateStore.LoadStatus.READY || state.phase() != Phase.COMPLETED
                 || state.taskId() == null || state.scopeMention() == Scope.OTHER
@@ -100,7 +102,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
         if (!plan.query().equals(preview) || !plan.authorization().equals(principal.stamp())) throw stalePreview();
         var previous = turns.findLatestInteractive(conversation.getId(), conversation.getOwnerId())
                 .orElseThrow(ChatbotAnnouncementPublicationConfirmation::stalePreview);
-        if (!"COMPLETED".equals(previous.getStatus()) || previous.getFinishedAt() == null
+        if (previous.status() != Status.COMPLETED || previous.getFinishedAt() == null
                 || previous.getFinishedAt().isAfter(now)
                 || !previous.getFinishedAt().isAfter(now.minus(CONFIRMATION_WINDOW))) throw stalePreview();
         var output = evidence.loadOutput(previous).orElseThrow(ChatbotAnnouncementPublicationConfirmation::stalePreview);
@@ -110,7 +112,7 @@ public class ChatbotAnnouncementPublicationConfirmation {
         var section = output.scopes().getFirst();
         if (!(section.query() instanceof ClassCancellationNoticePreview) || !section.population().equals(plan.population())
                 || !section.complete() || !section.references().isEmpty() || section.classCancellationNoticeApproval() == null
-                || !command.previewId().equals(section.classCancellationNoticeApproval().previewId())
+                || !previewId.equals(section.classCancellationNoticeApproval().previewId())
                 || !plan.id().equals(section.classCancellationNoticeApproval().planId())
                 || !section.authorization().stamp().equals(principal.stamp())) throw stalePreview();
         return new Preview(preview, section.classCancellationNoticeApproval().target());

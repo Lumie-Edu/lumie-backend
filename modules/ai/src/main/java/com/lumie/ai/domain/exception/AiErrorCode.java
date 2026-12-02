@@ -21,7 +21,9 @@ public enum AiErrorCode implements ErrorCode {
     SEMANTIC_REQUEST_INVALID("AI_011", "조회 요청이 검증된 계획과 일치하지 않습니다.", 400),
     SEMANTIC_ACCESS_DENIED("AI_012", "현재 권한으로 이 요청을 처리할 수 없습니다.", 403),
     STALE_ASSISTANT_ATTEMPT("AI_013", "현재 처리 중인 요청이 아닙니다.", 409),
-    SEMANTIC_RESULT_MISMATCH("AI_014", "조회 결과의 기준을 확인하지 못했습니다.", 502);
+    SEMANTIC_RESULT_MISMATCH("AI_014", "조회 결과의 기준을 확인하지 못했습니다.", 502),
+    CHATBOT_REQUEST_INVALID("AI_015", "챗봇 요청의 입력을 확인해 주세요.", 400),
+    CHATBOT_REQUEST_LIMIT("AI_016", "챗봇 요청 한도에 도달했습니다. 잠시 후 다시 요청해 주세요.", 429);
 
     private final String code;
     private final String message;

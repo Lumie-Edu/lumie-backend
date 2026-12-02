@@ -1,16 +1,13 @@
 package com.lumie.ai.application.service;
 
 import com.lumie.ai.application.dto.request.SemanticPendingField;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.*;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Slot;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ScheduleConfirmationCommand;
-import com.lumie.ai.domain.vo.StaffTerminationConfirmationCommand;
-import com.lumie.ai.domain.vo.ClassEnrollmentConfirmationCommand;
-import com.lumie.ai.domain.vo.AnnouncementPublicationConfirmationCommand;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -139,31 +136,38 @@ final class SemanticAnswerRenderer {
                 && missingPlans.isEmpty() && document.notices().isEmpty()
                 && document.evidence().getFirst().result().query() instanceof SemanticQuery.SchedulePreview) {
             text+="\n등록하려면 10분 안에 이 대화에 다음 확인 명령을 입력해 주세요.\n"
-                    +new ScheduleConfirmationCommand(document.taskId()).message();
+                    +Action.SCHEDULE.message(document.taskId());
         }
         if (template==Template.EVIDENCE && document.taskId()!=null && document.evidence().size()==1
                 && missingPlans.isEmpty() && document.notices().isEmpty()
                 && document.evidence().getFirst().result().values() instanceof ClassCancellationNoticeEvidence preview
                 && preview.outcome()==ClassCancellationNoticeOutcome.READY && preview.target()!=null) {
             text+="\n게시하려면 10분 안에 같은 대화에 다음 확인 명령을 입력해 주세요.\n"
-                    +new AnnouncementPublicationConfirmationCommand(java.util.UUID.fromString(
-                            document.evidence().getFirst().evidenceId())).message();
+                    +Action.PUBLISH_ANNOUNCEMENT.message(java.util.UUID.fromString(
+                            document.evidence().getFirst().evidenceId()));
         }
         if (template==Template.EVIDENCE && document.taskId()!=null && document.evidence().size()==1
                 && missingPlans.isEmpty() && document.notices().isEmpty()
                 && document.evidence().getFirst().result().values() instanceof ClassEnrollmentEvidence preview
                 && preview.outcome()==ClassEnrollmentOutcome.READY && preview.target()!=null) {
             text+="\n승인하려면 10분 안에 이 대화에 다음 확인 명령을 입력해 주세요.\n"
-                    +new ClassEnrollmentConfirmationCommand(java.util.UUID.fromString(
-                            document.evidence().getFirst().evidenceId())).message();
+                    +Action.ENROLL_STUDENT.message(java.util.UUID.fromString(
+                            document.evidence().getFirst().evidenceId()));
         }
         if (template==Template.EVIDENCE && document.taskId()!=null && document.evidence().size()==1
                 && missingPlans.isEmpty() && document.notices().isEmpty()
                 && document.evidence().getFirst().result().values() instanceof StaffTerminationEvidence preview
                 && preview.outcome()==StaffTerminationOutcome.READY && preview.target()!=null) {
             text+="\n승인하려면 10분 안에 이 대화에 다음 확인 명령을 입력해 주세요.\n"
-                    +new StaffTerminationConfirmationCommand(java.util.UUID.fromString(
-                            document.evidence().getFirst().evidenceId())).message();
+                    +Action.TERMINATE_STAFF.message(java.util.UUID.fromString(
+                            document.evidence().getFirst().evidenceId()));
+        }
+        if (template == Template.EVIDENCE && document.evidence().size() == 1
+                && missingPlans.isEmpty() && document.notices().isEmpty()
+                && document.evidence().getFirst().result().values() instanceof ReportGenerationPreviewEvidence preview
+                && preview.outcome() == ReportPreviewOutcome.READY && preview.target() != null) {
+            text += "\n승인하려면 10분 안에 같은 대화에 다음 확인 명령을 입력해 주세요.\n"
+                    + Action.GENERATE_REPORT.message(document.evidence().getFirst().planId());
         }
         Instant asOf=document.evidence().stream().map(item -> item.result().asOf()).min(Instant::compareTo).orElseThrow();
         text+="\n조회 기준: "+DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'KST'").withZone(ZoneId.of("Asia/Seoul")).format(asOf);

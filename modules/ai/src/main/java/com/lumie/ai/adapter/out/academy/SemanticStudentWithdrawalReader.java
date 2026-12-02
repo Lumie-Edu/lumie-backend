@@ -18,15 +18,13 @@ import com.lumie.student.api.StudentService;
 import com.lumie.student.api.StudentService.Withdrawal;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 public class SemanticStudentWithdrawalReader implements SemanticDomainReader {
@@ -46,8 +44,8 @@ public class SemanticStudentWithdrawalReader implements SemanticDomainReader {
     }
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.WithdrawalsThisMonth;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.WithdrawalsThisMonth.class);
     }
 
     @Override
@@ -74,7 +72,6 @@ public class SemanticStudentWithdrawalReader implements SemanticDomainReader {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

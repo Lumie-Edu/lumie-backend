@@ -342,8 +342,22 @@ public final class SemanticExecution {
     }
     public record Evidence(String evidenceId,UUID planId,String lookupId,int taskIndex,Result result) {}
     public record Document(int semanticVersion,int generation,String tokenDigest,UUID taskId,long contextVersion,
-            String prepareFingerprint,List<UUID> planIds,List<Evidence> evidence,String completionId,String completionFingerprint,List<Notice> notices) {
+            String prepareFingerprint,List<UUID> planIds,List<Evidence> evidence,String completionId,String completionFingerprint,List<Notice> notices,
+            @JsonInclude(JsonInclude.Include.NON_NULL) SemanticConversationState preparedState) {
         public Document { planIds=List.copyOf(planIds); evidence=List.copyOf(evidence); notices=List.copyOf(notices); }
+
+        public Document(int semanticVersion, int generation, String tokenDigest, UUID taskId, long contextVersion,
+                String prepareFingerprint, List<UUID> planIds, List<Evidence> evidence, String completionId,
+                String completionFingerprint, List<Notice> notices) {
+            this(semanticVersion, generation, tokenDigest, taskId, contextVersion, prepareFingerprint, planIds,
+                    evidence, completionId, completionFingerprint, notices, null);
+        }
+
+        public Document withEvidence(List<Evidence> newEvidence) {
+            return new Document(semanticVersion, generation, tokenDigest, taskId, contextVersion,
+                    prepareFingerprint, planIds, newEvidence, completionId, completionFingerprint, notices,
+                    preparedState);
+        }
     }
     public enum CompletionKind { READ, NO_READ }
     public record OutputScope(SemanticQuery query,String population,List<CanonicalReference> references,

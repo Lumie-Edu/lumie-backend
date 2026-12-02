@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,8 +25,8 @@ public class SemanticAssignmentAtomicReader implements SemanticDomainReader {
     private final AssignmentService assignments;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof AssignmentAtomicRead;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(AssignmentAtomicRead.class);
     }
 
     @Override

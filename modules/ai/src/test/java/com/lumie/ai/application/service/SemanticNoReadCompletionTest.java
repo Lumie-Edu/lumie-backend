@@ -24,11 +24,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class SemanticNoReadCompletionTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private ChatbotTurn turn;
     private String token;
@@ -156,7 +156,7 @@ class SemanticNoReadCompletionTest {
     }
     @Test void aPreparedAttemptCannotDiscardItsPlanThroughTheNoReadEndpoint() {
         var current=states.load(turn.getConversation()).state();
-        new SemanticEvidenceStore(mapper).write(turn,new Document(2,1,"prepared-document",current.taskId(),current.contextVersion(),"prepared",current.plans().stream().map(ResolvedPlan::id).toList(),List.of(),null,null,List.of()));
+        new SemanticEvidenceStore().write(turn,new Document(2,1,"prepared-document",current.taskId(),current.contextVersion(),"prepared",current.plans().stream().map(ResolvedPlan::id).toList(),List.of(),null,null,List.of()));
         assertThatThrownBy(() -> service.conclude(12L,request(Template.UNSUPPORTED,Disposition.RESET_TASK))).isInstanceOf(BusinessException.class);
         assertThat(turn.getStatus()).isEqualTo("PROCESSING");
     }
@@ -177,7 +177,7 @@ class SemanticNoReadCompletionTest {
         var request=request(Template.UNSUPPORTED,Disposition.RESET_TASK);service.conclude(12L,request);
         var proof=turn.getEvidenceJson().deepCopy();var answer=turn.getResponseJson().deepCopy();
         long version=turn.getConversation().getContextVersion();var task=states.load(turn.getConversation()).state().taskId();
-        new SemanticEvidenceStore(mapper).write(turn,new Document(2,1,proof.path("tokenDigest").asText(),task,version,
+        new SemanticEvidenceStore().write(turn,new Document(2,1,proof.path("tokenDigest").asText(),task,version,
                 "no_read:"+proof.path("completionFingerprint").asText(),List.of(),List.of(),request.completionId(),proof.path("completionFingerprint").asText(),List.of()));
         ReflectionTestUtils.setField(turn,"attemptToken",token);
         assertThat(service.conclude(12L,request).status()).isEqualTo("completed");
@@ -244,7 +244,7 @@ class SemanticNoReadCompletionTest {
         var task=states.load(turn.getConversation()).state().taskId();var plan=java.util.UUID.randomUUID();
         var result=new Result("students.active_count",new SemanticQuery.ActiveCount(true),"active_students",List.of(),new Count(3),scope,Instant.now(),true);
         var evidence=new Evidence("injected",plan,"injected",0,result);
-        var store=new SemanticEvidenceStore(mapper);
+        var store=new SemanticEvidenceStore();
         store.write(turn,new Document(2,change.equals("generation")?2:1,change.equals("digest")?"0".repeat(64):proof.path("tokenDigest").asText(),task,turn.getConversation().getContextVersion(),
                 "no_read:legacy",change.equals("plans")?List.of(plan):List.of(),change.equals("evidence")?List.of(evidence):List.of(),
                 change.equals("id")?"other":request.completionId(),change.equals("fingerprint")?"0".repeat(64):proof.path("completionFingerprint").asText(),List.of()));

@@ -30,7 +30,7 @@ class SemanticReadContractTest {
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticAuthorizationService authorization=mock(SemanticAuthorizationService.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
-    private final SemanticEvidenceStore documents=new SemanticEvidenceStore(mapper);
+    private final SemanticEvidenceStore documents=new SemanticEvidenceStore();
     private final SemanticQuery query=new SemanticQuery.ActiveCount(true);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private SemanticExecutionService service;
@@ -38,7 +38,7 @@ class SemanticReadContractTest {
     private String token;
 
     @BeforeEach void initialize() {
-        service=new SemanticExecutionService(persistence,new SemanticStateStore(mapper),documents,authorization,List.of(reader),mapper);
+        service=new SemanticExecutionService(persistence,new SemanticStateStore(),documents,authorization,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         var conversation=new ChatbotConversation(41L,"synthetic-conversation",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
         turn=new ChatbotTurn(conversation,41L,"synthetic-turn","fingerprint","학원 현황",null,Instant.now().plusSeconds(120));
@@ -115,6 +115,43 @@ class SemanticReadContractTest {
         verify(reader,times(1)).read(any(),eq(scope));
     }
 
+    @Test
+    void aRetryStartedDuringTheDomainReadCannotPersistOldEvidence() {
+        var prepared = prepared();
+        var result = countResult(query.metric(), query, "active_students");
+        when(reader.read(any(), eq(scope))).thenAnswer(call -> {
+            turn.scheduleRetry(Instant.now().plusSeconds(45));
+            return result;
+        });
+
+        assertThatThrownBy(() -> service.read(12L, readRequest(prepared)))
+                .isInstanceOf(BusinessException.class);
+        assertThat(turn.getGeneration()).isEqualTo(2);
+        assertThat(documents.load(turn)).isEmpty();
+    }
+
+    @Test
+    void anInFlightDocumentFromBeforeStagedPreparationRemainsReadable() {
+        var prepared = prepared();
+        var document = documents.load(turn).orElseThrow();
+        var persistedState = document.preparedState();
+        var stateStore = new SemanticStateStore();
+        stateStore.write(turn.getConversation(), 0L, persistedState);
+        documents.write(turn, new Document(2, document.generation(), document.tokenDigest(), document.taskId(),
+                document.contextVersion(), document.prepareFingerprint(), document.planIds(), List.of(),
+                null, null, document.notices()));
+        var result = countResult(query.metric(), query, "active_students");
+        when(reader.read(any(), eq(scope))).thenReturn(result);
+        when(reader.render(result)).thenReturn("official answer");
+
+        var evidence = service.read(12L, readRequest(prepared));
+        var receipt = service.complete(completion(List.of(evidence.evidenceId())));
+
+        assertThat(receipt.status()).isEqualTo("completed");
+        assertThat(turn.getConversation().getContextVersion()).isEqualTo(prepared.contextVersion() + 1);
+        assertThat(documents.loadOutput(turn)).isPresent();
+    }
+
     @Test void duplicatePrepareCannotReplaceTheOriginalPlan() {
         var first=prepared();
         var second=service.prepare(12L,new Prepare(1,token,0L,Mode.NEW,Scope.CURRENT,List.of(query)));
@@ -123,7 +160,7 @@ class SemanticReadContractTest {
     }
     @ParameterizedTest @ValueSource(strings={"query","mode","scope","context"})
     void changedPrepareReplayCannotReuseTheOriginalExecution(String change) {
-        prepared();var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson().deepCopy();
+        prepared();var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson();
         var replay=new Prepare(1,token,change.equals("context")?1L:0L,
                 change.equals("mode")?Mode.REPEAT:Mode.NEW,change.equals("scope")?Scope.OTHER:Scope.CURRENT,
                 List.of(change.equals("query")?new SemanticQuery.ActiveList(true,0):query));
@@ -155,8 +192,8 @@ class SemanticReadContractTest {
         var prepared=prepared();when(reader.read(any(),eq(scope))).thenReturn(countResult(query.metric(),query,"active_students"));
         var evidence=service.read(12L,readRequest(prepared));var doc=documents.load(turn).orElseThrow();
         documents.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),
-                List.of(prepared.plans().getFirst().id(),UUID.randomUUID()),doc.evidence(),null,null,doc.notices()));
-        var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson().deepCopy();
+                List.of(prepared.plans().getFirst().id(),UUID.randomUUID()),doc.evidence(),null,null,doc.notices(),doc.preparedState()));
+        var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson();
         assertThatThrownBy(() -> service.complete(new Complete(12L,1,token,"completion","completed",List.of(evidence.evidenceId()),Template.UNAVAILABLE,null)))
                 .isInstanceOf(BusinessException.class);
         assertThat(turn.getResponseJson()).isNull();assertThat(turn.getEvidenceJson()).isEqualTo(before);
@@ -190,8 +227,8 @@ class SemanticReadContractTest {
             case "reorder" -> List.of(unread,first);
             default -> throw new IllegalArgumentException("Unknown fixture");
         };
-        documents.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),changed,doc.evidence(),null,null,doc.notices()));
-        var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson().deepCopy();
+        documents.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),changed,doc.evidence(),null,null,doc.notices(),doc.preparedState()));
+        var before=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson();
         assertThatThrownBy(() -> {
             switch(operation) {
                 case "prepare" -> service.prepare(12L,request);
@@ -318,7 +355,7 @@ class SemanticReadContractTest {
         when(reader.read(any(),eq(scope))).thenReturn(result);when(reader.render(result)).thenReturn("official answer");
         var evidence=service.read(12L,readRequest(prepared));var request=completion(List.of(evidence.evidenceId()));service.complete(request);
         var before=turn.getEvidenceJson().deepCopy();
-        if(change.equals("status")) ReflectionTestUtils.setField(turn,"status","PROCESSING");else ReflectionTestUtils.setField(turn,"generation",2);
+        if(change.equals("status")) ReflectionTestUtils.setField(turn,"status",ChatbotTurn.Status.PROCESSING);else ReflectionTestUtils.setField(turn,"generation",2);
         assertThatThrownBy(() -> service.complete(request)).isInstanceOf(BusinessException.class);assertThat(turn.getEvidenceJson()).isEqualTo(before);
     }
     @ParameterizedTest @ValueSource(strings={"lookup_reuse","stored_overflow"})
@@ -336,7 +373,7 @@ class SemanticReadContractTest {
         if(mismatch.equals("stored_overflow")) {
             var doc=documents.load(turn).orElseThrow();var first=doc.evidence().getFirst();
             var duplicate=new Evidence("other-id",first.planId(),"other-lookup",first.taskIndex(),first.result());
-            documents.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),doc.planIds(),List.of(first,duplicate),null,null,doc.notices()));
+            documents.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),doc.planIds(),List.of(first,duplicate),null,null,doc.notices(),doc.preparedState()));
         }
         var read=new Read(1,token,prepared.contextVersion(),prepared.plans().get(1).id(),second,mismatch.equals("lookup_reuse")?"shared-lookup":"third-lookup");
         assertThatThrownBy(() -> service.read(12L,read)).isInstanceOf(BusinessException.class);verify(reader,times(1)).read(any(),eq(scope));
@@ -478,7 +515,7 @@ class SemanticReadContractTest {
             // Simulate a corrupt persisted plan and an adapter that fails to reject it.
             var extra=new Binding(new PendingSlot(0,Slot.CLASS,0),new Resource(Kind.CLASS,302,"unrelated-class",List.of()));
             appliedRefs=new java.util.ArrayList<>(refs);appliedRefs.add(extra);
-            var plan=(com.fasterxml.jackson.databind.node.ObjectNode)turn.getConversation().getContextJson().path("semanticV2").path("plans").get(0);
+            var plan=(com.fasterxml.jackson.databind.node.ObjectNode)turn.getEvidenceJson().path("preparedState").path("plans").get(0);
             ((com.fasterxml.jackson.databind.node.ArrayNode)plan.path("resources")).add(mapper.valueToTree(extra));
         }
         var applied=new AccessScope(7,41,"INSTRUCTOR",example.equals("missing_disclosure_scope")?List.of():List.of(301L),List.of(42L),true);

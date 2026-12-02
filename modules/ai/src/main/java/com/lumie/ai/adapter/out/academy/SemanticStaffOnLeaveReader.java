@@ -14,14 +14,15 @@ import com.lumie.ai.domain.exception.AiException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /** Preserves access checks for archived answers from before the employment roster was retired. */
 @Component
 public class SemanticStaffOnLeaveReader implements SemanticDomainReader {
     private static final String POPULATION = "staff_employment_on_leave";
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.StaffOnLeave;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.StaffOnLeave.class);
     }
 
     @Override

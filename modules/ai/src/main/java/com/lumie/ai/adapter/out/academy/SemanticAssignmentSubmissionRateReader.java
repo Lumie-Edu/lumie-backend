@@ -24,14 +24,12 @@ import com.lumie.student.api.StudentService;
 import com.lumie.student.api.StudentService.StudentAccountLink;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -48,8 +46,8 @@ public class SemanticAssignmentSubmissionRateReader implements SemanticDomainRea
     }
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof AssignmentSubmissionRate || query instanceof AssignmentUnsubmitted;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(AssignmentSubmissionRate.class, AssignmentUnsubmitted.class);
     }
 
     @Override
@@ -83,7 +81,6 @@ public class SemanticAssignmentSubmissionRateReader implements SemanticDomainRea
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

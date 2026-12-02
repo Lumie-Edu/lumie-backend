@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -63,8 +64,11 @@ public class SemanticContentReader implements SemanticDomainReader {
     }
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return operation(query) != null;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.AnnouncementAudience.class, SemanticQuery.AnnouncementReaderCount.class, SemanticQuery.QnaUnanswered.class,
+                SemanticQuery.QnaAnswerStatus.class, SemanticQuery.QnaSummary.class, SemanticQuery.QnaCategory.class,
+                SemanticQuery.RecentReviews.class, SemanticQuery.ReviewPopup.class, SemanticQuery.ReviewAcademyScope.class,
+                SemanticQuery.ReviewAverageRating.class, SemanticQuery.ReviewDeleteGuard.class, SemanticQuery.AnnouncementDraft.class);
     }
 
     @Override

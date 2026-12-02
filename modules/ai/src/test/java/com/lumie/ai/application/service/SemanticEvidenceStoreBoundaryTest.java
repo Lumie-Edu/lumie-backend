@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SemanticEvidenceStoreBoundaryTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticEvidenceStore store=new SemanticEvidenceStore(mapper);
+    private final SemanticEvidenceStore store=new SemanticEvidenceStore();
     private ChatbotTurn completed() {
         var now=Instant.now();var conversation=new ChatbotConversation(41L,"fixture",now.plusSeconds(3600));
         var turn=new ChatbotTurn(conversation,41L,"fixture","hash","question",null,now.plusSeconds(45));
@@ -147,7 +147,7 @@ class SemanticEvidenceStoreBoundaryTest {
         var policy=org.mockito.Mockito.mock(SemanticAuthorizationService.class);
         org.mockito.Mockito.when(policy.current(41L)).thenReturn(scope);
         var service=new SemanticExecutionService(org.mockito.Mockito.mock(com.lumie.ai.application.port.out.SemanticTurnPersistencePort.class),
-                new SemanticStateStore(mapper),store,policy,List.of(),mapper);
+                new SemanticStateStore(),store,policy,SemanticReaderTestFixtures.lookup(), mapper, new SemanticReadTransactions());
         assertThat(service.canView(turn,41L)).isFalse();
         assertThat(turn.getEvidenceJson().findValue("values")).isNull();
     }
