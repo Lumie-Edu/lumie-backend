@@ -501,4 +501,95 @@ class SemanticContextTransitionsTest {
         assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.DistinctStudents(List.of(a))), Scope.CURRENT))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aMissingAssignmentNameKeepsTheStudentAndTheOtherRequestedField() {
+        var query = new SemanticQuery.AssignmentScoreComparison(null, "가상 학생");
+        var scope = Scope.CURRENT;
+        var current = SemanticConversationState.empty(0);
+        var pending = waitForCondition(current, query, List.of(), scope, SemanticPendingField.ASSIGNMENT_NAME);
+        var supplied = new SemanticQuery.AssignmentScoreComparison("독해", "가상 학생");
+        assertThat(resume(pending, List.of(supplied), scope).activeTask()).containsExactly(supplied);
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.AssignmentScoreComparison("독해", "다른 학생")), scope))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> waitForCondition(current, new SemanticQuery.AssignmentScoreComparison(null, null),
+                List.of(), scope, SemanticPendingField.ASSIGNMENT_NAME)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> waitForCondition(current, new SemanticQuery.AssignmentRecipientEligibility(null, "가상 학생", null),
+                List.of(), scope, SemanticPendingField.ASSIGNMENT_NAME)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> waitForCondition(current, new SemanticQuery.AssignmentUnsubmittedHistory(null, null),
+                List.of(), scope, SemanticPendingField.ASSIGNMENT_AS_OF)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aHistoricalAssignmentReadOnlyAcceptsATimeForTheSameAssignment() {
+        var operation = SemanticQuery.AssignmentAtomicOperation.HISTORICAL_UNSUBMITTED;
+        var query = new SemanticQuery.AssignmentAtomicRead(operation, "19", null, null);
+        var pending = waitForCondition(SemanticConversationState.empty(0), query, List.of(), Scope.CURRENT,
+                SemanticPendingField.ASSIGNMENT_AS_OF);
+        var time = Instant.parse("2026-11-22T09:00:00Z");
+        var supplied = new SemanticQuery.AssignmentAtomicRead(operation, "19", null, time);
+        assertThat(resume(pending, List.of(supplied), Scope.CURRENT).activeTask()).containsExactly(supplied);
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.AssignmentAtomicRead(operation, "21", null, time)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void pendingThresholdCannotBeAttachedToDuplicateMismatchedOrUnresolvedBindings() {
+        var exam = new SemanticQuery.Target("기말고사", false);
+        var classScope = new SemanticQuery.Target("A반", false);
+        var classSlot = new PendingSlot(0, Slot.CLASS_SCOPE, 0);
+        var query = new SemanticQuery.ExamStatistics(exam, List.of(classScope), null);
+        var examResource = new Resource(Kind.EXAM, 41L, "기말고사", List.of());
+        var classResource = new Resource(Kind.CLASS, 51L, "A반", List.of());
+        var current = SemanticConversationState.empty(0);
+        var correct = List.of(new Binding(examSlot, examResource), new Binding(classSlot, classResource));
+        assertThat(waitForCondition(current, query, correct, Scope.CURRENT, SemanticPendingField.SCORE_PREDICATE)
+                .selectedRefs()).containsExactlyElementsOf(correct);
+        for (var invalid : List.of(
+                List.of(new Binding(examSlot, examResource), new Binding(examSlot, examResource)),
+                List.of(new Binding(examSlot, examResource), new Binding(classSlot, examResource)),
+                List.of(new Binding(examSlot, examResource), new Binding(studentSlot, classResource)))) {
+            assertThatThrownBy(() -> waitForCondition(current, query, invalid, Scope.CURRENT, SemanticPendingField.SCORE_PREDICATE))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        for (var unnamed : List.of(new SemanticQuery.ExamStatistics(null, List.of(classScope), null),
+                new SemanticQuery.ExamStatistics(exam, List.of(new SemanticQuery.Target(null, true)), null))) {
+            assertThatThrownBy(() -> waitForCondition(current, unnamed, correct, Scope.CURRENT, SemanticPendingField.SCORE_PREDICATE))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void aMissingReminderDayCannotAlterTheAlreadyEnteredTimeOrText() {
+        var before = new SemanticQuery.ScheduleInputDraft(null, 9, 30, "수업 준비");
+        var current = waitForCondition(SemanticConversationState.empty(0), before, List.of(), Scope.CURRENT,
+                SemanticPendingField.SCHEDULE_DAY);
+        var correct = new SemanticQuery.SchedulePreview(3, 9, 30, "수업 준비");
+        assertThat(resume(current, List.of(correct), Scope.UNSPECIFIED).activeTask()).containsExactly(correct);
+        var replacement = new SemanticQuery.SchedulePreview(3, 10, 30, "다른 알림");
+        assertThatThrownBy(() -> resume(current, List.of(replacement), Scope.CURRENT)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resume(current, List.of(new SemanticQuery.SchedulePreview(null, null, null, null)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resume(current, List.of(correct, new SemanticQuery.ActiveCount(true)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(current.activeTask()).containsExactly(before);
+    }
+
+    @Test
+    void aMultiInputDraftKeepsItsEarlierValuesWhenAskingForTheNextField() {
+        var first = new SemanticQuery.ScheduleInputDraft(null, null, null, "수업 준비");
+        var current = waitForCondition(SemanticConversationState.empty(0), first, List.of(), Scope.CURRENT,
+                SemanticPendingField.SCHEDULE_DAY);
+        var next = new SemanticQuery.ScheduleInputDraft(3, null, null, "수업 준비");
+        var narrowed = waitForCondition(current, next, List.of(), Scope.UNSPECIFIED, SemanticPendingField.SCHEDULE_TIME);
+        assertThat(narrowed.taskId()).isEqualTo(current.taskId());
+        assertThat(narrowed.scopeMention()).isEqualTo(Scope.CURRENT);
+        assertThat(narrowed.clarificationField()).isEqualTo(SemanticPendingField.SCHEDULE_TIME);
+
+        var modified = new SemanticQuery.ScheduleInputDraft(3, null, null, "바뀐 문구");
+        assertThatThrownBy(() -> waitForCondition(current, modified, List.of(), Scope.CURRENT, SemanticPendingField.SCHEDULE_TIME))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> waitForCondition(current, next, List.of(), Scope.OTHER, SemanticPendingField.SCHEDULE_TIME))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

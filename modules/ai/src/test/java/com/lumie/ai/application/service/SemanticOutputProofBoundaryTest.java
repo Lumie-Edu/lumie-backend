@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.params.provider.ValueSource;
+import java.util.UUID;
 
 class SemanticOutputProofBoundaryTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
@@ -130,5 +131,72 @@ class SemanticOutputProofBoundaryTest {
         var proof=proof();if (type.equals("null")) proof.putNull("documentType");else proof.put("documentType","unknown");
         var strict=com.lumie.ai.application.dto.SemanticJson.strictCopy(mapper);
         assertThatThrownBy(() -> strict.convertValue(proof,OutputDocument.class)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void historyForPrincipalReadsNeedsCohortOnlyWhenTheSavedFootprintHasOne(boolean withCohort) {
+        var request = new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.ROLE);
+        var footprint = new AccessScope(7L, 41L, "OWNER", List.of(), withCohort ? List.of(21L) : List.of(), true);
+        var subject = new OutputScope(request, "authenticated_account", List.of(), footprint, now, true);
+        var proof = new OutputDocument(2, "output_authorization", 1, "0".repeat(64), CompletionKind.READ,
+                "tag", "1".repeat(64), List.of(subject), List.of());
+        var stored = completed(mapper.valueToTree(proof));
+        var policy = mock(SemanticAuthorizationService.class);
+        var reader = mock(SemanticDomainReader.class);
+        when(reader.supports(request)).thenReturn(true);
+        when(reader.authorizeCanonical(request, "authenticated_account", List.of(), scope)).thenReturn(true);
+        when(policy.currentPrincipal(41L)).thenReturn(scope);
+        when(policy.current(41L)).thenReturn(scope);
+        var execution = new SemanticExecutionService(mock(SemanticTurnPersistencePort.class), new SemanticStateStore(),
+                new SemanticEvidenceStore(), policy, SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
+
+        assertThat(execution.canView(stored, 41L)).isTrue();
+        assertThat(execution.canView(stored, 99L)).isFalse();
+        if (withCohort) {
+            verify(policy).current(41L);
+            verify(policy, never()).currentPrincipal(any());
+        } else {
+            verify(policy).currentPrincipal(41L);
+            verify(policy, never()).current(any());
+        }
+    }
+
+    @Test
+    void aPrincipalOnlyAnswerCannotRetainAnUnrelatedCandidateThatIsNoLongerVisible() {
+        var prompt = new SemanticQuery.FindAssignment(null);
+        var choice = new CanonicalReference(Kind.ASSIGNMENT, 61L);
+        var proof = new OutputDocument(2, "output_authorization", 1, "0".repeat(64), CompletionKind.READ,
+                "candidate", "1".repeat(64), List.of(), List.of(new OutputNotice(prompt, List.of(choice), scope)));
+        var stored = completed(mapper.valueToTree(proof));
+        var reader = mock(SemanticDomainReader.class);
+        when(reader.supports(prompt)).thenReturn(true);
+        var execution = service(reader);
+        assertThat(execution.canView(stored, 41L)).isFalse();
+        when(reader.authorizeReference(prompt, choice, scope)).thenReturn(true);
+        assertThat(execution.canView(stored, 41L)).isTrue();
+    }
+
+    @Test
+    void olderPrincipalEvidenceStillUsesTheCurrentAccountAndNeverReadsTheClassCohort() {
+        var question = new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.ROLE);
+        var policy = mock(SemanticAuthorizationService.class);
+        when(policy.currentPrincipal(41L)).thenReturn(scope);
+        var reader = mock(SemanticDomainReader.class);
+        when(reader.supports(question)).thenReturn(true);
+        when(reader.authorize(any(), eq(scope))).thenReturn(true);
+        var store = new SemanticEvidenceStore();
+        var execution = new SemanticExecutionService(mock(SemanticTurnPersistencePort.class), new SemanticStateStore(),
+                store, policy, SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
+        var turn = completed(proof());
+        var id = UUID.randomUUID();
+        store.write(turn, new Document(2, 1, "0".repeat(64), UUID.randomUUID(), 0, "prepare",
+                List.of(id), List.of(new Evidence("fact", id, "lookup", 0, new Result(question.metric(), question,
+                        "authenticated_account", List.of(), new Identified("OWNER", "authenticated_account", List.of()),
+                        scope, now, true))), "completion", "1".repeat(64), List.of()));
+
+        assertThat(execution.canView(turn, 41L)).isTrue();
+        verify(policy).currentPrincipal(41L);
+        verify(policy, never()).current(any());
     }
 }

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.*;
+import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
@@ -251,5 +252,31 @@ class SemanticNoReadCompletionTest {
         var stored=turn.getEvidenceJson().deepCopy();
         assertThatThrownBy(() -> service.conclude(12L,request)).isInstanceOf(BusinessException.class);
         assertThat(turn.getEvidenceJson()).isEqualTo(stored);assertThat(turn.getResponseJson()).isEqualTo(answer);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"unverified_plan", "not_completed", "other_draft", "wrong_population", "revoked_role", "role_changed"})
+    void cancellationCannotDiscardAnUnverifiedOrInaccessibleAnnouncementDraft(String fault) {
+        var conversation = turn.getConversation();
+        var current = states.load(conversation).state();
+        var draft = new SemanticQuery.AnnouncementDraft("휴강", "내일 쉽니다");
+        var draftInPlan = fault.equals("other_draft") ? new SemanticQuery.AnnouncementDraft("다른 공지", "다른 내용") : draft;
+        var actor = fault.equals("revoked_role") ? new AccessScope(7L, 41L, "INSTRUCTOR", List.of(), List.of(), true) : scope;
+        var currentRole = fault.equals("role_changed") ? new AccessScope(7L, 41L, "MANAGER", List.of(), List.of(), true) : actor;
+        when(policy.current(41L)).thenReturn(currentRole);
+        var plan = new ResolvedPlan(java.util.UUID.randomUUID(), 0, draftInPlan, List.of(),
+                fault.equals("wrong_population") ? "announcement_audience" : "announcement_draft", actor.stamp());
+        var completed = new SemanticConversationState(2, current.contextVersion(),
+                fault.equals("not_completed") ? Phase.READY : Phase.COMPLETED,
+                java.util.UUID.randomUUID(), List.of(draft), List.of(), List.of(), null, null,
+                List.of(plan), fault.equals("unverified_plan") ? List.of() : List.of(plan), ReferenceTask.empty(), Scope.CURRENT);
+        states.write(conversation, current.contextVersion(), completed);
+        var before = conversation.getContextJson().deepCopy();
+
+        assertThatThrownBy(() -> service.conclude(12L, request(Template.DRAFT_CANCELLED, Disposition.RESET_TASK)))
+                .isInstanceOf(BusinessException.class);
+        assertThat(conversation.getContextJson()).isEqualTo(before);
+        assertThat(turn.getResponseJson()).isNull();
+        verifyNoInteractions(reader);
     }
 }

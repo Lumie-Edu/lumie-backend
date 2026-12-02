@@ -14,6 +14,7 @@ import com.lumie.classroom.api.ClassService;
 import com.lumie.exam.api.ExamService;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.exception.BusinessException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -199,6 +200,80 @@ class SemanticStudentReaderTest {
                 .thenReturn(new ExamService.ChatbotScoreHistory(nextRows, fault.equals("changed_total") ? 4 : 3,
                         fault.equals("wrong_page") ? 0 : 1, fault.equals("wrong_size") ? 50 : 2, false));
         assertThatThrownBy(() -> paged.read(plan, owner)).isInstanceOf(BusinessException.class);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"unique", "missing", "ambiguous", "over_limit", "partial"})
+    void studentScorePreparationUsesTheOfficialExamWithinTheSameInstructorScope(String examMatch) {
+        var teacher = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(42L), true);
+        var query = scoreQuery();
+        var state = SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query));
+        when(identities.findExact("김민준", List.of(42L))).thenReturn(
+                new SemanticStudentIdentityLookup.Matches(List.of(new StudentService.ChatbotStudentData(42L, "김민준", true)), true));
+        var firstExam = new ExamService.ChatbotExamDescriptor(501L, "E1", "GRADED", "2026-12-01");
+        var secondExam = new ExamService.ChatbotExamDescriptor(502L, "E1", "GRADED", null);
+        var matches = switch (examMatch) {
+            case "missing" -> new ExamService.ChatbotExamMatches(List.of(), 0);
+            case "ambiguous" -> new ExamService.ChatbotExamMatches(List.of(firstExam, secondExam), 2);
+            case "over_limit" -> new ExamService.ChatbotExamMatches(List.of(firstExam), 21);
+            case "partial" -> new ExamService.ChatbotExamMatches(List.of(firstExam), 2);
+            default -> new ExamService.ChatbotExamMatches(List.of(firstExam), 1);
+        };
+        when(exams.findExactChatbotExams("synthetic-a", "E1", List.of(42L))).thenReturn(matches);
+        var prepared = reader.prepare(query, 0, teacher, state);
+        var resolution = switch (examMatch) {
+            case "unique" -> Resolution.READY;
+            case "missing" -> Resolution.NOT_FOUND;
+            case "ambiguous" -> Resolution.SELECTION;
+            default -> Resolution.LIMITED;
+        };
+        assertThat(prepared.resolution()).isEqualTo(resolution);
+        if (resolution == Resolution.READY) {
+            assertThat(prepared.resources()).extracting(binding -> binding.resource().id()).containsExactly(42L, 501L);
+        } else {
+            assertThat(prepared.slot().slot()).isEqualTo(Slot.EXAM);
+            assertThat(prepared.resources()).isEmpty();
+        }
+        if (resolution == Resolution.SELECTION) {
+            assertThat(prepared.choices()).extracting(choice -> choice.resource().disambiguators())
+                    .containsExactly(List.of("등록: 2026-12-01"), List.of());
+        }
+        verify(exams, never()).getChatbotStudentHistory(anyString(), anyLong(), any(), anyInt(), anyInt());
+        verifyNoInteractions(classes);
+    }
+
+    @Test
+    void incompleteStudentSearchDoesNotProceedToTheExamOrPublishCandidates() {
+        var query = scoreQuery();
+        when(identities.findExact("김민준", null)).thenReturn(new SemanticStudentIdentityLookup.Matches(
+                List.of(new StudentService.ChatbotStudentData(42L, "김민준", true)), false));
+        var prepared = reader.prepare(query, 0, owner,
+                SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query)));
+        assertThat(prepared.resolution()).isEqualTo(Resolution.LIMITED);
+        assertThat(prepared.slot().slot()).isEqualTo(Slot.STUDENT);
+        assertThat(prepared.choices()).isEmpty();
+        verifyNoInteractions(exams, classes);
+    }
+
+    @Test
+    void refreshedStudentBindingDoesNotReuseAnOldNameOrDiscloseClassDetails() {
+        var query = new SemanticQuery.FindStudent(new SemanticQuery.StudentTarget(null, true, null));
+        var slot = new PendingSlot(0, Slot.STUDENT, 0);
+        var waiting = SemanticContextTransitions.waitForSelection(
+                SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query)), 3L, slot,
+                List.of(new Choice("student", new Resource(Kind.STUDENT, 42L, "이전 이름", List.of("이전 반")))),
+                Instant.now().plusSeconds(120));
+        var selected = SemanticContextTransitions.choose(waiting, 3L, waiting.contextVersion(), "student", Instant.now()).orElseThrow();
+        when(students.findActiveChatbotIdentity(42L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(42L, 1042L)));
+        when(identities.current(42L)).thenReturn(Optional.of(new StudentService.ChatbotStudentData(42L, "현재 이름", true)));
+        var prepared = reader.prepare(query, 0, owner, selected);
+        assertThat(prepared.resources()).containsExactly(
+                new Binding(slot, new Resource(Kind.STUDENT, 42L, "현재 이름", List.of())));
+
+        when(students.findActiveChatbotIdentity(42L)).thenReturn(Optional.empty());
+        assertThat(reader.prepare(query, 0, owner, selected).resolution()).isEqualTo(Resolution.LIMITED);
+        verify(identities).current(42L);
+        verifyNoInteractions(classes, exams);
     }
 
     private ResolvedPlan historyPlan(int page) {

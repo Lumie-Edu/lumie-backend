@@ -14,6 +14,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -129,6 +131,40 @@ class LegacyChatbotEvidenceRenderingTest {
         var unavailable = render("가상 과제", new EvidenceResponse("assignment", "not_found", "complete", ROSTER, AT, Map.of()));
         assertThat(unavailable.path("text").asText()).contains("일치하는 대상을 찾지 못했습니다");
         assertThat(unavailable.has("unsubmitted")).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"empty", "not_found", "retryable_failure"})
+    void independentMissingOutcomesMustNotAlterTheOtherVerifiedCount(String outcome) {
+        var student = new EvidenceResponse("enrollment", "success", "complete", "재원생", AT, Map.of("count", 3));
+        var exam = new EvidenceResponse("exam", outcome, "complete", "시험", AT, Map.of());
+        var subject = turn("재원생 수와 시험 현황");
+        subject.replaceEvidence(mapper.valueToTree(List.of(student, exam)));
+        var body = legacy.renderStoredEvidence(subject, "facts", null);
+        assertThat(body.path("text").asText()).contains("활성 학생 3명", switch (outcome) {
+            case "empty" -> "시험 결과가 없습니다";
+            case "not_found" -> "시험에서 일치하는 대상을 찾지 못했습니다";
+            case "retryable_failure" -> "시험 조회가 일부 또는 일시 실패했습니다";
+            default -> throw new IllegalArgumentException("Unknown lookup outcome");
+        });
+        assertThat(body.path("evidenceIds").size()).isEqualTo(2);
+    }
+
+    @Test
+    void filteredExamSummaryDisplaysCountThresholdAndOrderedDistribution() {
+        var evidence = new EvidenceResponse("exam", "success", "complete", "official exam results below 90", AT,
+                Map.of("resultCount", 3L, "averageScore", 76.0, "classNames", "A반",
+                        "scoreDistribution", Map.of(80, 2, 68, 1)));
+        assertThat(render("A반 성적", evidence).path("text").asText())
+                .contains("A반", "90점 미만", "응시 3명", "평균 76.00점", "68점 1명, 80점 2명");
+    }
+
+    @Test
+    void aSingleActiveCountDistinguishesConfirmedAndBoundedPopulations() {
+        var complete = new EvidenceResponse("enrollment", "success", "complete", "재원생", AT, Map.of("count", 3));
+        var partial = new EvidenceResponse("enrollment", "success", "partial", "재원생", AT, Map.of("count", 3, "hasMore", true));
+        assertThat(render("재원생 수", complete).path("text").asText()).startsWith("활성 학생은 3명입니다.");
+        assertThat(render("재원생 수", partial).path("text").asText()).startsWith("확인된 범위에서 활성 학생은 3명입니다.");
     }
 
     private JsonNode render(String message, EvidenceResponse evidence) {

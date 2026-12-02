@@ -139,4 +139,20 @@ class SemanticAssignmentReaderTest {
         verify(assignments, never()).getChatbotSubmissionSummary(anyString(), anyLong(), any());
         verifyNoInteractions(students);
     }
+
+    @Test
+    void duplicateAndUnrelatedStudentDetailsDoNotBecomeUnsubmittedNames() {
+        var plan = plan(true, owner);
+        when(assignments.getChatbotSubmissionSummary("synthetic-a", 601L, null)).thenReturn(
+                new AssignmentService.ChatbotSubmissionSummary(2, 0, 0.0, List.of(1L, 3L), List.of(1L, 3L)));
+        var first = new StudentService.StudentData(1L, 101L, "가상 학생", null, null, true, null, null);
+        var outside = new StudentService.StudentData(2L, 102L, "다른 학생", null, null, true, null, null);
+        when(students.getStudentsByIds("synthetic-a", List.of(1L, 3L))).thenReturn(
+                new StudentService.StudentListData(List.of(first, first), 2, 0, 2),
+                new StudentService.StudentListData(List.of(first, outside), 2, 0, 2));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThatThrownBy(() -> reader.read(plan, owner))
+                    .isInstanceOf(com.lumie.common.exception.BusinessException.class);
+        }
+    }
 }

@@ -144,6 +144,38 @@ class SemanticExamDetailsReaderTest {
         assertThat(text(new SemanticQuery.OmrIdentityLinkPolicy())).contains("번호가 정확히 일치");
     }
 
+    @Test
+    void missingScoreAndVanishedReportAreDistinctFromEmptyOfficialResults() {
+        var pass = new SemanticQuery.ExamPassStatus(exam, null);
+        var needsScore = reader.prepare(pass, 0, owner, empty);
+        assertThat(needsScore.resolution()).isEqualTo(Resolution.MISSING);
+        assertThat(needsScore.resources()).isEmpty();
+        verifyNoInteractions(exams, details);
+
+        var download = new SemanticQuery.ReportDownload(new SemanticQuery.Target("RJ42", false));
+        assertThat(reader.prepare(download, 0, owner, empty).resolution()).isEqualTo(Resolution.NOT_FOUND);
+        when(details.reportJobExists(42L)).thenReturn(true);
+        var found = reader.prepare(download, 0, owner, empty);
+        assertThat(found.resolution()).isEqualTo(Resolution.READY);
+        var plan = new ResolvedPlan(UUID.randomUUID(), 0, download, found.resources(), found.population(), owner.stamp());
+        assertThatThrownBy(() -> reader.read(plan, owner)).isInstanceOf(AiException.class);
+        when(details.reportJobExists(42L)).thenReturn(false);
+        assertThatThrownBy(() -> reader.read(plan, owner)).isInstanceOf(AiException.class);
+    }
+
+    @Test
+    void unspecifiedGradeModeUsesTheExamSettingsAndPreservesMissingProjection() {
+        var query = new SemanticQuery.ExamGradeProjection(exam, null, null, null, null);
+        officialExam();
+        var material = reader.prepare(query, 0, owner, empty);
+        var plan = new ResolvedPlan(UUID.randomUUID(), 0, query, material.resources(), material.population(), owner.stamp());
+        assertThatThrownBy(() -> reader.read(plan, owner)).isInstanceOf(AiException.class);
+        when(details.gradeProjection(21L, null, null, null, null)).thenReturn(Optional.of(
+                new GradeProjection(GradeOutcome.AVAILABLE, GradeMode.ABSOLUTE, 9, null, null,
+                        false, false, List.of(new GradeRow(80, 2, 1)))));
+        assertThat(reader.render(reader.read(plan, owner))).contains("절대9등급", "80점");
+    }
+
     private void officialExam() {
         var row = new ExamService.ChatbotExamDescriptor(21L, "진단평가", "GRADED", "2026-11-28");
         when(exams.findExactChatbotExams("test", "진단평가", null))

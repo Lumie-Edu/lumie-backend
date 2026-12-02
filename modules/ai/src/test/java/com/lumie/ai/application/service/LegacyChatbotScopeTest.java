@@ -451,6 +451,85 @@ class LegacyChatbotScopeTest {
         assertThat(filters.path("scoreBelow").asInt()).isEqualTo(80);
     }
 
+    @Test
+    void officialExamCandidatesExposeDisplayMetadataWithoutPrematureScoreReads() {
+        var first = new ExamService.ChatbotExamData(51L, "기말고사", "GRADED", null, null, null);
+        var second = new ExamService.ChatbotExamData(52L, "기말고사", "PASS_FAIL", null, null, null);
+        when(exams.searchChatbotExams(TENANT, "기말고사")).thenReturn(List.of(), List.of(first, second), List.of(first));
+        var arguments = Map.<String, Object>of("query", "기말고사");
+        assertThat(read(turn("기말고사를 찾기"), "resolve_exam", arguments, "missing", "OWNER").outcome()).isEqualTo("not_found");
+
+        var ambiguous = turn("기말고사를 찾기");
+        assertThat(read(ambiguous, "resolve_exam", arguments, "duplicate", "OWNER").outcome()).isEqualTo("ambiguous");
+        var context = mapper.valueToTree(legacy.modelContext(ambiguous.getConversation().getContextJson()));
+        assertThat(context.path("candidates").size()).isEqualTo(2);
+        assertThat(context.path("candidates").get(1).path("category").asText()).isEqualTo("PASS_FAIL");
+        assertThat(context.toString()).doesNotContain("resourceId", "candidateMappings");
+
+        var unique = read(turn("기말고사를 찾기"), "resolve_exam", arguments, "unique", "OWNER");
+        assertThat(unique.outcome()).isEqualTo("success");
+        verify(exams, never()).getChatbotExamStatistics(anyString(), anyLong());
+        verifyNoInteractions(students);
+    }
+
+    @Test
+    void legacyNameSearchDoesNotExposeWithdrawnStudentsOrTreatDuplicateNamesAsOne() {
+        when(students.searchUserIds(TENANT, "가상 학생")).thenReturn(List.of(121L, 122L, 123L));
+        when(students.getStudentsByUserIds(TENANT, List.of(121L, 122L, 123L))).thenReturn(
+                studentList(List.of(WITHDRAWN)),
+                studentList(List.of(ACTIVE, student(23L, ACTIVE.studentName(), true), WITHDRAWN)));
+        var filters = Map.<String, Object>of("query", "가상 학생");
+        var missing = read(turn("학생 조회"), "resolve_student", filters, "missing", "MANAGER");
+        assertThat(missing.outcome()).isEqualTo("not_found");
+        var subject = turn("학생 조회");
+        var ambiguous = read(subject, "resolve_student", filters, "ambiguous", "OWNER");
+        assertThat(ambiguous.outcome()).isEqualTo("ambiguous");
+
+        var context = subject.getConversation().getContextJson();
+        assertThat(context.path("candidateMappings").size()).isEqualTo(2);
+        String handle = context.path("candidateMappings").get(1).path("handle").asText();
+        legacy.rememberUserSelection(subject.getConversation(), handle);
+        var chosen = subject.getConversation().getContextJson();
+        assertThat(chosen.path("selectedStudentId").asLong()).isEqualTo(23L);
+        assertThat(chosen.has("candidateMappings")).isFalse();
+        assertThat(chosen.toString()).doesNotContain(WITHDRAWN.studentName());
+        verifyNoInteractions(exams);
+    }
+
+    @Test
+    void classLookupWithNoMatchOrDuplicateNameDoesNotReadAnyRoster() {
+        var duplicate = new ClassData(12L, "A반", TENANT_ID, 52L, null, null);
+        when(classes.getAllClasses(TENANT, 0, 50)).thenReturn(new ClassListData(List.of(A, duplicate), 2, 0, 50));
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        when(classes.getClass(TENANT, 12L)).thenReturn(Optional.of(duplicate));
+        var absent = read(turn("없는 반 명단"), "class_members", Map.of("query", "없는 반"), "missing", "OWNER");
+        assertThat(absent.outcome()).isEqualTo("not_found");
+        var found = read(turn("A반 명단"), "class_members", Map.of("query", "A반"), "duplicate", "OWNER");
+        assertThat(found.outcome()).isEqualTo("ambiguous");
+        assertThat((List<?>) found.data().get("candidates")).hasSize(2);
+        verifyNoInteractions(students);
+    }
+
+    @Test
+    void unsupportedRoleCannotUseTheLegacyRosterOrCountPaths() {
+        assertThat(read(turn("재원생 수"), "active_student_count", Map.of(), "count", "STUDENT").outcome()).isEqualTo("denied");
+        assertThat(read(turn("재원생 명단"), "active_student_list", Map.of(), "list", "STUDENT").outcome()).isEqualTo("denied");
+        assertThat(read(turn("학생 이름 검색"), "resolve_student", Map.of("query", "학생"), "student", "STUDENT").outcome())
+                .isEqualTo("denied");
+        verifyNoInteractions(students, staff, classes);
+    }
+
+    @Test
+    void aSelectedClassRemovedFromTheCatalogCannotReturnItsOldRoster() {
+        when(classes.getAllClasses(TENANT, 0, 50)).thenReturn(new ClassListData(List.of(A), 1, 0, 50));
+        var subject = turn("A반 명단");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedClassId", 11L)));
+        var result = read(subject, "class_members", Map.of(), "removed", "OWNER");
+        assertThat(result.outcome()).isEqualTo("not_found");
+        assertThat(result.data()).isEmpty();
+        verifyNoInteractions(students);
+    }
+
     private void storeProof(ChatbotTurn subject, String scope, Map<String, Object> data) {
         subject.replaceEvidence(mapper.valueToTree(new EvidenceResponse("roster", "success", "complete", scope, now, data)));
     }

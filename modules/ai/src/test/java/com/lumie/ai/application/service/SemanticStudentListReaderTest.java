@@ -147,4 +147,32 @@ class SemanticStudentListReaderTest {
         assertThat(reader.render(result)).contains("이름 미확인", "요청한 페이지 범위");
         verify(students, never()).pageActiveChatbotIdentities(anyInt(), anyInt());
     }
+
+    @Test
+    void teacherCannotTreatARevokedOrInactiveRosterEntryAsAnIncompleteName() {
+        var teacher = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(21L), List.of(1L, 2L), true);
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(1L, 2L))).thenReturn(
+                List.of(row(1)), List.of(row(1), new StudentService.ActiveStudentIdentity(2L, null)));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThatThrownBy(() -> reader.read(plan(teacher), teacher)).isInstanceOf(BusinessException.class);
+        }
+        verify(accounts, never()).getUserDisplayNames(any());
+    }
+
+    @Test
+    void aTeacherAtThePageLimitKeepsTheScopeAndTruncationMarker() {
+        var ids = java.util.stream.LongStream.rangeClosed(1L, 9L).boxed().toList();
+        var teacher = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(21L), ids, true);
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(7L, 8L))).thenReturn(List.of(row(8), row(7)));
+        when(accounts.getUserDisplayNames(List.of(107L, 108L))).thenReturn(Map.of(107L, "일곱째", 108L, "여덟째"));
+        var result = reader.read(plan(teacher, 3), teacher);
+        var values = (Students) result.values();
+        assertThat(values.totalCount()).isEqualTo(9L);
+        assertThat(values.truncated()).isTrue();
+        assertThat(result.complete()).isFalse();
+        assertThat(values.students()).extracting(StudentRow::id).containsExactly(7L, 8L);
+        assertThat(reader.render(result)).contains("현재 담당 활성 학생", "안전 조회 한도");
+    }
 }

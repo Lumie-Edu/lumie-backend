@@ -97,4 +97,23 @@ class SemanticIdentityHintsServiceTest {
         verifyNoInteractions(names);
         if (!List.of("tenant","inactive","incomplete").contains(invalid)) verifyNoInteractions(policy);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"absent", "other_actor", "missing_role", "student_role"})
+    void mismatchedOrUnverifiedPrincipalCannotObtainCandidateNames(String reason) {
+        var invalidScope = switch (reason) {
+            case "absent" -> null;
+            case "other_actor" -> new AccessScope(7L, 999L, "OWNER", List.of(), List.of(), true);
+            case "missing_role" -> new AccessScope(7L, 41L, null, List.of(), List.of(), true);
+            case "student_role" -> new AccessScope(7L, 41L, "STUDENT", List.of(), List.of(), true);
+            default -> throw new IllegalArgumentException("Unexpected principal");
+        };
+        when(policy.current(41L)).thenReturn(invalidScope);
+        var before = conversation.getContextJson().deepCopy();
+        assertThatThrownBy(() -> hints(request(List.of(new IdentityLookup(IdentityKind.EXAM, "Title")))))
+                .isInstanceOf(AiException.class);
+        verifyNoInteractions(names);
+        assertThat(conversation.getContextJson()).isEqualTo(before);
+        assertThat(turn.getEvidenceJson()).isNull();
+    }
 }

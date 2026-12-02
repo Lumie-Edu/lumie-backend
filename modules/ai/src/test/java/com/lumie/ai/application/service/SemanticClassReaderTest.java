@@ -178,4 +178,44 @@ class SemanticClassReaderTest {
         verify(classes, never()).countChatbotCurrentStudents(anyString(), anyList());
         verifyNoInteractions(accounts, students);
     }
+
+    @Test
+    void classRosterAtThePageCapDoesNotResolveNamesOutsideTheDisplayedWindow() {
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 3);
+        var ref = new Binding(new PendingSlot(0, Slot.CLASS, 0), new Resource(Kind.CLASS, 301L, "A반", List.of()));
+        var plan = plan(query, List.of(ref), "current_class_members");
+        when(classes.getChatbotClass("synthetic-a", 301L)).thenReturn(
+                Optional.of(new ClassService.ClassData(301L, "A반", 7L, null, null, null)));
+        when(classes.getChatbotCurrentCohort("synthetic-a", List.of(301L), null)).thenReturn(
+                new ClassService.CurrentStudentCohort(List.of(9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L), 9));
+        when(students.findAccountLinksByStudentIds(List.of(7L, 8L))).thenReturn(
+                List.of(new StudentService.StudentAccountLink(7L, 17L), new StudentService.StudentAccountLink(8L, 18L)));
+        when(accounts.getUserDisplayNames(anyCollection())).thenReturn(Map.of(17L, "일곱째"));
+
+        var result = reader.read(plan, owner);
+        var listed = (Students) result.values();
+        assertThat(listed.students()).containsExactly(new StudentRow(7L, "일곱째", null), new StudentRow(8L, null, null));
+        assertThat(listed.truncated()).isTrue();
+        assertThat(result.complete()).isFalse();
+        assertThat(reader.render(result)).contains("일곱째", "이름 미확인", "전체 9명 중 일부");
+        verify(students).findAccountLinksByStudentIds(List.of(7L, 8L));
+        verifyNoMoreInteractions(students);
+    }
+
+    @Test
+    void pastLastClassPageDoesNotDereferenceAnEmptyRoster() {
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 2);
+        var ref = new Binding(new PendingSlot(0, Slot.CLASS, 0), new Resource(Kind.CLASS, 301L, "A반", List.of()));
+        var plan = plan(query, List.of(ref), "current_class_members");
+        when(classes.getChatbotClass("synthetic-a", 301L)).thenReturn(
+                Optional.of(new ClassService.ClassData(301L, "A반", 7L, null, null, null)));
+        when(classes.getChatbotCurrentCohort("synthetic-a", List.of(301L), null)).thenReturn(
+                new ClassService.CurrentStudentCohort(List.of(7L), 1));
+        var result = reader.read(plan, owner);
+        var roster = (Students) result.values();
+        assertThat(roster.students()).isEmpty();
+        assertThat(roster.totalCount()).isOne();
+        assertThat(roster.lastPage()).isEqualTo(2);
+        verifyNoInteractions(students, accounts);
+    }
 }

@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.lumie.ai.application.dto.request.SemanticQuery;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
+import com.lumie.exam.api.ExamChatbotService.GradeMode;
+import com.lumie.exam.api.ExamChatbotService.GradeOutcome;
+import com.lumie.exam.api.ExamChatbotService.GradeRow;
+import com.lumie.exam.api.ExamChatbotService.JobState;
+import com.lumie.exam.api.ExamChatbotService.PassOutcome;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
@@ -125,7 +131,52 @@ class SemanticEvidenceStoreBoundaryTest {
             new Projection(new SemanticQuery.StaffActivation("sensitive-lookup"), new SemanticQuery.StaffActivation(null),
                     new StaffActivationEvidence(StaffActivationOutcome.ACTIVE), null),
             new Projection(new SemanticQuery.ClassInstructor("sensitive-lookup"), new SemanticQuery.ClassInstructor(null),
-                    new ClassInstructorEvidence(ClassInstructorOutcome.FOUND, "sensitive-name"), null));
+                    new ClassInstructorEvidence(ClassInstructorOutcome.FOUND, "sensitive-name"), null),
+            new Projection(new SemanticQuery.AnnouncementReaderCount(target), new SemanticQuery.AnnouncementReaderCount(null),
+                    new Count(2), Kind.ANNOUNCEMENT),
+            new Projection(new SemanticQuery.RecentReviews(), new SemanticQuery.RecentReviews(),
+                    new ContentText("sensitive-name", List.of("sensitive-detail"), true), null),
+            new Projection(new SemanticQuery.ReviewPopup(), new SemanticQuery.ReviewPopup(), new ContentPopup(false), null),
+            new Projection(new SemanticQuery.ReviewAcademyScope(), new SemanticQuery.ReviewAcademyScope(),
+                    new ContentPolicy(ContentPolicyCode.ACADEMY_SCOPED_REVIEW_SETTINGS), null),
+            new Projection(new SemanticQuery.ReviewAverageRating(), new SemanticQuery.ReviewAverageRating(),
+                    new ContentPolicy(ContentPolicyCode.NO_STRUCTURED_RATING), null),
+            new Projection(new SemanticQuery.ReviewDeleteGuard(), new SemanticQuery.ReviewDeleteGuard(),
+                    new ContentPolicy(ContentPolicyCode.DELETE_REQUIRES_EXPLICIT_SELECTION), null),
+            new Projection(new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.DISPLAY_NAME),
+                    new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.DISPLAY_NAME),
+                    new Identified("sensitive-name", "authenticated_account", List.of()), null),
+            new Projection(new SemanticQuery.CurrentTenantBranding(SemanticQuery.BrandingProjection.LOGO),
+                    new SemanticQuery.CurrentTenantBranding(SemanticQuery.BrandingProjection.LOGO),
+                    new Identified("sensitive-name", "tenant_branding", List.of("sensitive-detail")), null),
+            new Projection(new SemanticQuery.CurrentTenantIdentity(), new SemanticQuery.CurrentTenantIdentity(),
+                    new Identified("sensitive-name", "tenant_identity", List.of("sensitive-detail")), null),
+            new Projection(new SemanticQuery.SchedulePreview(3, 9, 30, "sensitive-detail"),
+                    new SemanticQuery.SchedulePreview(null, null, null, null),
+                    new Identified("매주 수요일", "weekly_reminder_preview", List.of("sensitive-detail")), null),
+            new Projection(new SemanticQuery.InstructorClasses("sensitive-lookup"), new SemanticQuery.InstructorClasses(null),
+                    new InstructorClassList(InstructorClassOutcome.FOUND, List.of("sensitive-name"), false), null),
+            new Projection(new SemanticQuery.StudentClasses("sensitive-lookup"), new SemanticQuery.StudentClasses(null),
+                    new StudentClassList(StudentClassOutcome.FOUND, List.of("sensitive-name"), false), null),
+            new Projection(new SemanticQuery.WithdrawalsThisMonth(), new SemanticQuery.WithdrawalsThisMonth(),
+                    new StudentWithdrawals(List.of(new WithdrawalRow(21L, "sensitive-name", Instant.EPOCH)),
+                            Instant.EPOCH, true, false), null),
+            new Projection(new SemanticQuery.UnenrolledActiveStudents(true), new SemanticQuery.UnenrolledActiveStudents(true),
+                    new Students(List.of(new StudentRow(21L, "sensitive-name", true)), 1, 0, 0, 50, false, false), null),
+            new Projection(new SemanticQuery.PurposeExam(target, SemanticQuery.ExamPurpose.EXAM_MANAGEMENT),
+                    new SemanticQuery.PurposeExam(null, SemanticQuery.ExamPurpose.EXAM_MANAGEMENT),
+                    new Identified("sensitive-name", "EXAM_MANAGEMENT", List.of()), Kind.EXAM),
+            new Projection(new SemanticQuery.ExamGradeProjection(target, SemanticQuery.GradingType.ABSOLUTE, 5, 82, 100),
+                    new SemanticQuery.ExamGradeProjection(null, null, null, null, null),
+                    new ExamGradeEvidence(GradeOutcome.AVAILABLE, GradeMode.ABSOLUTE, 5, 100, null,
+                            false, false, List.of(new GradeRow(82, 2, 1))), Kind.EXAM),
+            new Projection(new SemanticQuery.ExamPassStatus(target, 80), new SemanticQuery.ExamPassStatus(null, null),
+                    new ExamPassEvidence(PassOutcome.PASSED, 80, 75, 1), Kind.EXAM),
+            new Projection(new SemanticQuery.OmrJobStatus(new SemanticQuery.Target("J111", false)), new SemanticQuery.OmrJobStatus(null),
+                    new OmrJobEvidence(JobState.COMPLETED, 2, 2, 1, 1, 1), Kind.GRADING_JOB),
+            new Projection(new SemanticQuery.ReportDownload(new SemanticQuery.Target("RJ111", false)),
+                    new SemanticQuery.ReportDownload(null), new ReportDownloadEvidence(JobState.COMPLETED,
+                            "/api/v1/exams/91/reports/jobs/111/download", Instant.EPOCH.plusSeconds(60)), Kind.REPORT_JOB));
     }
     @ParameterizedTest @org.junit.jupiter.params.provider.MethodSource("projections")
     void proofQueriesRemoveLookupDataButRetainRequiredPermissionQualifiers(Projection example) {
@@ -149,7 +200,9 @@ class SemanticEvidenceStoreBoundaryTest {
         store.write(turn,doc);store.compactCompleted(turn);
         var proof=store.loadOutput(turn).orElseThrow();assertThat(proof.scopes().getFirst().query()).isEqualTo(example.expected());
         assertThat(turn.getEvidenceJson().toString()).doesNotContain("sensitive-lookup","sensitive-name","sensitive-detail","sensitive-lookup-id");
-        assertThat(turn.getEvidenceJson().findValue("values")).isNull();assertThat(turn.getAttemptToken()).isNull();
+        assertThat(turn.getEvidenceJson().findValue("values")).isNull();
+        assertThat(turn.getEvidenceJson().findValue("downloadPath")).isNull();
+        assertThat(turn.getAttemptToken()).isNull();
         assertThat(store.load(turn)).isEmpty();
     }
 
