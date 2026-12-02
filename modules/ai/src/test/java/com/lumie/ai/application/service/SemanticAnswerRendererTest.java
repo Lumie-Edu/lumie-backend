@@ -157,6 +157,39 @@ class SemanticAnswerRendererTest {
                 .doesNotContain(missing.id().toString(), "/성적표생성확인", "승인하려면");
     }
 
+    static Stream<Arguments> targetClarifications() {
+        var a = new SemanticQuery.Target("A반", false);
+        return Stream.of(
+                Arguments.of(new SemanticQuery.FindExam(null), Slot.EXAM, Resolution.MISSING, "시험의 이름"),
+                Arguments.of(new SemanticQuery.FindAssignment(null), Slot.ASSIGNMENT, Resolution.MISSING, "과제의 이름"),
+                Arguments.of(new SemanticQuery.ClassMembers(null, 0, true), Slot.CLASS, Resolution.MISSING, "수강생 수를 확인할 반 이름"),
+                Arguments.of(new SemanticQuery.DistinctStudents(List.of()), Slot.CLASSES, Resolution.MISSING, "두 개 이상"),
+                Arguments.of(new SemanticQuery.DistinctStudents(List.of(a)), Slot.CLASSES, Resolution.MISSING, "합산에 포함할 반"),
+                Arguments.of(new SemanticQuery.AnnouncementAudience(null), Slot.ANNOUNCEMENT, Resolution.MISSING, "공개 범위를 확인할 공지"),
+                Arguments.of(new SemanticQuery.AnnouncementReaderCount(null), Slot.ANNOUNCEMENT, Resolution.MISSING, "열람 인원을 확인할 공지"),
+                Arguments.of(new SemanticQuery.QnaAnswerStatus(null), Slot.QNA, Resolution.MISSING, "답변 상태를 확인할 질문 제목"),
+                Arguments.of(new SemanticQuery.QnaSummary(null), Slot.QNA, Resolution.MISSING, "요약할 질문 제목"),
+                Arguments.of(new SemanticQuery.AnnouncementAudience(new SemanticQuery.Target("휴강 안내", false)),
+                        Slot.ANNOUNCEMENT, Resolution.NOT_FOUND, "일치하는 공지를 찾지 못했습니다"),
+                Arguments.of(new SemanticQuery.OmrJobStatus(new SemanticQuery.Target("J71", false)),
+                        Slot.GRADING_JOB, Resolution.NOT_FOUND, "OMR 채점 작업"),
+                Arguments.of(new SemanticQuery.ReportDownload(new SemanticQuery.Target("RJ81", false)),
+                        Slot.REPORT_JOB, Resolution.NOT_FOUND, "성적표 생성 작업"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("targetClarifications")
+    void targetClarificationAsksForTheActualMissingOrUnknownResource(
+            SemanticQuery query, Slot slot, Resolution resolution, String expected) {
+        var notice = new Notice(0, resolution, new PendingSlot(0, slot, 0), List.of(), owner, query);
+        var result = renderer.render(document(List.of(), List.of(notice)), Template.CLARIFICATION, List.of());
+        assertThat(result.text()).contains(expected);
+        assertThat(result.templateCode()).isEqualTo("clarification");
+        assertThat(result.count()).isNull();
+        assertThat(result.items()).isNull();
+        assertThat(result.choices()).isNull();
+    }
+
     private static Document document(List<Evidence> facts, List<Notice> notices) {
         return new Document(2, 1, "0".repeat(64), UUID.randomUUID(), 0, "fixture-prepared",
                 facts.stream().map(Evidence::planId).toList(), facts, null, null, notices);

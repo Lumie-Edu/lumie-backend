@@ -2,8 +2,10 @@ package com.lumie.ai.application.service;
 
 import com.lumie.ai.adapter.out.academy.SemanticStudentClassesReader;
 import com.lumie.ai.application.dto.request.SemanticQuery.StudentClasses;
+import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
+import com.lumie.ai.application.dto.response.SemanticExecution.Resolution;
 import com.lumie.ai.application.dto.response.SemanticExecution.StudentClassList;
 import com.lumie.ai.application.dto.response.SemanticExecution.StudentClassOutcome;
 import com.lumie.auth.api.AuthService;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -88,5 +91,49 @@ class SemanticStudentClassesReaderTest {
 
     private ResolvedPlan plan(AccessScope scope) {
         return new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), "current_classes_for_student", scope.stamp());
+    }
+
+    @Test
+    void identityOverflowAndMissingActiveProfileCannotBecomeAClassList() {
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var list = List.of(101L, 102L);
+        when(accounts.findAccountIdsByDisplayName("가상학생", 1001)).thenReturn(List.of(), LongStream.rangeClosed(1, 1001).boxed().toList(), list);
+        var missingAccount = reader.read(plan(owner), owner);
+        assertThat(reader.render(missingAccount)).contains("재원 학생을 찾지 못했습니다").doesNotContain("수업이 없습니다");
+        var overflow = reader.read(plan(owner), owner);
+        assertThat(overflow.complete()).isFalse();
+        assertThat(reader.render(overflow)).contains("여러 명");
+        verifyNoInteractions(students, classes);
+        var inactiveProfile = reader.read(plan(owner), owner);
+        assertThat(reader.render(inactiveProfile)).contains("재원 학생을 찾지 못했습니다");
+        verifyNoInteractions(classes);
+    }
+
+    @Test
+    void knownIdentityDistinguishesNoClassesFromAListThatHitTheLimit() {
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var list = List.of(101L, 102L);
+        when(accounts.findAccountIdsByDisplayName("가상학생", 1001)).thenReturn(list);
+        when(students.findActiveStudentIdsByAccountIds(list, 2)).thenReturn(List.of(702L));
+        when(classes.findCurrentClassNamesByStudentId(702L, 3)).thenReturn(List.of(), List.of("A반", "B반", "C반"));
+        var empty = reader.read(plan(owner), owner);
+        assertThat(empty.complete()).isTrue();
+        assertThat(reader.render(empty)).contains("현재 수강 중인 수업이 없습니다");
+        var bounded = reader.read(plan(owner), owner);
+        assertThat(bounded.complete()).isFalse();
+        assertThat(reader.render(bounded)).contains("A반", "B반", "일부 수업만").doesNotContain("C반");
+    }
+
+    @Test
+    void roleRevokedAfterPreparationStopsIdentityAndClassLookup() {
+        var state = SemanticConversationState.empty(0);
+        var instructor = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(), List.of(), true);
+        assertThat(reader.prepare(query, 0, owner, state).resolution()).isEqualTo(Resolution.READY);
+        assertThat(reader.prepare(query, 0, instructor, state).resolution()).isEqualTo(Resolution.LIMITED);
+        assertThatThrownBy(() -> reader.prepare(new StudentClasses(null), 0, owner, state))
+                .isInstanceOf(BusinessException.class);
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        assertThatThrownBy(() -> reader.read(plan(owner), owner)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(students, classes);
     }
 }

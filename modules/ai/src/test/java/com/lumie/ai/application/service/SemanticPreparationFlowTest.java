@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.application.dto.request.SemanticPendingField;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.*;
 import com.lumie.ai.application.dto.response.SemanticConversationState.*;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class SemanticPreparationFlowTest {
@@ -397,5 +400,66 @@ class SemanticPreparationFlowTest {
         assertThatThrownBy(() -> service.prepare(12L,new Prepare(1,token,before.contextVersion(),Mode.REPEAT,Scope.UNSPECIFIED,List.of(new SemanticQuery.ActiveCount(true))))).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> service.prepare(12L,new Prepare(1,token,before.contextVersion(),Mode.REPEAT,Scope.OTHER,List.of(query)))).isInstanceOf(BusinessException.class);
         assertThat(states.load(turn.getConversation()).state()).isEqualTo(before);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"account_display_name", "assignment_submission_score"})
+    void principalReadRequiresItsSpecificPendingClarification(String operation) {
+        boolean account = operation.equals("account_display_name");
+        SemanticQuery initial = account ? new SemanticQuery.CurrentAccountDetails(null)
+                : new SemanticQuery.AssignmentAtomicRead(SemanticQuery.AssignmentAtomicOperation.SUBMISSION_SCORE, "11", null, null);
+        SemanticQuery supplied = account ? new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.DISPLAY_NAME)
+                : new SemanticQuery.AssignmentAtomicRead(SemanticQuery.AssignmentAtomicOperation.SUBMISSION_SCORE, "11", "21", null);
+        var field = account ? SemanticPendingField.AUTH_READ_DETAIL : SemanticPendingField.ASSIGNMENT_STUDENT_REF;
+        String population = account ? "authenticated_account" : "assignment_atomic_read";
+        assertThatThrownBy(() -> service.prepare(12L, new Prepare(1, token, 0L, Mode.NEW, Scope.CURRENT, List.of(supplied))))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.prepare(12L, new Prepare(1, token, 0L, Mode.RESUME, Scope.CURRENT, List.of(supplied))))
+                .isInstanceOf(BusinessException.class);
+        verify(reader, never()).prepare(any(), anyInt(), any(), any());
+
+        when(policy.currentPrincipal(41L)).thenReturn(scope);
+        when(reader.prepare(eq(initial), eq(0), eq(scope), any())).thenReturn(Material.ready(population, List.of()));
+        when(reader.authorizeCanonical(eq(initial), eq(population), eq(List.of()), eq(scope))).thenReturn(true);
+        service.conclude(12L, new Conclude(1, token, 0L, "clarify", Template.CLARIFICATION, Scope.CURRENT,
+                Disposition.WAIT_FOR_CONDITION, List.of(), initial, field));
+        var pending = states.load(turn.getConversation()).state();
+        assertThat(pending.phase()).isEqualTo(Phase.WAITING_FOR_CONSTRAINT);
+        assertThat(pending.clarificationField()).isEqualTo(field);
+        nextTurn(account ? "표시 이름이요" : "21번 학생이요");
+        assertThatThrownBy(() -> service.prepare(12L, new Prepare(1, token, pending.contextVersion(),
+                Mode.REFINE, Scope.CURRENT, List.of(supplied)))).isInstanceOf(BusinessException.class);
+        when(reader.prepare(eq(supplied), eq(0), eq(scope), any())).thenReturn(Material.ready(population, List.of()));
+        var prepared = service.prepare(12L, new Prepare(1, token, pending.contextVersion(),
+                Mode.RESUME, Scope.UNSPECIFIED, List.of(supplied)));
+        assertThat(prepared.plans()).extracting(PlanView::query).containsExactly(supplied);
+        assertThat(prepared.taskId()).isEqualTo(pending.taskId());
+        verify(reader, never()).read(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void missingConditionIsOnlySavedAfterThePreparedReadHasAuthority(boolean readerReturnsPlan) {
+        var query = new SemanticQuery.CurrentAccountDetails(null);
+        when(policy.currentPrincipal(41L)).thenReturn(scope);
+        when(reader.prepare(eq(query), eq(0), eq(scope), any())).thenReturn(
+                readerReturnsPlan ? Material.ready("authenticated_account", List.of()) : Material.limited(null));
+        when(reader.authorizeCanonical(eq(query), eq("authenticated_account"), eq(List.of()), eq(scope))).thenReturn(false);
+        service.conclude(12L, new Conclude(1, token, 0L, "blocked-clarification", Template.CLARIFICATION, Scope.CURRENT,
+                Disposition.WAIT_FOR_CONDITION, List.of(), query, SemanticPendingField.AUTH_READ_DETAIL));
+        var state = states.load(turn.getConversation()).state();
+        assertThat(state.phase()).isEqualTo(Phase.COMPLETED);
+        assertThat(state.activeTask()).isEmpty();
+        assertThat(state.clarificationField()).isNull();
+        verify(reader, never()).read(any(), any());
+    }
+
+    @Test
+    void partialReminderInputCannotPrepareAReadOrApproval() {
+        var draft = new SemanticQuery.ScheduleInputDraft(3, 9, 30, null);
+        assertThatThrownBy(() -> service.prepare(12L, new Prepare(1, token, 0L, Mode.NEW, Scope.CURRENT, List.of(draft))))
+                .isInstanceOf(BusinessException.class);
+        assertThat(states.load(turn.getConversation()).state().activeTask()).isEmpty();
+        verifyNoInteractions(reader);
     }
 }

@@ -27,6 +27,8 @@ import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -404,6 +406,49 @@ class LegacyChatbotScopeTest {
         assertThat(state.path("selectedClassId").asLong()).isEqualTo(11L);
         assertThat(state.path("selectedExamId").asLong()).isEqualTo(76L);
         verifyNoInteractions(exams);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-1L, 10001L, 4294967376L})
+    void invalidLegacyScoreFiltersAreRejectedWithoutCommittingEvidence(long threshold) {
+        var result = new ExamService.ChatbotExamStatisticsData(2, 75.0, Map.of(70, 1L, 80, 1L), now.toString());
+        when(exams.getChatbotExamStatistics(TENANT, 76L)).thenReturn(result);
+        var subject = turn("시험 성적 조건 조회");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedExamId", 76L, "selectedExamName", "기말고사")));
+
+        assertThatThrownBy(() -> read(subject, "exam_statistics", Map.of("filters", Map.of("scoreBelow", threshold)),
+                "out-of-range", "OWNER")).isInstanceOf(AiException.class);
+        assertThat(subject.getEvidenceJson()).isNull();
+        assertThat(subject.getConversation().getContextJson().path("selectedExamId").asLong()).isEqualTo(76L);
+    }
+
+    @Test
+    void nonexistentClassDoesNotFallBackToAllOfficialExamResults() {
+        when(classes.getAllClasses(TENANT, 0, 50)).thenReturn(new ClassListData(List.of(A), 1, 0, 50));
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        var subject = turn("없는 반 기말고사 평균");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedExamId", 76L, "selectedExamName", "기말고사")));
+        var evidence = read(subject, "exam_statistics", Map.of("filters", Map.of("classNames", "없는 반")),
+                "restricted", "OWNER");
+        assertThat(evidence.outcome()).isEqualTo("not_found");
+        assertThat(evidence.data()).isEmpty();
+        verifyNoInteractions(exams);
+    }
+
+    @Test
+    void legacyContinuationRetainsOnlySupportedFilters() {
+        var result = new ExamService.ChatbotExamStatisticsData(2, 75.0, Map.of(70, 1L, 80, 1L), now.toString());
+        when(exams.getChatbotExamStatistics(TENANT, 76L)).thenReturn(result);
+        var subject = turn("기말고사 80점 미만");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedExamId", 76L, "selectedExamName", "기말고사")));
+        var evidence = read(subject, "exam_statistics",
+                Map.of("filters", Map.of("scoreBelow", 80L, "page", 9L, "unsupported", "raw annotation")),
+                "bounded", "OWNER");
+        assertThat(evidence.outcome()).isEqualTo("success");
+        assertThat(evidence.data()).containsEntry("resultCount", 1L);
+        var filters = subject.getConversation().getContextJson().path("filters");
+        assertThat(filters.size()).isOne();
+        assertThat(filters.path("scoreBelow").asInt()).isEqualTo(80);
     }
 
     private void storeProof(ChatbotTurn subject, String scope, Map<String, Object> data) {

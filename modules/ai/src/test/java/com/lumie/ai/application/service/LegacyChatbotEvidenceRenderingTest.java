@@ -93,6 +93,44 @@ class LegacyChatbotEvidenceRenderingTest {
         assertThat(response.path("evidenceIds").size()).isOne();
     }
 
+    @Test
+    void aCombinedAnswerKeepsOfficialAverageAndAssignmentDenominatorSeparate() {
+        var exam = new EvidenceResponse("exam", "success", "complete", "official exam results", AT, Map.of(
+                "resultCount", 2, "averageScore", 75.0, "scoreDistribution", Map.of(70, 1, 80, 1)));
+        var assignment = new EvidenceResponse("assignment", "success", "complete", ROSTER, AT,
+                Map.of("recipientCount", 4, "submittedCount", 1));
+        var turn = turn("시험 평균과 과제 제출률");
+        turn.replaceEvidence(mapper.valueToTree(List.of(exam, assignment)));
+        var rendered = legacy.renderStoredEvidence(turn, "facts", null);
+        assertThat(rendered.path("text").asText()).contains("응시 2명", "평균 75.00점", "제출 1/4명", "25.0%");
+        assertThat(rendered.path("evidenceIds").get(0).asText()).isEqualTo("exam");
+        assertThat(rendered.path("evidenceIds").get(1).asText()).isEqualTo("assignment");
+    }
+
+    @Test
+    void aBoundedRosterDoesNotTurnAnUnresolvedSecondReadIntoAnEmptyResult() {
+        var partial = new EvidenceResponse("roster", "success", "partial", "active students page 3", AT,
+                Map.of("students", List.of(Map.of("studentName", "가상 학생"))));
+        var denied = new EvidenceResponse("exam", "denied", "not_applicable", "시험 성적", AT, Map.of());
+        var turn = turn("학생 명단과 시험 성적");
+        turn.replaceEvidence(mapper.valueToTree(List.of(partial, denied)));
+        var response = legacy.renderStoredEvidence(turn, "facts", null);
+        assertThat(response.path("text").asText()).contains("가상 학생", "목록 일부", "시험 성적 항목은 권한 범위 밖");
+        assertThat(response.path("text").asText()).doesNotContain("시험 성적 결과가 없습니다");
+    }
+
+    @Test
+    void missingDataAndClarificationDoNotReportVerifiedFacts() {
+        var turn = turn("가상 과제를 알려 주세요");
+        assertThat(legacy.renderStoredEvidence(turn, "facts", null).path("templateCode").asText()).isEqualTo("unavailable");
+        assertThat(legacy.renderStoredEvidence(turn, "clarification", " ").path("text").asText()).contains("대상이나 기간");
+        assertThat(legacy.renderStoredEvidence(turn, "clarification", "  과제명을 알려 주세요.  ").path("text").asText())
+                .isEqualTo("과제명을 알려 주세요.");
+        var unavailable = render("가상 과제", new EvidenceResponse("assignment", "not_found", "complete", ROSTER, AT, Map.of()));
+        assertThat(unavailable.path("text").asText()).contains("일치하는 대상을 찾지 못했습니다");
+        assertThat(unavailable.has("unsubmitted")).isFalse();
+    }
+
     private JsonNode render(String message, EvidenceResponse evidence) {
         var turn = turn(message);
         turn.replaceEvidence(mapper.valueToTree(evidence));

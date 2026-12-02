@@ -2,8 +2,10 @@ package com.lumie.ai.application.service;
 
 import com.lumie.ai.adapter.out.academy.SemanticUnenrolledStudentReader;
 import com.lumie.ai.application.dto.request.SemanticQuery;
+import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
+import com.lumie.ai.application.dto.response.SemanticExecution.Resolution;
 import com.lumie.ai.application.dto.response.SemanticExecution.StudentRow;
 import com.lumie.ai.application.dto.response.SemanticExecution.Students;
 import com.lumie.ai.domain.exception.AiException;
@@ -21,6 +23,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -64,6 +69,33 @@ class SemanticUnenrolledStudentReaderTest {
 
         assertThatThrownBy(() -> reader.read(plan(owner), owner)).isInstanceOf(AiException.class);
         verifyNoInteractions(classes);
+    }
+
+    @Test
+    void enrollmentForAnUnrequestedStudentInvalidatesTheComplementBeforeNameLookup() {
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        when(students.findActiveChatbotIdentities(1001)).thenReturn(List.of(new ActiveStudentIdentity(1L, 11L)));
+        when(classes.findCurrentlyEnrolledCandidates(List.of(1L))).thenReturn(List.of(2L));
+        assertThatThrownBy(() -> reader.read(plan(owner), owner)).isInstanceOf(AiException.class);
+        verify(accounts, never()).getUserDisplayNames(anyCollection());
+    }
+
+    @Test
+    void confirmedEmptyEnrollmentComplementDiffersFromANameThatCannotBeResolved() {
+        var current = SemanticConversationState.empty(0);
+        var query = plan(owner).query();
+        var instructor = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(21L), List.of(1L), true);
+        assertThat(reader.prepare(query, 0, owner, current).resolution()).isEqualTo(Resolution.READY);
+        assertThat(reader.prepare(query, 0, instructor, current).resolution()).isEqualTo(Resolution.LIMITED);
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        when(students.findActiveChatbotIdentities(1001)).thenReturn(List.of(new ActiveStudentIdentity(1L, 11L)));
+        when(classes.findCurrentlyEnrolledCandidates(List.of(1L))).thenReturn(List.of(1L), List.of());
+        var empty = reader.read(plan(owner), owner);
+        assertThat(empty.complete()).isTrue();
+        assertThat(reader.render(empty)).endsWith("활성 학생 0명");
+        var unknown = reader.read(plan(owner), owner);
+        assertThat(unknown.complete()).isFalse();
+        assertThat(reader.render(unknown)).contains("활성 학생 1명", "이름 미확인");
     }
 
     private static ResolvedPlan plan(AccessScope scope) {
