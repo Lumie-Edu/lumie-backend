@@ -321,6 +321,36 @@ class StaffCommandServiceTest {
         verify(authService).updateIdentity(100L, "새 이름", "01033334444", "new@example.com");
     }
 
+    @Test
+    void terminationRequiresTheReviewedAccountAndVersionBeforeRevokingActiveAccess() {
+        var staff = Staff.create(100L, "staff_100", "강사", "01012345678", null, null);
+        ReflectionTestUtils.setField(staff, "id", 10L);
+        ReflectionTestUtils.setField(staff, "role", Role.INSTRUCTOR.name());
+        ReflectionTestUtils.setField(staff, "version", 2L);
+        given(staffRepository.findById(10L)).willReturn(Optional.of(staff));
+
+        assertThat(service.terminateConfirmed(10L, 101L, 2L)).isFalse();
+        assertThat(service.terminateConfirmed(10L, 100L, 1L)).isFalse();
+        assertThat(staff.isActive()).isTrue();
+        verify(staffRepository, never()).save(any());
+
+        assertThat(service.terminateConfirmed(10L, 100L, 2L)).isTrue();
+        assertThat(staff.isActive()).isFalse();
+        assertThat(service.terminateConfirmed(10L, 100L, 2L)).isFalse();
+        verify(staffRepository).save(staff);
+    }
+
+    @Test
+    void directTerminationAlsoRevokesStaffAccess() {
+        var staff = Staff.create(100L, "staff_100", "강사", null, null, null);
+        ReflectionTestUtils.setField(staff, "id", 10L);
+        ReflectionTestUtils.setField(staff, "role", Role.INSTRUCTOR.name());
+        given(staffRepository.findById(10L)).willReturn(Optional.of(staff));
+        service.terminateStaff(10L);
+        assertThat(staff.isActive()).isFalse();
+        verify(staffRepository).save(staff);
+    }
+
     private static Staff inactiveStaff(Long id, Long userId) {
         Staff staff = Staff.create(userId, "staff@example.com", "강사", "01012345678", null, null);
         staff.deactivate();

@@ -14,6 +14,7 @@ import com.lumie.staff.api.StaffSessionAccess;
 import com.lumie.tenant.api.TenantService;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -57,6 +58,25 @@ class AuthQueryServiceTest {
         assertThat(service.findActiveSession("missing-session")).isEmpty();
 
         verify(sessionPersistencePort, never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void anInstructorSessionRequiresTheCurrentStaffGenerationWithinItsTenant() {
+        var generation = UUID.randomUUID();
+        var now = Instant.now();
+        var session = new AuthSession("teacher-session", 42L, "Teacher", "academy", 7L, Role.INSTRUCTOR,
+                "Chrome", DeviceCategory.PC, now.minusSeconds(60), now.plusSeconds(300), generation);
+        given(sessionPersistencePort.findById(session.id())).willReturn(Optional.of(session));
+        given(staffSessionAccess.findSessionAccess(42L)).willAnswer(invocation -> {
+            assertThat(com.lumie.common.tenant.TenantContextHolder.getRequiredTenantId()).isEqualTo(7L);
+            assertThat(com.lumie.common.tenant.TenantContextHolder.getRequiredTenant()).isEqualTo("academy");
+            return Optional.of(new StaffSessionAccess.SessionAccess(generation));
+        }).willReturn(Optional.of(new StaffSessionAccess.SessionAccess(UUID.randomUUID())));
+        var service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService, staffSessionAccess);
+
+        assertThat(service.findActiveSession(session.id())).contains(session);
+        assertThat(service.findActiveSession(session.id())).isEmpty();
+        verify(sessionPersistencePort).delete(session);
     }
 
     private static AuthSession session(String id, Instant expiresAt) {

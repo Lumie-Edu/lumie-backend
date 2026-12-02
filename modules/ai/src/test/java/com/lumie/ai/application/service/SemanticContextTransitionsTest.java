@@ -332,6 +332,85 @@ class SemanticContextTransitionsTest {
         assertThatThrownBy(() -> resolved(state,List.of(unresolved))).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void resolvingOneOfTwoTasksKeepsTheOtherTaskPending() {
+        var count = new SemanticQuery.ActiveCount(true);
+        var exam = new SemanticQuery.FindExam(null);
+        var slot = new PendingSlot(1, Slot.EXAM, 0);
+        var state = begin(SemanticConversationState.empty(0), List.of(count, exam), Scope.CURRENT);
+        var plan = new ResolvedPlan(UUID.randomUUID(), 0, count, List.of(), "active_students",
+                new AuthorizationStamp(7, 41, "OWNER", List.of()));
+        assertThat(resolved(state, List.of(plan)).phase()).isEqualTo(Phase.RESOLVING);
+        var pending = waitForTarget(state, slot);
+        var partial = resolved(pending, List.of(plan));
+        assertThat(partial.phase()).isEqualTo(Phase.WAITING_FOR_TARGET);
+        assertThat(partial.pendingSlots()).containsExactly(slot);
+        assertThat(partial.plans()).containsExactly(plan);
+        assertThatThrownBy(() -> resume(partial, List.of(exam), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        var named = new SemanticQuery.FindExam(new SemanticQuery.Target("기말고사", false));
+        assertThatThrownBy(() -> resume(partial, List.of(count, named), Scope.OTHER))
+                .isInstanceOf(IllegalArgumentException.class);
+        var resumed = resume(partial, List.of(count, named), Scope.CURRENT);
+        assertThat(resumed.activeTask()).containsExactly(count, named);
+        assertThat(resumed.taskId()).isEqualTo(partial.taskId());
+        assertThat(resumed.pendingSlots()).isEmpty();
+    }
+
+    @Test
+    void resolvingAnotherTaskRefreshesCandidateVersionAndPreservesItsScope() {
+        var count = new SemanticQuery.ActiveCount(true);
+        var named = new SemanticQuery.FindExam(new SemanticQuery.Target("기말고사", false));
+        var state = begin(SemanticConversationState.empty(0), List.of(named, count), Scope.CURRENT);
+        var exam = new Resource(Kind.EXAM, 92L, "기말고사", List.of());
+        var choice = new Choice("first-exam", exam);
+        var ambiguous = waitForSelection(state, 10L, examSlot, List.of(choice), now.plusSeconds(60));
+        var plan = new ResolvedPlan(UUID.randomUUID(), 1, count, List.of(), "active_students",
+                new AuthorizationStamp(7, 41, "OWNER", List.of()));
+        var updated = resolved(ambiguous, List.of(plan));
+        assertThat(updated.phase()).isEqualTo(Phase.WAITING_FOR_SELECTION);
+        assertThat(updated.candidateSet().id()).isEqualTo(ambiguous.candidateSet().id());
+        assertThat(choose(updated, 10L, ambiguous.contextVersion(), choice.handle(), now)).isEmpty();
+        assertThat(choose(updated, 10L, updated.contextVersion(), "invalid", now)).isEmpty();
+        var selected = choose(updated, 10L, updated.contextVersion(), choice.handle(), now).orElseThrow();
+        assertThat(selected.selectedRefs()).containsExactly(new Binding(examSlot, exam));
+        assertThat(selected.scopeMention()).isEqualTo(Scope.CURRENT);
+    }
+
+    @Test
+    void rejectsRepeatedPlansOrBindingsThatBelongToAnotherTask() {
+        var exam = new SemanticQuery.FindExam(new SemanticQuery.Target("기말고사", false));
+        var state = begin(SemanticConversationState.empty(0), List.of(exam, exam), Scope.CURRENT);
+        var otherSlot = new PendingSlot(1, Slot.EXAM, 0);
+        var resource = new Resource(Kind.EXAM, 92L, "기말고사", List.of());
+        var wrongPlan = new ResolvedPlan(UUID.randomUUID(), 0, exam, List.of(new Binding(otherSlot, resource)),
+                "official_exam", new AuthorizationStamp(7, 41, "OWNER", List.of()));
+        assertThatThrownBy(() -> resolved(state, List.of(wrongPlan, wrongPlan)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resolved(state, List.of(wrongPlan)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resolved(state, List.of(wrongPlan, wrongPlan, wrongPlan)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void exhaustedPageCannotAuthorizeReadsForAnotherTaskOrWhileAContinuationExists() {
+        var query = new SemanticQuery.ActiveList(true, 0);
+        var state = begin(SemanticConversationState.empty(0), List.of(query), Scope.CURRENT);
+        var exhausted = exhaustedPage(state, List.of(query), Scope.UNSPECIFIED);
+        assertThat(exhausted.taskId()).isEqualTo(state.taskId());
+        assertThat(exhausted.activeTask()).containsExactly(query);
+        assertThatThrownBy(() -> exhaustedPage(state, List.of(new SemanticQuery.ActiveList(true, 1)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> repeat(state, List.of(query), Scope.OTHER))
+                .isInstanceOf(IllegalArgumentException.class);
+        var paginated = new SemanticConversationState(2, state.contextVersion(), Phase.COMPLETED, state.taskId(),
+                List.of(query), List.of(), List.of(), null, new Continuation(0, 1, now.plusSeconds(60)),
+                List.of(), List.of(), ReferenceTask.empty(), Scope.CURRENT);
+        assertThatThrownBy(() -> exhaustedPage(paginated, List.of(query), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private SemanticConversationState resolvedContextClassGroup() {
         var query=new SemanticQuery.DistinctStudents(List.of(new SemanticQuery.Target(null,true)));
         var state=begin(SemanticConversationState.empty(0),List.of(query));

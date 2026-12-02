@@ -85,4 +85,32 @@ class ChatbotAssignmentQueryServiceTest {
         assertThat(service.get(601L,null,null)).isEmpty();
         verifyNoInteractions(recipients);
     }
+
+    @Test
+    void aCompleteExactNameSearchUsesTheTitleFromTheMatchedExam() {
+        var match = new ExamService.ChatbotExamDescriptor(501L, "과제", "GRADED", null);
+        when(exams.findExactChatbotAssignmentExams("synthetic-a", "과제"))
+                .thenReturn(new ExamService.ChatbotExamMatches(List.of(match), 1));
+        when(assignments.findByLinkedExamIdIn(List.of(501L))).thenReturn(List.of(assignment()));
+        when(audience.findByAssignmentId(601L)).thenReturn(new AssignmentAudienceReadPort.Targets(List.of(301L), List.of()));
+        var result = service.findExact("  과제  ", null, null);
+        assertThat(result.complete()).isTrue();
+        assertThat(result.assignments()).extracting(row -> row.name()).containsExactly("과제");
+        verify(exams, never()).getChatbotAssignmentExam(any(), anyLong());
+    }
+
+    @Test
+    void validatesNamesAndDistinguishesEmptyMatchesFromIncompleteExamPages() {
+        for (String name : new String[]{null, " ", "x".repeat(201)}) {
+            assertThatThrownBy(() -> service.findExact(name, null, null))
+                    .isInstanceOf(com.lumie.common.exception.BusinessException.class);
+        }
+        when(exams.findExactChatbotAssignmentExams("synthetic-a", "과제"))
+                .thenReturn(new ExamService.ChatbotExamMatches(List.of(), 1), new ExamService.ChatbotExamMatches(List.of(), 0));
+        assertThat(service.findExact("과제", null, null).complete()).isFalse();
+        var empty = service.findExact("과제", null, null);
+        assertThat(empty.complete()).isTrue();
+        assertThat(empty.assignments()).isEmpty();
+        verifyNoInteractions(assignments, audience, recipients);
+    }
 }
