@@ -91,7 +91,8 @@ jobs:
             --rename 'academy assistant=chatbot' --rename academy-assistant=chatbot \
             --rename academy_assistant=chatbot --rename academy.assistant=chatbot \
             --rename academyassistant=chatbot --rename ACADEMY_ASSISTANT=CHATBOT \
-            --rename Assistant=Chatbot --rename assistant=chatbot
+            --rename Assistant=Chatbot --rename assistant=chatbot \
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/ChatbotTurnService.java=modules/ai/src/main/java/com/lumie/ai/application/service/LegacyChatbotSupport.java
 
       - name: Log in to Zot for integration fixtures
         uses: docker/login-action@v3

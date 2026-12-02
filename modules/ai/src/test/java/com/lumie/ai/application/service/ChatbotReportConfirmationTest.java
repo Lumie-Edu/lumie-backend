@@ -1,6 +1,7 @@
 package com.lumie.ai.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.ai.application.dto.request.SemanticQuery.ReportGenerationPreview;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Template;
@@ -17,6 +18,7 @@ import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.JobState;
 import com.lumie.exam.api.ExamReportRequestService;
 import java.time.Instant;
 import java.util.List;
@@ -46,8 +48,9 @@ class ChatbotReportConfirmationTest {
     private final SemanticEvidenceStore evidence = mock(SemanticEvidenceStore.class);
     private final ChatbotReportTargets targets = mock(ChatbotReportTargets.class);
     private final ExamReportRequestService requests = mock(ExamReportRequestService.class);
+    private final ExamChatbotService exams = mock(ExamChatbotService.class);
     private final ChatbotReportConfirmation reports = new ChatbotReportConfirmation(
-            conversations, turns, authorization, states, evidence, targets, requests, mock(ExamChatbotService.class), mapper);
+            conversations, turns, authorization, states, evidence, targets, requests, exams, mapper);
     private final UUID previewPlanId = UUID.randomUUID();
     private final ReportGenerationPreviewEvidence preview = new ReportGenerationPreviewEvidence(
             ReportPreviewOutcome.READY, "최신 시험", 1, new ReportTarget(90L, "student-digest"));
@@ -113,6 +116,77 @@ class ChatbotReportConfirmationTest {
                 .render(document, Template.EVIDENCE, List.of(plan));
         assertThat(response.text()).contains("/성적표생성확인 " + previewPlanId)
                 .doesNotContain("student-digest");
+    }
+
+    @Test
+    void reportRecoveryReusesOnlyTheConfirmedArchive() {
+        var receipt = savedReceipt("key", "old-fingerprint");
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(receipt));
+        when(exams.reportArchive(91L)).thenReturn(Optional.of(new ExamChatbotService.ReportArchive(
+                91L, 90L, JobState.COMPLETED, true, Instant.now().plusSeconds(120))));
+
+        var result = reports.recover(CONVERSATION, "recovery", "응답이 끊겼어, 성적표 다시 만들어줘").orElseThrow();
+        assertThat(result.response().path("reused").asBoolean()).isTrue();
+        assertThat(result.response().path("text").asText()).contains("/api/v1/exams/90/reports/jobs/91/download");
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void identicalApprovalKeyReturnsTheReceiptAndCannotBeReusedForAnotherPreview() {
+        String message = Action.GENERATE_REPORT.message(previewPlanId);
+        var turn = savedReceipt("key", ChatbotTurnService.fingerprint("report_job\u0000" + message));
+        when(turns.findByConversationIdAndIdempotencyKey(CONVERSATION, "key")).thenReturn(Optional.of(turn));
+        assertThat(reports.confirm(CONVERSATION, "key", previewPlanId).duplicate()).isTrue();
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", UUID.randomUUID()))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void reportRoutingRequiresAnActiveSessionWithTheSameRole() {
+        UserContextHolder.setUserRole(Role.INSTRUCTOR);
+        assertThat(reports.recover(CONVERSATION, "key", "응답이 끊겼어, 성적표 다시 만들어줘")).isEmpty();
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests, exams);
+    }
+
+    @Test
+    void anInvalidKeyOrExpiredConversationCannotAuthorizeAReport() {
+        for (String key : new String[]{null, " ", "x".repeat(129)}) {
+            assertThatThrownBy(() -> reports.confirm(CONVERSATION, key, previewPlanId))
+                    .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        }
+        when(conversations.findByIdAndOwnerIdForUpdate(CONVERSATION, OWNER)).thenReturn(
+                Optional.of(new ChatbotConversation(OWNER, "old", Instant.now().minusSeconds(1))));
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void recoveryWithoutAReceiptNeverApprovesAPreview() {
+        assertThat(reports.recover(CONVERSATION, "key", null)).isEmpty();
+        assertThat(reports.recover(CONVERSATION, "key", "응답이 끊겼어, 성적표 다시 만들어줘")).isEmpty();
+        verifyNoInteractions(requests, exams);
+    }
+
+    @Test
+    void rejectsAChangedReportPopulation() {
+        var changed = new ReportGenerationPreviewEvidence(ReportPreviewOutcome.READY, "최신 시험", 2,
+                new ReportTarget(90, "changed-population"));
+        when(targets.resolve("최신 시험")).thenReturn(new ChatbotReportTargets.Preview(changed, List.of(42L, 43L)));
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests);
+    }
+
+    private ChatbotTurn savedReceipt(String key, String fingerprint) {
+        var conversation = new ChatbotConversation(OWNER, "fixture", Instant.now().plusSeconds(120));
+        var turn = new ChatbotTurn(conversation, OWNER, key, fingerprint, "승인", null, Instant.now());
+        turn.complete(mapper.createObjectNode().put("templateCode", "report_job_accepted")
+                .put("examId", 90).put("jobId", 91), Instant.now());
+        return turn;
     }
 
     @Test

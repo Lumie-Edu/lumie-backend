@@ -26,6 +26,11 @@ class ChatbotOperationTelemetryTest {
                     .timer().count()).isEqualTo(1);
             assertThat(registry.get("chatbot.backend.stage.duration").tags("stage", "read", "outcome", code.getCode())
                     .timer().count()).isEqualTo(1);
+
+            var internal = new IllegalStateException("internal reason stays outside tags");
+            assertThatThrownBy(() -> telemetry.measure(Stage.PREPARE, () -> { throw internal; })).isSameAs(internal);
+            assertThat(registry.get("chatbot.backend.stage.duration").tags("stage", "prepare", "outcome", "failure")
+                    .timer().count()).isEqualTo(1);
         } finally {
             registry.close();
         }

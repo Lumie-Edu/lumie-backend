@@ -120,6 +120,46 @@ def remove_rename_only_lines(
     return omitted
 
 
+def extracted_line_numbers(before: str, remaining: str, destination: str) -> set[int]:
+    """Match unchanged blocks from the portion actually removed from the source."""
+    original = java_lines(before)
+    retained = {
+        index
+        for block in SequenceMatcher(a=original, b=java_lines(remaining), autojunk=False).get_matching_blocks()
+        for index in range(block.a, block.a + block.size)
+    }
+    moved = set()
+    for block in SequenceMatcher(a=original, b=java_lines(destination), autojunk=False).get_matching_blocks():
+        # A standalone brace, declaration or repeated statement is not evidence of extraction.
+        run = []
+        for offset in range(block.size):
+            if block.a + offset in retained:
+                if len(run) >= 3:
+                    moved.update(run)
+                run = []
+            else:
+                run.append(block.b + offset + 1)
+        if len(run) >= 3:
+            moved.update(run)
+    return moved
+
+
+def remove_extracted_lines(base: str, added: dict[str, set[int]], pairs: tuple[tuple[str, str], ...]) -> int:
+    parent = subprocess.check_output(["git", "merge-base", base, "HEAD"], text=True).strip()
+    old_paths, new_paths = git_paths(parent), git_paths("HEAD")
+    count = 0
+    for source, destination in pairs:
+        if source not in old_paths or source not in new_paths or destination in old_paths or destination not in added:
+            continue
+        before = subprocess.check_output(["git", "show", f"{parent}:{source}"], text=True)
+        remaining = subprocess.check_output(["git", "show", f"HEAD:{source}"], text=True)
+        after = subprocess.check_output(["git", "show", f"HEAD:{destination}"], text=True)
+        identical = extracted_line_numbers(before, remaining, after) & added[destination]
+        count += len(identical)
+        added[destination].difference_update(identical)
+    return count
+
+
 def jacoco_source_lines(report: Path) -> dict[tuple[str, str], dict[int, dict[str, str]]]:
     root = ET.parse(report).getroot()
     return {
@@ -141,7 +181,14 @@ def main() -> int:
                         help="Report N/A when the compared revision changes no module Java")
     parser.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
                         help="Ignore only lines equivalent under an explicit source rename")
+    parser.add_argument("--extract", action="append", default=[], metavar="SOURCE=DESTINATION",
+                        help="Match unchanged Java blocks removed from a service and relocated to a new file")
     args = parser.parse_args()
+    extractions = tuple(tuple(pair.split("=", 1)) for pair in args.extract)
+    if any(len(pair) != 2 or pair[0] == pair[1] or not all(
+            part.startswith("modules/") and "/src/main/java/" in part and part.endswith(".java")
+            for part in pair) for pair in extractions):
+        parser.error("extractions must identify distinct module Java source and destination paths")
     mappings = tuple(tuple(rename.split("=", 1)) for rename in args.rename)
     if any(len(mapping) != 2 or not all(mapping) for mapping in mappings):
         parser.error("source renames must use OLD=NEW with non-empty names")
@@ -153,6 +200,9 @@ def main() -> int:
         if mappings:
             omitted = remove_rename_only_lines(args.base, added, mappings)
             print(f"Excluded {omitted} Java lines equivalent under the declared rename and formatting.")
+        if extractions:
+            moved = remove_extracted_lines(args.base, added, extractions)
+            print(f"Excluded {moved} Java lines matched to blocks removed from their declared source.")
     except subprocess.CalledProcessError as error:
         print(f"Cannot compare HEAD with {args.base}: {error}", file=sys.stderr)
         return 2

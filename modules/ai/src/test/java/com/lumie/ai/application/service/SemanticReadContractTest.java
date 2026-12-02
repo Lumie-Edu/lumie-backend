@@ -131,6 +131,35 @@ class SemanticReadContractTest {
     }
 
     @Test
+    void refusesToPersistResultsIfThePreparedPlanChangesDuringTheRead() {
+        var prepared = prepared();
+        when(reader.read(any(), eq(scope))).thenAnswer(call -> {
+            var plan = (com.fasterxml.jackson.databind.node.ObjectNode)
+                    turn.getEvidenceJson().path("preparedState").path("plans").get(0);
+            plan.put("population", "changed-population");
+            return countResult(query.metric(), query, "active_students");
+        });
+        assertThatThrownBy(() -> service.read(12L, readRequest(prepared)))
+                .isInstanceOf(BusinessException.class);
+        assertThat(documents.load(turn).orElseThrow().evidence()).isEmpty();
+    }
+
+    @Test
+    void concurrentReadReturnsEvidenceAlreadyStoredForTheSamePlan() {
+        var prepared = prepared();
+        var result = countResult(query.metric(), query, "active_students");
+        var planId = prepared.plans().getFirst().id();
+        when(reader.read(any(), eq(scope))).thenAnswer(call -> {
+            var document = documents.load(turn).orElseThrow();
+            var prior = new Evidence("first-read", planId, "parallel", 0, result);
+            documents.write(turn, document.withEvidence(List.of(prior)));
+            return result;
+        });
+        assertThat(service.read(12L, readRequest(prepared)).evidenceId()).isEqualTo("first-read");
+        assertThat(documents.load(turn).orElseThrow().evidence()).hasSize(1);
+    }
+
+    @Test
     void anInFlightDocumentFromBeforeStagedPreparationRemainsReadable() {
         var prepared = prepared();
         var document = documents.load(turn).orElseThrow();

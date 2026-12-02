@@ -56,5 +56,17 @@ return "prefix suffix";
         self.assertEqual(checker.unchanged_line_numbers(before, after, ()), {2, 4})
 
 
+class JavaExtractionEquivalenceTest(unittest.TestCase):
+    def test_matches_moved_blocks_only_when_the_source_no_longer_contains_them(self):
+        service_head = "class Service {\n"
+        body = "int result = source.read();\nresult = clamp(result);\nreturn result;\n"
+        source = service_head + body + "}\n"
+        destination = "class Adapter {\n" + body + "}\n"
+        self.assertEqual(checker.extracted_line_numbers(source, service_head + "}\n", destination), {2, 3, 4})
+        self.assertEqual(checker.extracted_line_numbers(source, source, destination), set())
+        self.assertEqual(checker.extracted_line_numbers(source, service_head + "}\n",
+                                                         destination.replace("clamp", "invert")), set())
+
+
 if __name__ == "__main__":
     unittest.main()

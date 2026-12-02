@@ -84,13 +84,17 @@ class SemanticExecutionFencingTest {
         assertThatThrownBy(() -> service.modelContext(12L,generation,supplied)).isInstanceOf(BusinessException.class);
         verifyNoInteractions(policy,reader);
     }
-    @ParameterizedTest @ValueSource(strings={"missing","schema","generation","digest","task","context","read_context","plan"})
+    @ParameterizedTest @ValueSource(strings={"missing","schema","generation","digest","task","context","read_context","plan","draft_schema","draft_context"})
     void aReadCannotUseAStaleOrForeignAttemptDocument(String mismatch) {
         when(reader.supports(query)).thenReturn(true);when(reader.prepare(eq(query),eq(0),eq(scope),any())).thenReturn(Material.ready("active_students",List.of()));
         when(reader.authorize(any(),eq(scope))).thenReturn(true);
         var prepared=service.prepare(12L,new Prepare(1,token,0L,Mode.NEW,Scope.CURRENT,List.of(query)));
         var original=documents.load(turn).orElseThrow();
         if (mismatch.equals("missing")) turn.clearEvidence();
+        else if (mismatch.startsWith("draft_")) {
+            var draft = (com.fasterxml.jackson.databind.node.ObjectNode) turn.getEvidenceJson().path("preparedState");
+            draft.put(mismatch.equals("draft_schema") ? "schemaVersion" : "contextVersion", 99);
+        }
         else if (!mismatch.equals("read_context") && !mismatch.equals("plan")) documents.write(turn,new Document(
                 mismatch.equals("schema")?3:2,mismatch.equals("generation")?2:1,mismatch.equals("digest")?"0".repeat(64):original.tokenDigest(),
                 mismatch.equals("task")?UUID.randomUUID():original.taskId(),mismatch.equals("context")?original.contextVersion()+1:original.contextVersion(),

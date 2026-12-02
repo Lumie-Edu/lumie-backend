@@ -11,6 +11,12 @@ import com.lumie.tenant.api.TenantService;
 import com.lumie.tenant.api.TenantStatus;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.ReturnedMessage;
@@ -64,6 +70,74 @@ class ChatbotPublisherPrivacyTest {
 
         verify(outbox, never()).markPublished(1L);
         verify(outbox).markPublished(2L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"nack", "interrupted", "timeout", "failure"})
+    void anUnconfirmedEventStaysPending(String outcome) throws Exception {
+        var outbox = mock(ChatbotOutboxService.class);
+        var tenants = mock(TenantService.class);
+        var rabbit = mock(RabbitTemplate.class);
+        when(tenants.listActiveTenants()).thenReturn(List.of(
+                new TenantService.TenantData(7L, "synthetic-a", "fixture", TenantStatus.ACTIVE, null, null, null)));
+        when(outbox.pending()).thenReturn(List.of(new ChatbotOutboxService.OutboxEvent(1L, "event", "{}")));
+        @SuppressWarnings("unchecked")
+        CompletableFuture<CorrelationData.Confirm> future = mock(CompletableFuture.class);
+        switch (outcome) {
+            case "nack" -> when(future.get(anyLong(), eq(TimeUnit.NANOSECONDS)))
+                    .thenReturn(new CorrelationData.Confirm(false, "broker rejected"));
+            case "interrupted" -> when(future.get(anyLong(), eq(TimeUnit.NANOSECONDS)))
+                    .thenThrow(new InterruptedException());
+            case "timeout" -> when(future.get(anyLong(), eq(TimeUnit.NANOSECONDS)))
+                    .thenThrow(new TimeoutException());
+            case "failure" -> when(future.get(anyLong(), eq(TimeUnit.NANOSECONDS)))
+                    .thenThrow(new ExecutionException(new IllegalStateException("private reason")));
+            default -> throw new AssertionError(outcome);
+        }
+        // Let the real correlation future take the broker's outcome; mock the broker wait
+        // only for outcomes that would otherwise depend on a wall clock or thread shutdown.
+        doAnswer(call -> {
+            CorrelationData correlation = call.getArgument(3);
+            org.springframework.test.util.ReflectionTestUtils.setField(correlation, "future", future);
+            return null;
+        }).when(rabbit).send(eq(""), eq("chatbot.turn-request"), any(Message.class), any(CorrelationData.class));
+        var publisher = new ChatbotOutboxPublisher(outbox, tenants, rabbit);
+        ReflectionTestUtils.setField(publisher, "queueName", "chatbot.turn-request");
+
+        try {
+            publisher.publishPending();
+            assertThat(Thread.currentThread().isInterrupted()).isEqualTo("interrupted".equals(outcome));
+            verify(outbox, never()).markPublished(1L);
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void handlesEachTenantInStableOrderAndDoesNotStartWorkWhenInterrupted() {
+        var outbox = mock(ChatbotOutboxService.class);
+        var tenants = mock(TenantService.class);
+        var rabbit = mock(RabbitTemplate.class);
+        when(tenants.listActiveTenants()).thenReturn(List.of(
+                new TenantService.TenantData(8L, "tenant-b", "B", TenantStatus.ACTIVE, null, null, null),
+                new TenantService.TenantData(7L, "tenant-a", "A", TenantStatus.ACTIVE, null, null, null)));
+        var seen = new java.util.ArrayList<String>();
+        when(outbox.recoverExpiredLeases(any())).thenAnswer(ignored -> {
+            seen.add(com.lumie.common.tenant.TenantContextHolder.getRequiredTenant());
+            return 0;
+        });
+        var publisher = new ChatbotOutboxPublisher(outbox, tenants, rabbit);
+
+        publisher.publishPending();
+        publisher.publishPending();
+        try {
+            Thread.currentThread().interrupt();
+            publisher.publishPending();
+        } finally {
+            Thread.interrupted();
+        }
+        assertThat(seen).containsExactly("tenant-a", "tenant-b", "tenant-a", "tenant-b");
+        verifyNoInteractions(rabbit);
     }
 
     @Test void maintenanceExceptionDetailsNeverEnterPublisherLogs() { assertRedacted(false); }

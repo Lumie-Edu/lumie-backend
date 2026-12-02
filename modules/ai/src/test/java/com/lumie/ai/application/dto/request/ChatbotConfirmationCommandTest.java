@@ -18,6 +18,9 @@ class ChatbotConfirmationCommandTest {
         String command = action.message(id);
         assertThat(ChatbotConfirmationCommand.parse(command)).contains(new ChatbotConfirmationCommand(action, id));
         assertThat(ChatbotConfirmationCommand.parse("승인")).isEmpty();
+        assertThat(ChatbotConfirmationCommand.parse(null)).isEmpty();
+        assertThatThrownBy(() -> ChatbotConfirmationCommand.parse(action.message(id).replace(id.toString(), "1-1-1-1-1")))
+                .isInstanceOf(AiException.class);
         assertThat(ChatbotConfirmationCommand.parse("이전 답변: " + command)).isEmpty();
         assertThatThrownBy(() -> ChatbotConfirmationCommand.parse(command + " 부탁해"))
                 .isInstanceOf(AiException.class);

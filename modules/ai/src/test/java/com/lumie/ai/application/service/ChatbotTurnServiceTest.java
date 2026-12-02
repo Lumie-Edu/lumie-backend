@@ -38,6 +38,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -664,6 +665,199 @@ class ChatbotTurnServiceTest {
         assertThatThrownBy(operation::run)
                 .isInstanceOfSatisfying(AiException.class,
                         error -> assertThat(error.getErrorCode()).isEqualTo(AiErrorCode.CONVERSATION_STATE_CONFLICT));
+    }
+
+    @Test
+    void creationReturnsTheConversationForTheSameKeyWithoutInsertingAgain() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        when(conversations.findByOwnerIdAndCreationKey(41L, "key")).thenReturn(Optional.of(conversation));
+        assertThat(service.createConversation("key").conversationId()).isEqualTo(3L);
+        verify(conversations, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void inputValidationChecksTheKeyBeforeCreatingOrRetryingATurn() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        for (String key : new String[]{null, " ", "x".repeat(129)}) {
+            assertCode(() -> service.createConversation(key), AiErrorCode.CHATBOT_REQUEST_INVALID);
+            assertCode(() -> service.createTurn(3L, key, "질문", null), AiErrorCode.CHATBOT_REQUEST_INVALID);
+            assertCode(() -> service.retryTurn(3L, 12L, key), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        }
+        assertCode(() -> service.createTurn(3L, "key", null, null), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        assertCode(() -> service.createTurn(3L, "key", "x".repeat(2001), null), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void aFormerStaffMemberCannotReadConversationDetailsOrHistory() {
+        assertCode(() -> service.listConversations(0, 20), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+        assertCode(() -> service.getConversation(3L), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+        assertCode(() -> service.listTurns(3L, 0, 20), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+        assertCode(() -> service.deleteConversation(3L), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+        assertCode(() -> service.createTurn(3L, "key", "질문", null), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+        assertCode(() -> service.retryTurn(3L, 12L, "key"), AiErrorCode.SEMANTIC_ACCESS_DENIED);
+    }
+
+    @Test
+    void historyAuthorizesSemanticAnswersInOneBatchAndKeepsPendingTurns() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        when(conversations.findByIdAndOwnerId(3L, 41L)).thenReturn(Optional.of(conversation));
+        assertThat(service.getConversation(3L).conversationId()).isEqualTo(3L);
+
+        var visible = historyTurn(conversation, 12L, "허용된 답변");
+        var restricted = historyTurn(conversation, 13L, "제한된 답변");
+        var pending = historyTurn(conversation, 14L, null);
+        when(turns.findAllByConversationIdOrderByCreatedAtDesc(org.mockito.ArgumentMatchers.eq(3L), any()))
+                .thenReturn(new PageImpl<>(List.of(pending, restricted, visible)));
+        when(semanticExecution.visibleHistoryTurnIds(List.of(restricted, visible), 41L)).thenReturn(java.util.Set.of(12L));
+
+        var page = service.listTurns(3L, 0, 20);
+        assertThat(page.items()).extracting(ChatbotTurnService.TurnResponse::turnId).containsExactly(14L, 13L, 12L);
+        assertThat(page.items().get(0).response()).isNull();
+        assertThat(page.items().get(1).response().path("templateCode").asText()).isEqualTo("limited");
+        assertThat(page.items().get(2).response().path("text").asText()).isEqualTo("허용된 답변");
+        verify(semanticExecution).visibleHistoryTurnIds(List.of(restricted, visible), 41L);
+    }
+
+    @Test
+    void rejectsExpiredAndUnownedConversationsBeforeReadingHistory() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        when(conversations.findByIdAndOwnerId(3L, 41L))
+                .thenReturn(Optional.of(conversation(3L, Instant.now().minusSeconds(1))));
+        assertCode(() -> service.getConversation(3L), AiErrorCode.CONVERSATION_NOT_FOUND);
+        assertCode(() -> service.listTurns(4L, 0, 20), AiErrorCode.CONVERSATION_NOT_FOUND);
+        assertCode(() -> service.listTurns(3L, -1, 20), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        assertCode(() -> service.listTurns(3L, 0, 0), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        assertCode(() -> service.listTurns(3L, 0, 51), AiErrorCode.CHATBOT_REQUEST_INVALID);
+        verify(turns, never()).findAllByConversationIdOrderByCreatedAtDesc(any(), any());
+    }
+
+    @Test
+    void requestRateAndActiveQuotaBlockNewTurnsWithoutWritingOutbox() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L))
+                .thenReturn(Optional.of(conversation(3L, Instant.now().plusSeconds(60))));
+        when(turns.countByOwnerIdAndCreatedAtAfter(org.mockito.ArgumentMatchers.eq(41L), any())).thenReturn(6L, 0L);
+        assertCode(() -> service.createTurn(3L, "key-1", "질문", null), AiErrorCode.CHATBOT_REQUEST_LIMIT);
+        when(turns.countByOwnerIdAndStatusIn(org.mockito.ArgumentMatchers.eq(41L), any())).thenReturn(2L);
+        assertCode(() -> service.createTurn(3L, "key-2", "질문", null), AiErrorCode.CHATBOT_REQUEST_LIMIT);
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void aDifferentMessageCannotReuseAnAcceptedTurnKey() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L)).thenReturn(Optional.of(conversation));
+        when(turns.findByConversationIdAndIdempotencyKey(3L, "key"))
+                .thenReturn(Optional.of(historyTurn(conversation, 12L, null)));
+        assertCode(() -> service.createTurn(3L, "key", "다른 질문", null), AiErrorCode.CONVERSATION_STATE_CONFLICT);
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void retryRejectsNonFailedAndExhaustedTurns() {
+        var turn = failedTurnForRetry();
+        turn.complete(new ObjectMapper().createObjectNode(), Instant.now());
+        assertConflict(() -> service.retryTurn(3L, 14L, "key"));
+        turn.failPermanently(Instant.now());
+        ReflectionTestUtils.setField(turn, "generation", 3);
+        assertConflict(() -> service.retryTurn(3L, 14L, "key"));
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void workerClaimSeparatesMissingEventsStaleGenerationsAndActiveLeases() {
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        var turn = historyTurn(conversation, 12L, null);
+        when(attempts.lock(12L)).thenReturn(turn);
+        var wrongEvent = UUID.randomUUID();
+        assertThat(service.claimAttempt(12L, wrongEvent, 1).status()).isEqualTo("stale_generation");
+
+        var oldEvent = UUID.randomUUID();
+        when(outbox.findByEventIdAndTurnId(oldEvent, 12L)).thenReturn(Optional.of(
+                new ChatbotOutbox(turn, 1, oldEvent, new ObjectMapper().createObjectNode())));
+        turn.scheduleRetry(Instant.now().plusSeconds(45));
+        assertThat(service.claimAttempt(12L, oldEvent, 1).status()).isEqualTo("stale_generation");
+
+        var event = UUID.randomUUID();
+        when(outbox.findByEventIdAndTurnId(event, 12L)).thenReturn(Optional.of(
+                new ChatbotOutbox(turn, 2, event, new ObjectMapper().createObjectNode())));
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var now = Instant.now();
+        var originalToken = turn.claim(now, now.plusSeconds(30));
+        assertThat(service.claimAttempt(12L, event, 2).status()).isEqualTo("already_claimed");
+        assertThat(turn.getAttemptToken()).isEqualTo(originalToken);
+
+        ReflectionTestUtils.setField(turn, "deadlineAt", now.minusSeconds(1));
+        assertThat(service.claimAttempt(12L, event, 2).status()).isEqualTo("expired");
+        assertThat(turn.status()).isEqualTo(ChatbotTurn.Status.FAILED);
+    }
+
+    @Test
+    void bookingAClaimDoesNotExposeEvidenceToAnInvalidAttemptToken() {
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        var turn = historyTurn(conversation, 12L, null);
+        var now = Instant.now();
+        turn.claim(now, now.plusSeconds(15));
+        when(attempts.lock(12L)).thenReturn(turn);
+        var request = new ChatbotTurnService.ReadRequest(1, "wrong", "active_student_count", Map.of(), "lookup");
+        assertThat(service.read(12L, 1, "wrong", request).outcome()).isEqualTo("denied");
+        verify(students, never()).countActiveStudents(any());
+    }
+
+    @Test
+    void deletesOnlyAConversationFoundForTheCurrentOwner() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        assertCode(() -> service.deleteConversation(3L), AiErrorCode.CONVERSATION_NOT_FOUND);
+        verify(conversations, never()).delete(any());
+    }
+
+    @Test
+    void invalidContextVersionCannotReplaceACommittedDraft() {
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        var json = new ObjectMapper().createObjectNode().put("test", true);
+        conversation.commitContext(json, 3);
+        assertThatThrownBy(() -> conversation.commitContext(new ObjectMapper().createObjectNode(), 3))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(conversation.getContextJson()).isEqualTo(json);
+    }
+
+    @Test
+    void anInstructorCannotRecoverAnOwnerReportReceiptFromHistory() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        when(staffService.findActiveStaffIdByUserId("tenant-a", 41L)).thenReturn(Optional.of(9L));
+        var conversation = conversation(3L, Instant.now().plusSeconds(60));
+        var turn = historyTurn(conversation, 12L, null);
+        turn.complete(new ObjectMapper().createObjectNode().put("templateCode", "report_job_accepted")
+                .put("jobId", 91), Instant.now());
+        when(turns.findById(12L)).thenReturn(Optional.of(turn));
+        var response = service.getTurn(3L, 12L).response();
+        assertThat(response.path("templateCode").asText()).isEqualTo("limited");
+        assertThat(response.has("jobId")).isFalse();
+    }
+
+    private static ChatbotConversation conversation(long id, Instant expiresAt) {
+        var conversation = new ChatbotConversation(41L, "key", expiresAt);
+        ReflectionTestUtils.setField(conversation, "id", id);
+        return conversation;
+    }
+
+    private static ChatbotTurn historyTurn(ChatbotConversation conversation, long id, String text) {
+        var turn = new ChatbotTurn(conversation, 41L, "turn-" + id, "hash", "질문",
+                null, Instant.now().plusSeconds(60));
+        ReflectionTestUtils.setField(turn, "id", id);
+        if (text != null) {
+            turn.complete(new ObjectMapper().createObjectNode().put("semanticVersion", 2).put("text", text), Instant.now());
+        }
+        return turn;
+    }
+
+    private static void assertCode(Runnable operation, AiErrorCode code) {
+        assertThatThrownBy(operation::run).isInstanceOfSatisfying(AiException.class,
+                error -> assertThat(error.getErrorCode()).isEqualTo(code));
     }
 
     @Test void newTurnUsesTheAgreedFortyFiveSecondServerDeadline() {
