@@ -3,6 +3,7 @@
 
 import argparse
 from collections import defaultdict
+from difflib import SequenceMatcher
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -35,6 +36,90 @@ def added_lines(base: str) -> dict[str, set[int]]:
     return added
 
 
+# Keep string contents intact while comparing whitespace between Java tokens.
+JAVA_TOKEN = re.compile(
+    r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|>>>=|<<=|>>=|>>>|<<|>>|\.\.\.|'''
+    r'''\+\+|--|->|::|//|/\*|\*/|&&|\|\||[<>=!+\-*/%&|^]=|[\w$]+|[^\s\w]'''
+)
+
+
+def java_lines(source: str, pattern: re.Pattern | None = None, replacements=None):
+    text_block = False
+    result = []
+    for line in source.splitlines():
+        # Leading indentation and spacing in a text block are part of its value.
+        in_literal = text_block or '"""' in line
+        if line.count('"""') % 2:
+            text_block = not text_block
+        if pattern is not None:
+            line = pattern.sub(lambda match: replacements[match.group()], line)
+        result.append((line,) if in_literal else tuple(JAVA_TOKEN.findall(line)))
+    return result
+
+
+def unchanged_line_numbers(
+    before: str, after: str, mappings: tuple[tuple[str, str], ...]
+) -> set[int]:
+    replacements = dict(mappings)
+    keys = sorted(replacements, key=len, reverse=True)
+    pattern = re.compile("|".join(re.escape(key) for key in keys)) if keys else None
+    prior = java_lines(before, pattern, replacements)
+    current = java_lines(after)
+    matcher = SequenceMatcher(a=prior, b=current, autojunk=False)
+    return {
+        number
+        for block in matcher.get_matching_blocks()
+        for number in range(block.b + 1, block.b + block.size + 1)
+    }
+
+
+def git_paths(revision: str) -> set[str]:
+    return set(subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", "-z", revision, "--", "modules"],
+        text=True,
+    ).rstrip("\0").split("\0"))
+
+
+def remove_rename_only_lines(
+    base: str, added: dict[str, set[int]], mappings: tuple[tuple[str, str], ...]
+) -> int:
+    comparison_base = subprocess.check_output(["git", "merge-base", base, "HEAD"], text=True).strip()
+    old_paths = git_paths(comparison_base)
+    new_paths = git_paths("HEAD")
+    replacements = dict(mappings)
+    keys = sorted(replacements, key=len, reverse=True)
+    pattern = re.compile("|".join(re.escape(key) for key in keys))
+
+    # Match removed paths by their declared new names, even when Git's
+    # similarity heuristic cannot recognize the move or the new name was
+    # formerly occupied by a file that this change replaces.
+    removed_by_name: dict[str, list[str]] = defaultdict(list)
+    for original in sorted(old_paths - new_paths):
+        renamed = pattern.sub(lambda match: replacements[match.group()], original)
+        if renamed != original:
+            removed_by_name[renamed].append(original)
+
+    omitted = 0
+    for after, lines in added.items():
+        if "/src/main/java/" not in after or not after.endswith(".java"):
+            continue
+        candidates = removed_by_name[after].copy()
+        if after in old_paths:
+            candidates.append(after)
+        if not candidates:
+            continue
+        current = subprocess.check_output(["git", "show", f"HEAD:{after}"], text=True)
+        equivalent: set[int] = set()
+        for before in candidates:
+            prior = subprocess.check_output(["git", "show", f"{comparison_base}:{before}"], text=True)
+            unchanged = lines & unchanged_line_numbers(prior, current, mappings)
+            if len(unchanged) > len(equivalent):
+                equivalent = unchanged
+        omitted += len(equivalent)
+        lines.difference_update(equivalent)
+    return omitted
+
+
 def jacoco_source_lines(report: Path) -> dict[tuple[str, str], dict[int, dict[str, str]]]:
     root = ET.parse(report).getroot()
     return {
@@ -54,19 +139,27 @@ def main() -> int:
     parser.add_argument("--branch-min", type=int, default=85)
     parser.add_argument("--allow-empty", action="store_true",
                         help="Report N/A when the compared revision changes no module Java")
+    parser.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
+                        help="Ignore only lines equivalent under an explicit source rename")
     args = parser.parse_args()
+    mappings = tuple(tuple(rename.split("=", 1)) for rename in args.rename)
+    if any(len(mapping) != 2 or not all(mapping) for mapping in mappings):
+        parser.error("source renames must use OLD=NEW with non-empty names")
     if not 0 <= args.line_min <= 100 or not 0 <= args.branch_min <= 100:
         parser.error("coverage thresholds must be between 0 and 100")
 
     try:
         added = added_lines(args.base)
+        if mappings:
+            omitted = remove_rename_only_lines(args.base, added, mappings)
+            print(f"Excluded {omitted} Java lines equivalent under the declared rename and formatting.")
     except subprocess.CalledProcessError as error:
         print(f"Cannot compare HEAD with {args.base}: {error}", file=sys.stderr)
         return 2
     modules = sorted({
         PurePosixPath(path).parts[1]
-        for path in added
-        if path.startswith("modules/") and path.endswith(".java")
+        for path, lines in added.items()
+        if lines and path.startswith("modules/") and path.endswith(".java")
     })
     if not modules:
         if args.allow_empty:

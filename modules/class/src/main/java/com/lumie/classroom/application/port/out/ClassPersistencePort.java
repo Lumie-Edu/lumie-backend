@@ -20,7 +20,7 @@ public interface ClassPersistencePort {
     boolean existsByTeacherId(Long teacherId);
     Page<ClassEntity> findAll(ClassSearchCriteria criteria, Pageable pageable);
     Page<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable);
-    List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(List<Long> classIds);
+    List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(List<Long> classIds);
     List<Long> findChatbotAssignedClassIds(long teacherId, Pageable pageable);
 
     List<Long> findCurrentTeacherIdsByExactClassName(String name, Pageable pageable);

@@ -97,7 +97,7 @@ public class SemanticAssignmentRecipientHistoryReader implements SemanticDomainR
         return assignments.recipientContextForExam(exam.id(), studentId).map(context ->
                 new AssignmentRecipientHistoryEvidence(AssignmentRecipientOutcome.FOUND, exam.name(), query.studentName(),
                         context.storedRecipient(), !context.targetClassIds().isEmpty(),
-                        classes.assistantMembershipState(studentId, context.targetClassIds())))
+                        classes.chatbotMembershipState(studentId, context.targetClassIds())))
                 .orElseGet(() -> unavailable(query, AssignmentRecipientOutcome.NOT_FOUND));
     }
 

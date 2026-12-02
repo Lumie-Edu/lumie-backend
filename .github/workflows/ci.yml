@@ -78,9 +78,16 @@ jobs:
              ! git cat-file -e "${base}^{commit}"; then
             base="$(git rev-parse HEAD^)"
           fi
-          ./gradlew :modules:ai:test :modules:assignment:test :modules:auth:test :modules:class:test :modules:content:test :modules:exam:test :modules:file:test :modules:staff:test :modules:student:test -Pintegration --no-configuration-cache --no-daemon --console=plain
+          ./gradlew :modules:ai:test :modules:assignment:test :modules:auth:test :modules:class:test :modules:content:test :modules:exam:test :modules:file:test :modules:staff:test :modules:student:test :modules:tenant:test -Pintegration --no-configuration-cache --no-daemon --console=plain
           ./gradlew jacocoTestCoverageVerification -Pintegration --no-configuration-cache --no-daemon --console=plain
-          python3 scripts/lumie-lint/check-changed-coverage.py --base "$base" --allow-empty
+          python3 scripts/lumie-lint/test-changed-coverage.py
+          python3 scripts/lumie-lint/check-changed-coverage.py --base "$base" --allow-empty \
+            --rename AcademyAssistant=Chatbot --rename academyAssistant=chatbot \
+            --rename 'Academy Assistant=Chatbot' --rename 'Academy assistant=Chatbot' \
+            --rename 'academy assistant=chatbot' --rename academy-assistant=chatbot \
+            --rename academy_assistant=chatbot --rename academy.assistant=chatbot \
+            --rename academyassistant=chatbot --rename ACADEMY_ASSISTANT=CHATBOT \
+            --rename Assistant=Chatbot --rename assistant=chatbot
 
       - name: Log in to Zot for integration fixtures
         uses: docker/login-action@v3

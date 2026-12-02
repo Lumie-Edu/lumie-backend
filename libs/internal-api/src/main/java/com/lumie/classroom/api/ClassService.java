@@ -39,7 +39,7 @@ public interface ClassService {
     long countChatbotCurrentStudents(String tenantSlug, List<Long> classIds);
 
     /** Class-owned current/withdrawn status for one student across the supplied target classes. */
-    MembershipState assistantMembershipState(long studentId, List<Long> targetClassIds);
+    MembershipState chatbotMembershipState(long studentId, List<Long> targetClassIds);
 
     enum MembershipState { CURRENT, WITHDRAWN, NO_CURRENT_MEMBERSHIP }
 
@@ -58,7 +58,7 @@ public interface ClassService {
     List<Long> getActiveEnrolledStudentIds(String tenantSlug, Long tenantId);
 
     /** Ordered, bounded class names for current enrollments of this student in the current tenant. */
-    List<ChatbotClassName> assistantClassNames(List<Long> classIds);
+    List<ChatbotClassName> chatbotClassNames(List<Long> classIds);
     record ChatbotClassName(Long id, String name) {}
 
     List<String> findCurrentClassNamesByStudentId(long studentId, int limit);

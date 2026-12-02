@@ -100,7 +100,7 @@ public class SemanticAssignmentRecipientEligibilityReader implements SemanticDom
         var classroom = matches.classes().getFirst();
         var exam = examMatches.getFirst();
         long studentId = studentIds.getFirst();
-        boolean current = classes.assistantMembershipState(studentId, List.of(classroom.id())) == MembershipState.CURRENT;
+        boolean current = classes.chatbotMembershipState(studentId, List.of(classroom.id())) == MembershipState.CURRENT;
         return assignments.recipientContextForExam(exam.id(), studentId).map(context ->
                 new AssignmentRecipientEligibilityEvidence(AssignmentEligibilityOutcome.FOUND,
                         exam.name(), query.studentName(), classroom.name(), current, context.storedRecipient()))

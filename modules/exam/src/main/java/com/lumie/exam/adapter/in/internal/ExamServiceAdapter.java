@@ -48,29 +48,29 @@ public class ExamServiceAdapter implements ExamService {
     private final GradeCalculator gradeCalculator;
     private final StudentGradeQueryService studentGradeQueryService;
     private final ExamQuestionTypeService examQuestionTypeService;
-    private final ChatbotExamQueryService assistantQueries;
+    private final ChatbotExamQueryService chatbotQueries;
     @Override public ChatbotScoreHistory getChatbotStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size) {
-        return withinTenant(tenantSlug,() -> assistantQueries.studentHistory(studentId,examId,page,size));
+        return withinTenant(tenantSlug,() -> chatbotQueries.studentHistory(studentId,examId,page,size));
     }
 
     @Override public ChatbotExamMatches findExactChatbotExams(String tenantSlug,String name,List<Long> permissionStudentIds) {
-        return withinTenant(tenantSlug,() -> assistantQueries.findExact(name,permissionStudentIds));
+        return withinTenant(tenantSlug,() -> chatbotQueries.findExact(name,permissionStudentIds));
     }
     @Override public Optional<ChatbotExamDescriptor> getChatbotExam(String tenantSlug,Long examId,List<Long> permissionStudentIds) {
-        return withinTenant(tenantSlug,() -> assistantQueries.get(examId,permissionStudentIds));
+        return withinTenant(tenantSlug,() -> chatbotQueries.get(examId,permissionStudentIds));
     }
     @Override
     public ChatbotExamMatches findExactChatbotAssignmentExams(String tenantSlug, String name) {
-        return withinTenant(tenantSlug, () -> assistantQueries.findExactAssignmentExam(name));
+        return withinTenant(tenantSlug, () -> chatbotQueries.findExactAssignmentExam(name));
     }
 
     @Override
     public Optional<ChatbotExamDescriptor> getChatbotAssignmentExam(String tenantSlug, Long examId) {
-        return withinTenant(tenantSlug, () -> assistantQueries.getAssignmentExam(examId));
+        return withinTenant(tenantSlug, () -> chatbotQueries.getAssignmentExam(examId));
     }
 
     @Override public ChatbotExamAggregate summarizeChatbotExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow) {
-        return withinTenant(tenantSlug,() -> assistantQueries.summarize(examId,cohortStudentIds,scoreBelow));
+        return withinTenant(tenantSlug,() -> chatbotQueries.summarize(examId,cohortStudentIds,scoreBelow));
     }
 
     @Override

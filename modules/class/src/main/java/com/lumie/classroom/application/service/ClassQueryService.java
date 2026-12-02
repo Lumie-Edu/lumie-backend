@@ -64,8 +64,8 @@ public class ClassQueryService {
         );
     }
 
-    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(List<Long> classIds) {
-        return classIds.isEmpty() ? List.of() : classRepository.assistantClassNames(classIds);
+    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(List<Long> classIds) {
+        return classIds.isEmpty() ? List.of() : classRepository.chatbotClassNames(classIds);
     }
 
     public List<Long> findChatbotAssignedClassIds(long teacherId, int limit) {
@@ -196,7 +196,7 @@ public class ClassQueryService {
         return enrollmentRepository.findStudentIdsByStatus(EnrollmentStatus.ENROLLED);
     }
 
-    public com.lumie.classroom.api.ClassService.MembershipState assistantMembershipState(long studentId, List<Long> classIds) {
+    public com.lumie.classroom.api.ClassService.MembershipState chatbotMembershipState(long studentId, List<Long> classIds) {
         var statuses = classIds.isEmpty() ? List.<EnrollmentStatus>of()
                 : enrollmentRepository.findChatbotMembershipStatuses(studentId, classIds);
         if (statuses.contains(EnrollmentStatus.ENROLLED)) {

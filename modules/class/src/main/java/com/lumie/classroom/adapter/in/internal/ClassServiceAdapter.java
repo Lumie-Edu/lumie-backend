@@ -40,9 +40,9 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
-    public List<ChatbotClassName> assistantClassNames(List<Long> classIds) {
+    public List<ChatbotClassName> chatbotClassNames(List<Long> classIds) {
         TenantContextHolder.getRequiredTenantId();
-        return classQueryService.assistantClassNames(classIds);
+        return classQueryService.chatbotClassNames(classIds);
     }
 
     @Override
@@ -163,9 +163,9 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
-    public MembershipState assistantMembershipState(long studentId, List<Long> classIds) {
+    public MembershipState chatbotMembershipState(long studentId, List<Long> classIds) {
         TenantContextHolder.getRequiredTenantId();
-        return classQueryService.assistantMembershipState(studentId, classIds);
+        return classQueryService.chatbotMembershipState(studentId, classIds);
     }
 
     @Override

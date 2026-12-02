@@ -55,8 +55,8 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
     }
 
     @Override
-    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(List<Long> classIds) {
-        return repository.assistantClassNames(classIds);
+    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(List<Long> classIds) {
+        return repository.chatbotClassNames(classIds);
     }
 
     @Override

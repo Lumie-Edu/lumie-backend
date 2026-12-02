@@ -30,7 +30,7 @@ public interface ClassJpaRepository extends JpaRepository<ClassEntity, Long>, Jp
             SELECT new com.lumie.classroom.api.ClassService$ChatbotClassName(c.id, c.name)
             FROM ClassEntity c WHERE c.id IN :classIds ORDER BY c.id
             """)
-    List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(@Param("classIds") List<Long> classIds);
+    List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(@Param("classIds") List<Long> classIds);
 
     @Query("SELECT c.id FROM ClassEntity c WHERE c.teacherId = :teacherId ORDER BY c.id")
     List<Long> findChatbotAssignedClassIds(@Param("teacherId") long teacherId, Pageable pageable);

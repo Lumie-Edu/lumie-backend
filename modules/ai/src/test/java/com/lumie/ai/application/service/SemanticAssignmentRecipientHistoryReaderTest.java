@@ -42,7 +42,7 @@ class SemanticAssignmentRecipientHistoryReaderTest {
         when(students.findStudentIdsByAccountIds(List.of(21L), 2)).thenReturn(List.of(31L));
         when(assignments.recipientContextForExam(11L, 31L)).thenReturn(
                 Optional.of(new RecipientContext(true, List.of(51L))));
-        when(classes.assistantMembershipState(31L, List.of(51L)))
+        when(classes.chatbotMembershipState(31L, List.of(51L)))
                 .thenReturn(MembershipState.CURRENT, MembershipState.WITHDRAWN);
 
         assertThat(reader.render(reader.read(plan, scope)))

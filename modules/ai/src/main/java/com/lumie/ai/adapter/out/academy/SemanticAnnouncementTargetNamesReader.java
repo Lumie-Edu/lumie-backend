@@ -91,7 +91,7 @@ public class SemanticAnnouncementTargetNamesReader implements SemanticDomainRead
             return new AnnouncementTargetNamesEvidence(AnnouncementTargetsOutcome.ALL, notice.title(), 0, List.of(), 0);
         }
         var ids = content.announcementTargetClassIds(notice.id(), 50);
-        var names = classes.assistantClassNames(ids).stream().map(ClassService.ChatbotClassName::name).toList();
+        var names = classes.chatbotClassNames(ids).stream().map(ClassService.ChatbotClassName::name).toList();
         return new AnnouncementTargetNamesEvidence(AnnouncementTargetsOutcome.TARGETED, notice.title(),
                 audience.targetCount(), names, audience.targetCount() - names.size());
     }

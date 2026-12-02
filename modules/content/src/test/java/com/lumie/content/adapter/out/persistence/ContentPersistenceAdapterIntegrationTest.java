@@ -224,7 +224,7 @@ class ContentPersistenceAdapterIntegrationTest {
     }
 
     @Test
-    void assistantReadsOnlyContentProjectionsAndPreservesReviewSettingAbsence() {
+    void chatbotReadsOnlyContentProjectionsAndPreservesReviewSettingAbsence() {
         Announcement local = persistAnnouncement("N1", false, AnnouncementAudienceScope.TARGETED);
         assertThat(announcementReads.insertIfAbsent(1L, local.getId(), 10L)).isEqualTo(1);
         assertThat(announcementReads.insertIfAbsent(1L, local.getId(), 10L)).isZero();

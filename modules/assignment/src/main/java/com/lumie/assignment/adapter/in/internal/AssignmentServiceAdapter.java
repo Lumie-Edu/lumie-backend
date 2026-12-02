@@ -33,13 +33,13 @@ public class AssignmentServiceAdapter implements AssignmentService {
     private final AssignmentRecipientPersistencePort recipients;
     private final AssignmentSubmissionPersistencePort submissions;
     private final ClassService classes;
-    private final ChatbotAssignmentQueryService assistantQueries;
+    private final ChatbotAssignmentQueryService chatbotQueries;
 
     @Override public ChatbotAssignmentMatches findExactChatbotAssignments(String tenantSlug,String name,List<Long> allowedClassIds,List<Long> visibleStudentIds) {
-        return TenantContextHolder.withinContext(tenantSlug,() -> assistantQueries.findExact(name,allowedClassIds,visibleStudentIds));
+        return TenantContextHolder.withinContext(tenantSlug,() -> chatbotQueries.findExact(name,allowedClassIds,visibleStudentIds));
     }
     @Override public Optional<ChatbotAssignmentDescriptor> getChatbotAssignment(String tenantSlug,Long assignmentId,List<Long> allowedClassIds,List<Long> visibleStudentIds) {
-        return TenantContextHolder.withinContext(tenantSlug,() -> assistantQueries.get(assignmentId,allowedClassIds,visibleStudentIds));
+        return TenantContextHolder.withinContext(tenantSlug,() -> chatbotQueries.get(assignmentId,allowedClassIds,visibleStudentIds));
     }
     @Override
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
