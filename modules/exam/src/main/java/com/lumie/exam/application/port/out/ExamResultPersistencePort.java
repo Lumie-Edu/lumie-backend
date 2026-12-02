@@ -21,6 +21,13 @@ public interface ExamResultPersistencePort {
 
     List<ExamResult> findByExamId(Long examId);
 
+    List<AssistantScoreRow> findAssistantScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow);
+
+    interface AssistantScoreRow {
+        int getTotalScore();
+        Long getVisibleStudentId();
+    }
+
     List<ExamResult> findByOmrGradingJobId(Long omrGradingJobId);
 
     List<ExamResult> findByExamIdIn(Collection<Long> examIds);
@@ -28,10 +35,13 @@ public interface ExamResultPersistencePort {
     List<ExamResult> findByExamIdAndStudentIdIsNotNull(Long examId);
 
     List<ExamResult> findByStudentId(Long studentId);
+    org.springframework.data.domain.Page<ExamResult> findAssistantHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable);
 
     List<ExamResult> findByStudentIdIn(Collection<Long> studentIds);
 
     boolean existsByExamIdAndStudentId(Long examId, Long studentId);
+    List<Long> findReportStudentIds(Long examId, List<Long> studentIds);
+    boolean existsVisibleAssistantResult(Long examId,List<Long> studentIds);
 
     List<ExamResult> findByPhoneNumberAndStudentIdIsNullAndStudentDeletedFalse(String phoneNumber);
 

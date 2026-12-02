@@ -19,10 +19,14 @@ public class StaffStatisticsQueryService {
 
     private final StaffPersistencePort staffRepository;
 
+    public long countActiveStaff() {
+        return staffRepository.countByIsActive(true);
+    }
+
     public StaffDashboardResponse getDashboardStatistics() {
         log.debug("Getting staff dashboard statistics");
 
-        long totalStaff = staffRepository.countByIsActive(true);
+        long totalStaff = countActiveStaff();
 
         List<Object[]> roleRows = staffRepository.countActiveGroupedByRole();
         Map<String, Integer> roleDistribution = new HashMap<>();

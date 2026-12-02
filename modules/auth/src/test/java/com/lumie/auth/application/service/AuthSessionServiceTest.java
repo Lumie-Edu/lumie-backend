@@ -14,6 +14,7 @@ import com.lumie.auth.domain.vo.SessionMetadata;
 import com.lumie.common.auth.Role;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.staff.api.StaffSessionAccess;
 import com.lumie.tenant.api.TenantService;
 import com.lumie.tenant.api.TenantStatus;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.when;
 class AuthSessionServiceTest {
 
     @Mock private TenantService tenantService;
+    @Mock private StaffSessionAccess staffSessionAccess;
     @Mock private UserLookupPort userLookupPort;
     @Mock private UserDirectoryPort userDirectoryPort;
     @Mock private SessionPersistencePort sessionPersistencePort;
@@ -62,7 +64,7 @@ class AuthSessionServiceTest {
         when(tenantService.getTenantBySlug("inst-academy")).thenReturn(Optional.of(tenant));
         when(userLookupPort.findByUserLoginId("student1")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "hash")).thenReturn(true);
-        when(loginSessionHelper.create(eq(user), eq("inst-academy"), eq(10L), any()))
+        when(loginSessionHelper.create(eq(user), eq("inst-academy"), eq(10L), any(), org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(session);
 
         AuthSessionService service = service();
@@ -147,7 +149,7 @@ class AuthSessionServiceTest {
 
     private AuthSessionService service() {
         return new AuthSessionService(tenantService, userLookupPort, userDirectoryPort,
-                sessionPersistencePort, passwordEncoder, loginSessionHelper);
+                sessionPersistencePort, passwordEncoder, loginSessionHelper, staffSessionAccess);
     }
 
     private void assertCredentialError(Runnable action) {

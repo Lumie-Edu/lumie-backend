@@ -41,6 +41,9 @@ import java.util.Locale;
  *       HMAC-SHA256({@code timestamp + "\n" + tenantSlug + "\n" + body}).</li>
  * </ul>
  *
+ * <p>With a dedicated assistant key configured, assistant requests prepend the assistant
+ * signing audience, method and exact request target to the signature input.
+ *
  * <p>On verification success, the {@link SecurityContextHolder} is populated
  * with a synthetic {@code ROLE_INTERNAL} authentication so the
  * {@code SecurityFilterChain.authenticated()} rule passes.
@@ -59,6 +62,8 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
 
     private final ProblemResponseWriter problems;
     private static final String INTERNAL_PATH_PREFIX = "/internal/";
+    private static final String ASSISTANT_PATH_PREFIX = "/internal/academy-assistant/";
+    private static final String ASSISTANT_SIGNING_AUDIENCE = "academy-assistant-v1";
     private static final long MAX_TIMESTAMP_SKEW_SECONDS = 300L;
     private static final long MAX_BODY_BYTES = 1L * 1024 * 1024; // 1 MiB
     private static final int MIN_SECRET_BYTES = 32;
@@ -68,6 +73,7 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
     private final InternalAuthProperties properties;
     private final TenantService tenantService;
     private SecretKeySpec keySpec;
+    private SecretKeySpec assistantKeySpec;
 
     @PostConstruct
     void init() {
@@ -78,6 +84,14 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
                             + MIN_SECRET_BYTES + " bytes; got " + secretBytes.length);
         }
         this.keySpec = new SecretKeySpec(secretBytes, HMAC_ALGORITHM);
+        String assistantSecret = properties.assistantHmacSecret();
+        if (!isBlank(assistantSecret)) {
+            byte[] assistantBytes = assistantSecret.getBytes(StandardCharsets.UTF_8);
+            if (assistantBytes.length < MIN_SECRET_BYTES || MessageDigest.isEqual(secretBytes, assistantBytes)) {
+                throw new IllegalStateException("Assistant HMAC requires a distinct key of at least 32 bytes");
+            }
+            this.assistantKeySpec = new SecretKeySpec(assistantBytes, HMAC_ALGORITHM);
+        }
     }
 
     @Override
@@ -106,7 +120,7 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
         }
 
         long now = Instant.now().getEpochSecond();
-        if (Math.abs(now - timestamp) > MAX_TIMESTAMP_SKEW_SECONDS) {
+        if (timestamp < now - MAX_TIMESTAMP_SKEW_SECONDS || timestamp > now + MAX_TIMESTAMP_SKEW_SECONDS) {
             reject(request, response, "timestamp skew too large");
             return;
         }
@@ -129,7 +143,13 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
         }
         CachedBodyHttpServletRequest wrapped = new CachedBodyHttpServletRequest(request, body);
 
-        String expectedSignature = computeSignature(timestamp, tenantSlug, body);
+        boolean assistant = request.getRequestURI().startsWith(ASSISTANT_PATH_PREFIX);
+        boolean scopedSignature = assistant && assistantKeySpec != null;
+        String route = scopedSignature
+                ? ASSISTANT_SIGNING_AUDIENCE + "\n" + request.getMethod() + "\n" + request.getRequestURI()
+                        + (request.getQueryString() == null ? "" : "?" + request.getQueryString()) + "\n"
+                : "";
+        String expectedSignature = computeSignature(scopedSignature ? assistantKeySpec : keySpec, route, timestamp, tenantSlug, body);
         if (!constantTimeEquals(expectedSignature, providedSignature.toLowerCase(Locale.ROOT))) {
             reject(request, response, "signature mismatch");
             return;
@@ -145,9 +165,9 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.getContext().setAuthentication(
                 new PreAuthenticatedAuthenticationToken(
-                        INTERNAL_PRINCIPAL,
+                        assistant ? ASSISTANT_SIGNING_AUDIENCE : INTERNAL_PRINCIPAL,
                         null,
-                        List.of(new SimpleGrantedAuthority("ROLE_INTERNAL")))
+                        List.of(new SimpleGrantedAuthority(assistant ? "ROLE_INTERNAL_ASSISTANT" : "ROLE_INTERNAL")))
         );
         TenantContextHolder.setTenant(tenant.slug());
         TenantContextHolder.setTenantId(tenant.id());
@@ -160,10 +180,11 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
         }
     }
 
-    private String computeSignature(long timestamp, String tenantSlug, byte[] body) {
+    private String computeSignature(SecretKeySpec key, String route, long timestamp, String tenantSlug, byte[] body) {
         try {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
-            mac.init(keySpec);
+            mac.init(key);
+            mac.update(route.getBytes(StandardCharsets.UTF_8));
             mac.update(Long.toString(timestamp).getBytes(StandardCharsets.UTF_8));
             mac.update((byte) '\n');
             mac.update(tenantSlug.getBytes(StandardCharsets.UTF_8));

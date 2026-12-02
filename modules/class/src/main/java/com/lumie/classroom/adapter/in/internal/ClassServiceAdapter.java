@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -39,10 +40,37 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
+    public List<AssistantClassName> assistantClassNames(List<Long> classIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return classQueryService.assistantClassNames(classIds);
+    }
+
+    @Override
+    public List<Long> findAssistantAssignedClassIds(long teacherId, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        return classQueryService.findAssistantAssignedClassIds(teacherId, limit);
+    }
+
+    @Override
+    public List<Long> findCurrentTeacherIdsByExactClassName(String name) {
+        TenantContextHolder.getRequiredTenantId();
+        return classQueryService.findCurrentTeacherIdsByExactClassName(name);
+    }
+
+    @Override
+    public List<AssignedClass> findAssistantClassesByTeacherId(long teacherId, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        if (teacherId < 1 || limit < 1 || limit > 201) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        return classQueryService.findAssistantClassesByTeacherId(teacherId, PageRequest.of(0, limit));
+    }
+
+    @Override
     public ClassListData getClassesByTeacher(String tenantSlug, Long teacherId, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
             Page<ClassResponse> classes = classQueryService.getClassesByTeacher(teacherId,
-                    PageRequest.of(page, size));
+                    PageRequest.of(page, size, Sort.by("id")));
             Long tenantId = TenantContextHolder.getTenantId();
             return new ClassListData(
                     classes.getContent().stream().map(r -> toClassData(r, tenantId)).toList(),
@@ -78,6 +106,38 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
+    public AssistantClassMatches findExactAssistantClasses(String tenantSlug,String name,List<Long> allowedClassIds) {
+        return TenantContextHolder.withinContext(tenantSlug,() -> {
+            var found=classQueryService.findExactAssistantClasses(name,allowedClassIds,
+                    PageRequest.of(0,21,org.springframework.data.domain.Sort.by("id")));
+            return new AssistantClassMatches(found.getContent().stream().map(row -> new AssistantClassMatch(
+                    row.id(),row.name(),null,row.createdAt()==null?null:row.createdAt().toString())).toList(),found.getTotalElements());
+        });
+    }
+
+    @Override
+    public Optional<ClassData> getAssistantClass(String tenantSlug, Long classId) {
+        return TenantContextHolder.withinContext(tenantSlug, () ->
+                classQueryService.getAssistantClass(classId).map(row -> new ClassData(
+                        row.id(), row.name(), TenantContextHolder.getTenantId(), null,
+                        row.createdAt() == null ? null : row.createdAt().toString(), null)));
+    }
+
+    @Override
+    public long countAssistantCurrentStudents(String tenantSlug, List<Long> classIds) {
+        return TenantContextHolder.withinContext(tenantSlug,
+                () -> classQueryService.countAssistantCurrentStudents(classIds));
+    }
+
+    @Override
+    public CurrentStudentCohort getAssistantCurrentCohort(String tenantSlug,List<Long> classIds,List<Long> visibleStudentIds) {
+        return TenantContextHolder.withinContext(tenantSlug,() -> {
+            var ids=classQueryService.getAssistantCurrentCohort(classIds,visibleStudentIds);
+            return new CurrentStudentCohort(ids,ids.size());
+        });
+    }
+
+    @Override
     public List<Long> getEnrolledStudentIds(String tenantSlug, Long classId) {
         return TenantContextHolder.withinContext(tenantSlug, () ->
                 classQueryService.getEnrolledStudentIds(classId)
@@ -92,9 +152,26 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
+    public List<Long> findCurrentlyEnrolledCandidates(List<Long> candidateStudentIds) {
+        return classQueryService.findCurrentlyEnrolledCandidates(candidateStudentIds);
+    }
+
+    @Override
     public List<Long> getActiveEnrolledStudentIds(String tenantSlug, Long tenantId) {
         return TenantContextHolder.withinContext(tenantSlug, tenantId,
                 classQueryService::getActiveEnrolledStudentIds);
+    }
+
+    @Override
+    public MembershipState assistantMembershipState(long studentId, List<Long> classIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return classQueryService.assistantMembershipState(studentId, classIds);
+    }
+
+    @Override
+    public List<String> findCurrentClassNamesByStudentId(long studentId, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        return classQueryService.findCurrentClassNamesByStudentId(studentId, limit);
     }
 
     @Override

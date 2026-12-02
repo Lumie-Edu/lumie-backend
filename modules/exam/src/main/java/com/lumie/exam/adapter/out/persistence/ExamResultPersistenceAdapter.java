@@ -14,6 +14,9 @@ import java.util.Optional;
 public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
 
     private final ExamResultJpaRepository jpaRepository;
+    @Override public org.springframework.data.domain.Page<ExamResult> findAssistantHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable) {
+        return jpaRepository.findAssistantHistory(studentId,examId,pageable);
+    }
 
     @Override public Optional<ExamResult> findByExamIdAndStudentId(Long examId, Long studentId) {
         return jpaRepository.findByExamIdAndStudentId(examId, studentId);
@@ -31,6 +34,16 @@ public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
         return jpaRepository.countOfficializedByJobIds(jobIds);
     }
     @Override public List<ExamResult> findByExamId(Long examId) { return jpaRepository.findByExamId(examId); }
+
+    @Override
+    public List<AssistantScoreRow> findAssistantScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow) {
+        if (cohortStudentIds == null) {
+            return jpaRepository.findAssistantScores(examId, scoreBelow);
+        }
+        return cohortStudentIds.isEmpty()
+                ? List.of()
+                : jpaRepository.findAssistantCohortScores(examId, cohortStudentIds, scoreBelow);
+    }
     @Override public List<ExamResult> findByOmrGradingJobId(Long jobId) {
         return jpaRepository.findByOmrGradingJobId(jobId);
     }
@@ -48,6 +61,12 @@ public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
     }
     @Override public boolean existsByExamIdAndStudentId(Long examId, Long studentId) {
         return jpaRepository.existsByExamIdAndStudentId(examId, studentId);
+    }
+    @Override public List<Long> findReportStudentIds(Long examId, List<Long> studentIds) {
+        return jpaRepository.findReportStudentIds(examId, studentIds);
+    }
+    @Override public boolean existsVisibleAssistantResult(Long examId,List<Long> studentIds) {
+        return !studentIds.isEmpty() && jpaRepository.existsByExamIdAndStudentIdInAndStudentDeletedFalse(examId,studentIds);
     }
     @Override public List<ExamResult> findByPhoneNumberAndStudentIdIsNullAndStudentDeletedFalse(String phone) {
         return jpaRepository.findByPhoneNumberAndStudentIdIsNullAndStudentDeletedFalse(phone);

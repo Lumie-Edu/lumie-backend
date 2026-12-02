@@ -12,6 +12,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ExamResultJpaRepository extends JpaRepository<ExamResult, Long> {
+    @EntityGraph(attributePaths="exam")
+    @Query("""
+            select r from ExamResult r
+            where r.studentId = :studentId and r.studentDeleted = false
+              and r.exam.source = com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT
+              and (:examId is null or r.exam.id = :examId)
+            """)
+    org.springframework.data.domain.Page<ExamResult> findAssistantHistory(@Param("studentId") Long studentId,@Param("examId") Long examId,org.springframework.data.domain.Pageable pageable);
 
     @EntityGraph(attributePaths = {"exam"})
     Optional<ExamResult> findByExamIdAndStudentId(Long examId, Long studentId);
@@ -40,6 +48,24 @@ public interface ExamResultJpaRepository extends JpaRepository<ExamResult, Long>
     @EntityGraph(attributePaths = {"exam", "questionResults"})
     List<ExamResult> findByExamId(Long examId);
 
+    @Query("""
+        select r.totalScore as totalScore,
+            case when r.studentDeleted = false then r.studentId else null end as visibleStudentId
+        from ExamResult r where r.exam.id = :examId
+            and (:scoreBelow is null or r.totalScore < :scoreBelow)
+        """)
+    List<ExamResultPersistencePort.AssistantScoreRow> findAssistantScores(
+            @Param("examId") Long examId, @Param("scoreBelow") Integer scoreBelow);
+
+    @Query("""
+        select r.totalScore as totalScore, r.studentId as visibleStudentId
+        from ExamResult r where r.exam.id = :examId and r.studentDeleted = false
+            and r.studentId in :students and (:scoreBelow is null or r.totalScore < :scoreBelow)
+        """)
+    List<ExamResultPersistencePort.AssistantScoreRow> findAssistantCohortScores(
+            @Param("examId") Long examId, @Param("students") List<Long> students,
+            @Param("scoreBelow") Integer scoreBelow);
+
     @EntityGraph(attributePaths = {"exam", "questionResults"})
     List<ExamResult> findByOmrGradingJobId(Long omrGradingJobId);
 
@@ -59,6 +85,12 @@ public interface ExamResultJpaRepository extends JpaRepository<ExamResult, Long>
     List<ExamResult> findByStudentIdIn(Collection<Long> studentIds);
 
     boolean existsByExamIdAndStudentId(Long examId, Long studentId);
+    @Query("""
+            select distinct result.studentId from ExamResult result
+            where result.exam.id = :examId and result.studentId in :studentIds and result.studentDeleted = false
+            """)
+    List<Long> findReportStudentIds(@Param("examId") Long examId, @Param("studentIds") List<Long> studentIds);
+    boolean existsByExamIdAndStudentIdInAndStudentDeletedFalse(Long examId,List<Long> studentIds);
 
     @EntityGraph(attributePaths = {"exam"})
     List<ExamResult> findByPhoneNumberAndStudentIdIsNullAndStudentDeletedFalse(String phoneNumber);

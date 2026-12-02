@@ -25,6 +25,11 @@ public class ClassEnrollmentPersistenceAdapter implements ClassEnrollmentPersist
     @Override public List<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status) {
         return repository.findByStudentIdAndStatus(studentId, status);
     }
+    @Override
+    public List<StudentClassLink> findCurrentStudentClassLinks(Collection<Long> studentIds) {
+        return repository.findCurrentStudentClassLinks(studentIds);
+    }
+
     @Override public List<ClassEnrollment> findByStudentIdInAndStatus(Collection<Long> studentIds, EnrollmentStatus status) {
         return repository.findByStudentIdInAndStatus(studentIds, status);
     }
@@ -37,8 +42,33 @@ public class ClassEnrollmentPersistenceAdapter implements ClassEnrollmentPersist
     @Override public List<ClassEnrollment> findByClassEntityIdAndStatus(Long classId, EnrollmentStatus status) {
         return repository.findByClassEntityIdAndStatus(classId, status);
     }
+    @Override
+    public List<String> findCurrentClassNamesByStudentId(long studentId, Pageable pageable) {
+        return repository.findCurrentClassNamesByStudentId(studentId, pageable);
+    }
+
+    @Override
+    public List<EnrollmentStatus> findAssistantMembershipStatuses(long studentId, List<Long> classIds) {
+        return repository.findAssistantMembershipStatuses(studentId, classIds);
+    }
+
+    @Override
+    public List<Long> findCurrentlyEnrolledCandidates(List<Long> candidateStudentIds) {
+        return repository.findCurrentlyEnrolledCandidates(candidateStudentIds);
+    }
+
     @Override public List<Long> findStudentIdsByStatus(EnrollmentStatus status) {
         return repository.findStudentIdsByStatus(status);
+    }
+    @Override
+    public long countCurrentStudents(List<Long> classIds) {
+        return repository.countCurrentStudents(classIds);
+    }
+
+    @Override public List<Long> findCurrentStudentIds(List<Long> classIds,List<Long> visibleStudentIds) {
+        if (classIds.isEmpty() || (visibleStudentIds!=null && visibleStudentIds.isEmpty())) return List.of();
+        return visibleStudentIds==null ? repository.findCurrentStudentIds(classIds)
+                : repository.findVisibleCurrentStudentIds(classIds,visibleStudentIds);
     }
     @Override public long countByClassEntityIdAndStatus(Long classId, EnrollmentStatus status) {
         return repository.countByClassEntityIdAndStatus(classId, status);

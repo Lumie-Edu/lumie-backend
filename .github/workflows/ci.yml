@@ -37,6 +37,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Checkout matching Worker contract
+        uses: actions/checkout@v4
+        with:
+          repository: Lumie-Edu/lumie-worker
+          ref: ${{ github.head_ref || github.ref_name }}
+          path: .contract-worker
+          token: ${{ secrets.LUMIE_GITOPS_TOKEN }}
+          persist-credentials: false
+
+      - name: Set up semantic Worker runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install locked semantic Worker dependencies
+        run: |
+          python -m pip install "uv==0.11.14"
+          uv sync --frozen --no-dev --project .contract-worker/services/academy-assistant
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -47,7 +66,7 @@ jobs:
       - name: Run checks
         run: |
           chmod +x ./gradlew
-          ./gradlew check --no-configuration-cache --no-daemon --console=plain
+          ./gradlew check -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" --no-configuration-cache --no-daemon --console=plain
 
       - name: Run changed-module integration and coverage gates
         env:

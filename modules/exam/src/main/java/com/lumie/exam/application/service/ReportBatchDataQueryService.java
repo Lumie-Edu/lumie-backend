@@ -45,6 +45,7 @@ public class ReportBatchDataQueryService {
     private final ReportGenerationJobPersistencePort jobRepository;
     private final ExamSummaryStatisticsService examSummaryStatisticsService;
     private final StudentService studentService;
+    private final com.lumie.auth.api.AuthService auth;
     private final StatisticsCalculator statisticsCalculator;
     private final GradeCalculator gradeCalculator;
 
@@ -115,7 +116,7 @@ public class ReportBatchDataQueryService {
                         (first, ignored) -> first,
                         LinkedHashMap::new
                 ));
-        Map<Long, StudentService.StudentData> studentById = fetchStudents(distinctStudentIds);
+        Map<Long, ReportBatchDataResponse.StudentInfo> studentById = fetchStudents(distinctStudentIds);
         Map<Long, StabilityIndexResponse> stabilityByStudentId = calculateStabilityIndexes(distinctStudentIds);
         RankContext rankContext = buildRankContext(exam, examResults);
         return new BatchContext(
@@ -142,28 +143,30 @@ public class ReportBatchDataQueryService {
         }
     }
 
-    private Map<Long, StudentService.StudentData> fetchStudents(List<Long> studentIds) {
+    private Map<Long, ReportBatchDataResponse.StudentInfo> fetchStudents(List<Long> studentIds) {
         if (studentIds.isEmpty()) {
             return Map.of();
         }
-        String tenantSlug = TenantContextHolder.getRequiredTenant();
-        return studentService.getStudentsByIds(tenantSlug, studentIds).students().stream()
-                .collect(Collectors.toMap(
-                        StudentService.StudentData::id,
-                        Function.identity(),
-                        (first, ignored) -> first
-                ));
+        var links = studentService.findAccountLinksByStudentIds(studentIds);
+        var contacts = auth.reportContacts(links.stream().map(StudentService.StudentAccountLink::userId).distinct().toList());
+        var result = new java.util.HashMap<Long, ReportBatchDataResponse.StudentInfo>();
+        for (var link : links) {
+            var contact = contacts.get(link.userId());
+            if (contact != null) result.put(link.studentId(),
+                    new ReportBatchDataResponse.StudentInfo(link.studentId(), contact.name(), contact.phone()));
+        }
+        return result;
     }
 
     private ReportBatchDataResponse.Item buildItem(
             Exam exam,
             Long studentId,
             Map<Long, ExamResult> resultByStudentId,
-            Map<Long, StudentService.StudentData> studentById,
+            Map<Long, ReportBatchDataResponse.StudentInfo> studentById,
             Map<Long, StabilityIndexResponse> stabilityByStudentId,
             RankContext rankContext
     ) {
-        StudentService.StudentData student = studentById.get(studentId);
+        ReportBatchDataResponse.StudentInfo student = studentById.get(studentId);
         if (student == null) {
             return ReportBatchDataResponse.Item.failure(studentId, "STUDENT_NOT_FOUND");
         }
@@ -187,7 +190,7 @@ public class ReportBatchDataQueryService {
 
         return ReportBatchDataResponse.Item.success(
                 studentId,
-                new ReportBatchDataResponse.StudentInfo(student.id(), student.studentName(), student.studentPhone()),
+                student,
                 ExamResultResponse.from(result, student.studentName(),
                         gradeCalculator.resolveStoredOrRelativeGrade(exam, result, rankContext.allScores())),
                 studentRank,
@@ -273,7 +276,7 @@ public class ReportBatchDataQueryService {
             Exam exam,
             ExamStatisticsResponse examStatistics,
             Map<Long, ExamResult> resultByStudentId,
-            Map<Long, StudentService.StudentData> studentById,
+            Map<Long, ReportBatchDataResponse.StudentInfo> studentById,
             Map<Long, StabilityIndexResponse> stabilityByStudentId,
             RankContext rankContext
     ) {

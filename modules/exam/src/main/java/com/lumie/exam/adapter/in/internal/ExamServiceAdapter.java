@@ -12,6 +12,7 @@ import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
 import com.lumie.exam.application.service.ResultCommandService;
 import com.lumie.exam.application.service.StudentGradeQueryService;
+import com.lumie.exam.application.service.AssistantExamQueryService;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.ExamSource;
@@ -47,6 +48,30 @@ public class ExamServiceAdapter implements ExamService {
     private final GradeCalculator gradeCalculator;
     private final StudentGradeQueryService studentGradeQueryService;
     private final ExamQuestionTypeService examQuestionTypeService;
+    private final AssistantExamQueryService assistantQueries;
+    @Override public AssistantScoreHistory getAssistantStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size) {
+        return withinTenant(tenantSlug,() -> assistantQueries.studentHistory(studentId,examId,page,size));
+    }
+
+    @Override public AssistantExamMatches findExactAssistantExams(String tenantSlug,String name,List<Long> permissionStudentIds) {
+        return withinTenant(tenantSlug,() -> assistantQueries.findExact(name,permissionStudentIds));
+    }
+    @Override public Optional<AssistantExamDescriptor> getAssistantExam(String tenantSlug,Long examId,List<Long> permissionStudentIds) {
+        return withinTenant(tenantSlug,() -> assistantQueries.get(examId,permissionStudentIds));
+    }
+    @Override
+    public AssistantExamMatches findExactAssistantAssignmentExams(String tenantSlug, String name) {
+        return withinTenant(tenantSlug, () -> assistantQueries.findExactAssignmentExam(name));
+    }
+
+    @Override
+    public Optional<AssistantExamDescriptor> getAssistantAssignmentExam(String tenantSlug, Long examId) {
+        return withinTenant(tenantSlug, () -> assistantQueries.getAssignmentExam(examId));
+    }
+
+    @Override public AssistantExamAggregate summarizeAssistantExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow) {
+        return withinTenant(tenantSlug,() -> assistantQueries.summarize(examId,cohortStudentIds,scoreBelow));
+    }
 
     @Override
     public void seedTenantQuestionTypeDefaults(String tenantSlug, Long tenantId, List<String> subjects) {

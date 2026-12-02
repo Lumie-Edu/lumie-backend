@@ -9,6 +9,24 @@ public interface StaffService {
 
     Optional<StaffData> getStaffByUserId(String tenantSlug, Long userId);
 
+    long countActiveStaff(String tenantSlug);
+
+    /** Staff activation flags for existing profiles linked to these current-tenant accounts. */
+    record TerminationCandidate(Long staffId, Long version, Boolean active) {}
+
+    /** Current Staff state for an exact Auth account in the current tenant. */
+    Optional<TerminationCandidate> findTerminationCandidate(long accountId);
+
+    /** Account ID for an already authorized staff ID in the current tenant. */
+    Optional<Long> findAccountIdByStaffId(long staffId);
+
+    List<Boolean> findStaffActivationByAccountIds(List<Long> accountIds);
+
+    /** Active staff IDs linked to the supplied accounts in the current tenant. */
+    List<Long> findActiveStaffIdsByUserIds(List<Long> userIds);
+
+    Optional<Long> findActiveStaffIdByUserId(String tenantSlug, Long userId);
+
     ValidateStaffResult validateStaff(String tenantSlug, Long staffId);
 
     StaffPermissionsData getStaffPermissions(String tenantSlug, Long staffId);

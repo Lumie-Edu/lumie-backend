@@ -4,6 +4,10 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.ComposedSchema;
+import com.lumie.ai.application.dto.request.LegacyReadArguments;
+import com.lumie.ai.application.dto.request.SemanticQuery;
+import com.lumie.ai.application.dto.request.SemanticTurnRequests.Conclude;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
@@ -36,7 +40,11 @@ public class OpenApiConfig {
         // built OpenAPI bean) so it runs deterministically before springdoc inspects
         // any schema.
         SpringDocUtils.getConfig()
-                .replaceWithSchema(LocalTime.class, new StringSchema().example("09:00"));
+                .replaceWithSchema(LocalTime.class, new StringSchema().example("09:00"))
+                // Custom Jackson scalar wrappers retain the v1 string/integer wire union.
+                .replaceWithSchema(LegacyReadArguments.FilterValue.class,
+                        new ComposedSchema().addOneOfItem(new StringSchema())
+                                .addOneOfItem(new IntegerSchema().format("int64")));
 
         return new OpenAPI()
                 .info(new Info()
@@ -58,6 +66,27 @@ public class OpenApiConfig {
             if (components == null) {
                 components = new Components();
                 openApi.setComponents(components);
+            }
+
+            // Jackson's any-setter inference assumes an extension bag. This DTO's
+            // hook rejects every unknown field, so publish its closed wire contract.
+            Schema<?> legacyArguments=components.getSchemas()==null?null
+                    :components.getSchemas().get(LegacyReadArguments.class.getSimpleName());
+            if (legacyArguments!=null) legacyArguments.setAdditionalProperties(Boolean.FALSE);
+
+            // The signed conclude endpoint supports a narrower query union for pending conditions.
+            Schema<?> conclude=components.getSchemas()==null?null
+                    :components.getSchemas().get(Conclude.class.getSimpleName());
+            if (conclude!=null) {
+                conclude.addProperty("pendingQuery",new ComposedSchema()
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.ExamGradeProjection.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.ExamStatistics.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.QnaUnanswered.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.ActiveStaffCount.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.CurrentTenantIdentity.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.CurrentAccountDetails.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.AssignmentAtomicRead.class.getSimpleName()))
+                        .addOneOfItem(new Schema<>().$ref("#/components/schemas/"+SemanticQuery.ScheduleInputDraft.class.getSimpleName())));
             }
 
             components.addSecuritySchemes("sessionCookie", new SecurityScheme()

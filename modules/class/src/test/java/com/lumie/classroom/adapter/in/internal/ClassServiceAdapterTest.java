@@ -28,6 +28,23 @@ class ClassServiceAdapterTest {
     }
 
     @Test
+    void teacherPagesHaveStableCanonicalIdOrdering() {
+        TenantContextHolder.setTenant("target-tenant");
+        TenantContextHolder.setTenantId(1L);
+        given(classQueryService.getClassesByTeacher(org.mockito.ArgumentMatchers.eq(7L),org.mockito.ArgumentMatchers.any()))
+                .willAnswer(invocation -> {
+                    org.springframework.data.domain.Pageable page=invocation.getArgument(1);
+                    assertThat(page.getPageNumber()).isEqualTo(1);
+                    assertThat(page.getPageSize()).isEqualTo(50);
+                    var order=page.getSort().getOrderFor("id");
+                    assertThat(order).isNotNull();
+                    assertThat(order.isAscending()).isTrue();
+                    return org.springframework.data.domain.Page.empty(page);
+                });
+        classServiceAdapter.getClassesByTeacher("target-tenant",7L,1,50);
+    }
+
+    @Test
     void enrollmentLookups_setAndRestoreFullTenantContext() {
         TenantContextHolder.setTenant("original-tenant");
         TenantContextHolder.setTenantId(99L);

@@ -6,6 +6,17 @@ import java.util.Optional;
 
 public interface TenantService {
 
+    /** Minimal read scoped to the current authenticated tenant context. */
+    Optional<String> getCurrentAssistantIdentity();
+
+    /** Does not disclose storage keys or fetch the logo object. */
+    Optional<AssistantBranding> getCurrentAssistantBranding();
+
+    Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested);
+    enum BrandingField { DISPLAY_NAME, LOGO }
+
+    record AssistantBranding(String displayName, boolean hasLogo) {}
+
     Optional<TenantData> getTenant(Long tenantId);
 
     Optional<TenantData> getTenantBySlug(String slug);

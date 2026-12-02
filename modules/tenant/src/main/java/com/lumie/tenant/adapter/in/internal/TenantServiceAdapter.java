@@ -31,6 +31,21 @@ public class TenantServiceAdapter implements TenantService {
     private final TenantPersistencePort tenantPersistencePort;
 
     @Override
+    public Optional<String> getCurrentAssistantIdentity() {
+        return tenantQueryService.getCurrentAssistantIdentity();
+    }
+
+    @Override
+    public Optional<AssistantBranding> getCurrentAssistantBranding() {
+        return tenantQueryService.getCurrentAssistantBranding();
+    }
+
+    @Override
+    public Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested) {
+        return tenantQueryService.getCurrentAssistantBranding(requested);
+    }
+
+    @Override
     public Optional<TenantData> getTenant(Long tenantId) {
         try {
             TenantResponse tenant = tenantQueryService.getTenantById(tenantId);

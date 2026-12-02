@@ -20,6 +20,9 @@ public enum ContentErrorCode implements ErrorCode {
     STAFF_NOT_FOUND("CONTENT_208", "직원을 찾을 수 없습니다.", 404),
     REVIEW_NOT_FOUND("CONTENT_209", "후기를 찾을 수 없습니다.", 404),
 
+    // 409 Conflict
+    REVIEW_POPUP_SETTING_AMBIGUOUS("CONTENT_301", "후기 팝업 설정을 하나로 확인할 수 없습니다.", 409),
+
     // 400 Bad Request
     INVALID_DATE_RANGE("CONTENT_403", "날짜 범위가 올바르지 않습니다.", 400),
     INVALID_CLASS_TARGET("CONTENT_405", "수업 대상이 올바르지 않습니다.", 400),

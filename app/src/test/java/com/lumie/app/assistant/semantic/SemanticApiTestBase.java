@@ -1,0 +1,71 @@
+package com.lumie.app.assistant.semantic;
+
+import com.lumie.app.LumieApplication;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.lifecycle.Startables;
+
+/** Real domain services, migrations, restricted pools, authentication and internal HMAC. */
+@SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMockMvc
+abstract class SemanticApiTestBase {
+    static final String HMAC_SECRET = "semantic-acceptance-only-secret-32-bytes";
+    static final SemanticFixtureDatabase DATABASE = migratedDatabase();
+    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+    static final GenericContainer<?> RABBIT = new GenericContainer<>("rabbitmq:3-alpine").withExposedPorts(5672);
+
+    static { Startables.deepStart(REDIS, RABBIT).join(); }
+
+    private static SemanticFixtureDatabase migratedDatabase() {
+        try {
+            var database = new SemanticFixtureDatabase();
+            database.seedPeople();
+            database.seedDomainData();
+            return database;
+        } catch (Exception error) {
+            throw new ExceptionInInitializerError(error);
+        }
+    }
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        for (String pool : new String[]{"primary", "readonly"}) {
+            registry.add("app.datasource." + pool + ".url", DATABASE::jdbcUrl);
+            registry.add("app.datasource." + pool + ".username", () -> "lumie_app");
+            registry.add("app.datasource." + pool + ".password", DATABASE::applicationPassword);
+        }
+        // The fixture already ran the full Flyway chain as postgres before app startup.
+        registry.add("spring.flyway.enabled", () -> false);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("lumie.security.runtime-role-guard.enabled", () -> true);
+        registry.add("spring.data.redis.host", REDIS::getHost);
+        registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+        registry.add("spring.data.redis.password", () -> "");
+        registry.add("spring.rabbitmq.host", RABBIT::getHost);
+        registry.add("spring.rabbitmq.port", () -> RABBIT.getMappedPort(5672));
+        registry.add("spring.rabbitmq.username", () -> "guest");
+        registry.add("spring.rabbitmq.password", () -> "guest");
+        registry.add("spring.rabbitmq.virtual-host", () -> "/");
+        registry.add("lumie.rabbitmq.listener-auto-startup", () -> false);
+        registry.add("lumie.rabbitmq.missing-queues-fatal", () -> false);
+        registry.add("spring.modulith.events.republish-outstanding-events-on-restart", () -> false);
+        registry.add("spring.modulith.events.jdbc.schema-initialization.enabled", () -> false);
+        registry.add("session.expiration", () -> 604800);
+        registry.add("tenant.edge.root-hosts", () -> "localhost");
+        registry.add("lumie.internal.hmac-secret", () -> HMAC_SECRET);
+        registry.add("lumie.ai.academy-assistant.enabled", () -> true);
+        registry.add("lumie.ai.academy-assistant.page-size", () -> 2);
+        registry.add("lumie.services.grading.url", () -> "http://localhost:8001");
+        registry.add("lumie.services.report.url", () -> "http://localhost:8002");
+        registry.add("telegram.bot-token", () -> "fixture-only");
+        registry.add("paddle.api-key", () -> "fixture-only");
+        registry.add("paddle.webhook-secret", () -> "fixture-only");
+        registry.add("minio.endpoint", () -> "http://localhost:9000");
+        registry.add("minio.external-endpoint", () -> "http://localhost:9000");
+        registry.add("minio.access-key", () -> "fixture-only");
+        registry.add("minio.secret-key", () -> "fixture-only");
+    }
+}

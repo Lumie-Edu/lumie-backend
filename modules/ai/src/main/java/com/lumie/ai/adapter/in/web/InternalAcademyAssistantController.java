@@ -1,12 +1,12 @@
 package com.lumie.ai.adapter.in.web;
 
 import com.lumie.ai.application.service.AcademyAssistantTurnService;
+import com.lumie.ai.application.dto.request.LegacyReadArguments;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +33,7 @@ public class InternalAcademyAssistantController {
             @PathVariable Long turnId, @Valid @RequestBody ReadRequest request) {
         return turns.read(turnId, request.generation(), request.attemptToken(),
                 new AcademyAssistantTurnService.ReadRequest(request.generation(), request.attemptToken(),
-                        request.operation(), request.arguments(), request.lookupId()));
+                        request.operation(), request.arguments().toServiceArguments(), request.lookupId()));
     }
 
     @PostMapping("/callback")
@@ -53,7 +53,7 @@ public class InternalAcademyAssistantController {
     public record ClaimRequest(@NotBlank String eventId, @NotNull Integer generation) {}
 
     public record ReadRequest(@NotNull Integer generation, @NotBlank String attemptToken,
-                              @NotBlank String operation, Map<String, Object> arguments,
+                              @NotBlank String operation, @NotNull @Valid LegacyReadArguments arguments,
                               @NotBlank @Size(max = 128) String lookupId) {}
 
     public record CompletionRequest(@NotNull Long turnId, @NotNull Integer generation,

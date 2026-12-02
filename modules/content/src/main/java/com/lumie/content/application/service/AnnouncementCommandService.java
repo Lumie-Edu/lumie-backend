@@ -41,6 +41,19 @@ public class AnnouncementCommandService {
 
     @Transactional
     public AnnouncementResponse createAnnouncement(CreateAnnouncementRequest request) {
+        return saveAnnouncement(request, (saved, classIds) ->
+                AnnouncementResponse.from(saved, authorNameOrFallback(saved.getAuthorId()), classIds));
+    }
+
+    @Transactional
+    public long publishClassNotice(long classId, String title, String content) {
+        var request = new CreateAnnouncementRequest(null, title, content, false, false,
+                List.of(), List.of(classId), AnnouncementAudienceScope.TARGETED);
+        return saveAnnouncement(request, (saved, classIds) -> saved.getId());
+    }
+
+    private <T> T saveAnnouncement(CreateAnnouncementRequest request,
+            java.util.function.BiFunction<Announcement, List<Long>, T> response) {
         AuthorizationGuard.requireStaff();
         log.info("Creating announcement: {}", request.announcementTitle());
         List<Long> requestedClassIds = normalizeClassIds(request.classIds());
@@ -66,7 +79,7 @@ public class AnnouncementCommandService {
         announcementRepository.flush();
         log.info("Announcement created with id: {}", saved.getId());
 
-        return AnnouncementResponse.from(saved, authorNameOrFallback(saved.getAuthorId()), classIds);
+        return response.apply(saved, classIds);
         } catch (RuntimeException exception) {
             fileService.discardPreparedFiles(preparedFiles);
             throw exception;

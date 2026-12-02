@@ -18,6 +18,28 @@ public interface AssignmentSubmissionJpaRepository extends JpaRepository<Assignm
     Page<AssignmentSubmission> findByStudentId(Long studentId, Pageable pageable);
     Page<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, Pageable pageable);
     Optional<AssignmentSubmission> findFirstByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
+    @Query("""
+            select submission.score as score, submission.examResultId as examResultId
+            from AssignmentSubmission submission
+            where submission.assignmentId = :assignmentId and submission.studentId = :studentId
+            """)
+    Optional<AssistantSubmissionScore> findAssistantSubmissionScore(@Param("assignmentId") Long assignmentId,
+                                                                      @Param("studentId") Long studentId);
+
+    @Query("""
+            select s.score as score, s.examResultId as examResultId
+            from AssignmentSubmission s
+            join Assignment a on a.id = s.assignmentId
+            where a.linkedExamId = :examId and s.studentId = :studentId
+            """)
+    Optional<AssistantSubmissionScore> submissionScoreForExam(
+            @Param("examId") long examId, @Param("studentId") long studentId);
+
+    interface AssistantSubmissionScore {
+        Integer getScore();
+        Long getExamResultId();
+    }
+
     boolean existsByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
 
     @Query("select distinct submission.assignmentId from AssignmentSubmission submission where submission.studentId = :studentId")

@@ -7,6 +7,8 @@ import com.lumie.auth.application.port.out.UserLookupPort;
 import com.lumie.auth.application.port.out.UserLookupPort.UserData;
 import com.lumie.auth.domain.vo.AuthSession;
 import com.lumie.common.exception.ResourceNotFoundException;
+import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.staff.api.StaffSessionAccess;
 import com.lumie.tenant.api.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -24,16 +27,27 @@ public class AuthQueryService {
     private final SessionPersistencePort sessionPersistencePort;
     private final UserLookupPort userLookupPort;
     private final TenantService tenantService;
+    private final StaffSessionAccess staffSessionAccess;
 
     public Optional<AuthSession> findActiveSession(String sessionId) {
         return sessionPersistencePort.findById(sessionId)
                 .filter(session -> {
-                    if (session.isExpired(Instant.now())) {
+                    if (session.isExpired(Instant.now()) || !hasStaffSessionAccess(session)) {
                         sessionPersistencePort.delete(session);
                         return false;
                     }
                     return true;
                 });
+    }
+
+    private boolean hasStaffSessionAccess(AuthSession session) {
+        if (session.role() == null || !session.role().requiresActiveStaffProfile()) {
+            return true;
+        }
+        return TenantContextHolder.withinContext(session.tenantSlug(), session.tenantId(),
+                () -> staffSessionAccess.findSessionAccess(session.userId())
+                        .filter(access -> Objects.equals(access.generation(), session.staffSessionGeneration()))
+                        .isPresent());
     }
 
     public UserResponse getMe(Long userId, String tenantSlug) {

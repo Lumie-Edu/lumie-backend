@@ -173,6 +173,33 @@ class StaffPersistenceJpaIntegrationTest {
     }
 
     @Test
+    void activeAssistantLookupsUseOnlyStaffColumnsAndRespectTenantIsolation() {
+        Staff active = staff.save(Staff.create(901L, "staff_901", "Teacher",
+                "01087654321", "teacher@example.com", null));
+        Staff inactive = Staff.create(902L, "staff_902", "Second",
+                "01087654322", "second@example.com", null);
+        inactive.deactivate();
+        staff.save(inactive);
+        entityManager.flush();
+        entityManager.clear();
+
+        jdbc.execute("RESET ROLE");
+        jdbc.execute("REVOKE SELECT ON users, staff FROM staff_rls_test");
+        jdbc.execute("GRANT SELECT (id, is_active) ON staff TO staff_rls_test");
+        jdbc.execute("SET LOCAL ROLE staff_rls_test");
+        assertThat(staff.countByIsActive(true)).isEqualTo(1);
+        jdbc.execute("RESET ROLE");
+        jdbc.execute("GRANT SELECT (user_id) ON staff TO staff_rls_test");
+        jdbc.execute("SET LOCAL ROLE staff_rls_test");
+        assertThat(staff.findActiveStaffIdByUserId(901L)).contains(active.getId());
+        assertThat(staff.findActiveStaffIdByUserId(902L)).isEmpty();
+
+        jdbc.execute("SET LOCAL app.tenant_id = '2'");
+        assertThat(staff.countByIsActive(true)).isZero();
+        assertThat(staff.findActiveStaffIdByUserId(901L)).isEmpty();
+    }
+
+    @Test
     void foreignAndMissingTenantCannotReadStaffPermissions() {
         Staff saved = staff.save(Staff.create(901L, "staff_901", "Teacher",
                 "01087654321", "teacher@example.com", null));

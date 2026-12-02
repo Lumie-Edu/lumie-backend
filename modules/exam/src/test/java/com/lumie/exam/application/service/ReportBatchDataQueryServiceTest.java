@@ -44,6 +44,8 @@ class ReportBatchDataQueryServiceTest {
     private ReportGenerationJobPersistencePort jobRepository;
     @Mock
     private StudentService studentService;
+    @Mock
+    private com.lumie.auth.api.AuthService auth;
 
     private ReportBatchDataQueryService service;
 
@@ -60,6 +62,7 @@ class ReportBatchDataQueryServiceTest {
                 jobRepository,
                 examSummaryStatisticsService,
                 studentService,
+                auth,
                 statisticsCalculator,
                 gradeCalculator
         );
@@ -78,20 +81,8 @@ class ReportBatchDataQueryServiceTest {
         given(resultRepository.findByExamId(10L)).willReturn(List.of(studentOne, studentTwo));
         given(resultRepository.findByStudentIdIn(List.of(1L))).willReturn(List.of());
         given(resultRepository.findByStudentIdIn(List.of(2L))).willReturn(List.of());
-        given(studentService.getStudentsByIds("test-academy", List.of(1L)))
-                .willReturn(new StudentService.StudentListData(
-                        List.of(new StudentService.StudentData(1L, null, "학생1", "010-1", true, null, null)),
-                        1,
-                        0,
-                        1
-                ));
-        given(studentService.getStudentsByIds("test-academy", List.of(2L)))
-                .willReturn(new StudentService.StudentListData(
-                        List.of(new StudentService.StudentData(2L, null, "학생2", "010-2", true, null, null)),
-                        1,
-                        0,
-                        1
-                ));
+        stubProfiles(List.of(1L));
+        stubProfiles(List.of(2L));
 
         ReportBatchDataResponse first = service.getBatchData(10L, List.of(1L), 77L);
         ReportBatchDataResponse second = service.getBatchData(10L, List.of(2L), 77L);
@@ -101,8 +92,8 @@ class ReportBatchDataQueryServiceTest {
         verify(resultRepository, times(2)).findByExamId(10L);
         verify(resultRepository, times(1)).findByStudentIdIn(List.of(1L));
         verify(resultRepository, times(1)).findByStudentIdIn(List.of(2L));
-        verify(studentService, times(1)).getStudentsByIds("test-academy", List.of(1L));
-        verify(studentService, times(1)).getStudentsByIds("test-academy", List.of(2L));
+        verify(studentService, times(1)).findAccountLinksByStudentIds(List.of(1L));
+        verify(studentService, times(1)).findAccountLinksByStudentIds(List.of(2L));
     }
 
     @Test
@@ -116,13 +107,7 @@ class ReportBatchDataQueryServiceTest {
         given(jobRepository.findById(77L)).willReturn(Optional.of(job));
         given(resultRepository.findByExamId(10L)).willReturn(List.of(studentOne));
         given(resultRepository.findByStudentIdIn(List.of(1L))).willReturn(List.of());
-        given(studentService.getStudentsByIds("test-academy", List.of(1L)))
-                .willReturn(new StudentService.StudentListData(
-                        List.of(new StudentService.StudentData(1L, null, "학생1", "010-1", true, null, null)),
-                        1,
-                        0,
-                        1
-                ));
+        stubProfiles(List.of(1L));
 
         service.getBatchData(10L, List.of(1L), 77L);
 
@@ -158,17 +143,7 @@ class ReportBatchDataQueryServiceTest {
         given(examRepository.findById(10L)).willReturn(Optional.of(exam));
         given(resultRepository.findByExamId(10L)).willReturn(List.of(studentOne, studentTwo));
         given(resultRepository.findByStudentIdIn(List.of(2L, 1L, 3L))).willReturn(List.of());
-        given(studentService.getStudentsByIds("test-academy", List.of(2L, 1L, 3L)))
-                .willReturn(new StudentService.StudentListData(
-                        List.of(
-                                new StudentService.StudentData(2L, null, "학생2", "010-2", true, null, null),
-                                new StudentService.StudentData(1L, null, "학생1", "010-1", true, null, null),
-                                new StudentService.StudentData(3L, null, "학생3", "010-3", true, null, null)
-                        ),
-                        3,
-                        0,
-                        3
-                ));
+        stubProfiles(List.of(2L, 1L, 3L));
 
         ReportBatchDataResponse response = service.getBatchData(10L, List.of(2L, 1L, 3L));
 
@@ -198,10 +173,7 @@ class ReportBatchDataQueryServiceTest {
         given(resultRepository.findByExamId(10L)).willReturn(List.of(studentResult, peerResult));
         given(resultRepository.findByStudentIdIn(List.of(1L))).willReturn(List.of(studentResult));
         given(resultRepository.findByExamIdIn(List.of(10L))).willReturn(List.of(studentResult, peerResult));
-        given(studentService.getStudentsByIds("test-academy", List.of(1L)))
-                .willReturn(new StudentService.StudentListData(
-                        List.of(new StudentService.StudentData(1L, null, "학생1", "010-1", true, null, null)),
-                        1, 0, 1));
+        stubProfiles(List.of(1L));
 
         ReportBatchDataResponse response = service.getBatchData(10L, List.of(1L));
 
@@ -216,5 +188,15 @@ class ReportBatchDataQueryServiceTest {
         result.addQuestionResult(QuestionResult.create(1, firstCorrect ? "1" : null, "1", 20));
         result.addQuestionResult(QuestionResult.create(2, "2", "2", 20));
         return result;
+    }
+    private void stubProfiles(List<Long> ids) {
+        var links = ids.stream().map(id ->
+                new StudentService.StudentAccountLink(id, id + 100)).toList();
+        given(studentService.findAccountLinksByStudentIds(ids)).willReturn(links);
+        var contacts = new java.util.HashMap<Long, com.lumie.auth.api.AuthService.ReportContact>();
+        for (long id : ids) {
+            contacts.put(id + 100, new com.lumie.auth.api.AuthService.ReportContact("학생" + id, "010-" + id));
+        }
+        given(auth.reportContacts(ids.stream().map(id -> id + 100).toList())).willReturn(contacts);
     }
 }

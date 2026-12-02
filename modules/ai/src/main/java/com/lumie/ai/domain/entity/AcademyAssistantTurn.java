@@ -3,6 +3,8 @@ package com.lumie.ai.domain.entity;
 import com.lumie.common.domain.TenantScopedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
@@ -62,6 +64,33 @@ public class AcademyAssistantTurn extends TenantScopedEntity {
 
     @Column(name = "selection_handle", length = 128, updatable = false)
     private String selectionHandle;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "selection_receipt_json", columnDefinition = "jsonb")
+    @Getter(AccessLevel.NONE)
+    private JsonNode selectionReceiptJson;
+
+    public JsonNode getSelectionReceiptJson() {
+        return selectionReceiptJson==null?null:selectionReceiptJson.deepCopy();
+    }
+
+    public void recordSelectionReceipt(JsonNode receipt) {
+        java.util.Objects.requireNonNull(receipt,"Selection receipt is required");
+        if (selectionReceiptJson!=null && !selectionReceiptJson.equals(receipt)) {
+            throw new IllegalArgumentException("A turn selection cannot be replaced");
+        }
+        selectionReceiptJson=receipt.deepCopy();
+    }
+
+    public enum Origin { USER, SCHEDULE_DELIVERY, SCHEDULE_CONFIRMATION }
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false, length = 32)
+    private Origin origin = Origin.USER;
+
+    public boolean isScheduledReminder() {
+        return origin == Origin.SCHEDULE_DELIVERY;
+    }
 
     @Column(name = "status", nullable = false, length = 24)
     private String status;
@@ -136,12 +165,35 @@ public class AcademyAssistantTurn extends TenantScopedEntity {
     public void clearEvidence() {
         this.evidenceJson = null;
     }
+    public void discardAttemptPayload() {
+        this.evidenceJson=null;
+        this.attemptToken=null;
+    }
+    public void discardCompletedToken() {
+        if (!"COMPLETED".equals(status)) throw new IllegalArgumentException("Only completed attempt tokens may be discarded separately");
+        this.attemptToken=null;
+    }
 
     public void complete(JsonNode responseJson, Instant finishedAt) {
+        this.selectionReceiptJson = null;
         this.responseJson = responseJson;
         this.status = "COMPLETED";
         this.finishedAt = finishedAt;
         this.leaseUntil = null;
+        this.attemptToken = null;
+    }
+    public void completeScheduleOutput(Origin origin, JsonNode responseJson, Instant finishedAt) {
+        if (origin == null || origin == Origin.USER || !"PENDING".equals(status)) {
+            throw new IllegalArgumentException("Invalid origin for completed schedule output");
+        }
+        this.origin = origin;
+        complete(responseJson, finishedAt);
+    }
+
+    public void completeWithAuthorization(JsonNode responseJson,JsonNode authorizationJson,Instant finishedAt) {
+        java.util.Objects.requireNonNull(authorizationJson,"Final authorization is required");
+        complete(responseJson,finishedAt);
+        this.evidenceJson=authorizationJson;
     }
 
     public void scheduleRetry(Instant deadlineAt) {
@@ -149,13 +201,17 @@ public class AcademyAssistantTurn extends TenantScopedEntity {
         status = "PENDING";
         attemptToken = null;
         leaseUntil = null;
-        this.deadlineAt = deadlineAt;
+        // Automatic attempts share the existing absolute budget. Only explicitRetry starts a new one.
+        this.deadlineAt = deadlineAt.isBefore(this.deadlineAt)?deadlineAt:this.deadlineAt;
+        this.evidenceJson = null;
     }
 
     public void failPermanently(Instant finishedAt) {
         status = "FAILED";
         leaseUntil = null;
         this.finishedAt = finishedAt;
+        this.evidenceJson = null;
+        this.attemptToken = null;
     }
 
     public void explicitRetry(String retryKey, Instant deadlineAt) {

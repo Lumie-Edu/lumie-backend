@@ -1,6 +1,7 @@
 package com.lumie.exam.domain.entity;
 
 import com.lumie.common.domain.TenantScopedEntity;
+import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import jakarta.persistence.*;
@@ -182,10 +183,12 @@ public class ExamResult extends TenantScopedEntity {
     }
 
     public Boolean passStatus() {
-        if (!exam.isPassFail() || exam.getPassScore() == null) {
-            return null;
-        }
-        return totalScore >= exam.getPassScore();
+        return passStatus(exam.getCategory(), exam.getPassScore(), totalScore);
+    }
+
+    public static Boolean passStatus(ExamCategory category, Integer threshold, int score) {
+        if (category != ExamCategory.PASS_FAIL || threshold == null) return null;
+        return score >= threshold;
     }
 
     public int getCorrectCount() {

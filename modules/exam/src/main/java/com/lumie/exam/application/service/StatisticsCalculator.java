@@ -3,6 +3,8 @@ package com.lumie.exam.application.service;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Service
 public class StatisticsCalculator {
@@ -167,4 +169,30 @@ public class StatisticsCalculator {
         double bottomRate = (double) bottomCorrect / bottomSize;
         return topRate - bottomRate;
     }
+    public List<com.lumie.exam.application.dto.response.statistics.ExamStatisticsResponse.ScoreRangeDistribution> calculateScoreRanges(List<Integer> scores) {
+        if (scores.isEmpty()) return List.of();
+        int total = scores.size();
+        Map<String, Integer> rangeCounts = new LinkedHashMap<>();
+        rangeCounts.put("90-100", 0);
+        rangeCounts.put("80-89", 0);
+        rangeCounts.put("70-79", 0);
+        rangeCounts.put("60-69", 0);
+        rangeCounts.put("0-59", 0);
+
+        for (int score : scores) {
+            if (score >= 90) rangeCounts.merge("90-100", 1, Integer::sum);
+            else if (score >= 80) rangeCounts.merge("80-89", 1, Integer::sum);
+            else if (score >= 70) rangeCounts.merge("70-79", 1, Integer::sum);
+            else if (score >= 60) rangeCounts.merge("60-69", 1, Integer::sum);
+            else rangeCounts.merge("0-59", 1, Integer::sum);
+        }
+
+        return rangeCounts.entrySet().stream()
+                .map(entry -> new com.lumie.exam.application.dto.response.statistics.ExamStatisticsResponse.ScoreRangeDistribution(
+                        entry.getKey(), entry.getValue(),
+                        Math.round((double) entry.getValue() / total * 1000) / 10.0
+                ))
+                .toList();
+    }
+
 }

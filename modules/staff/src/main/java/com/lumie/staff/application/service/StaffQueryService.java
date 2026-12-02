@@ -1,5 +1,6 @@
 package com.lumie.staff.application.service;
 
+import com.lumie.staff.api.StaffService.TerminationCandidate;
 import com.lumie.staff.application.dto.request.StaffFilterRequest;
 import com.lumie.staff.application.dto.response.StaffPermissionResponse;
 import com.lumie.staff.application.dto.response.StaffResponse;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -32,6 +34,26 @@ public class StaffQueryService {
     private final StaffPersistencePort staffRepository;
     private final StaffPermissionPersistencePort staffPermissionRepository;
     private final AuthService authService;
+
+    public Optional<TerminationCandidate> findTerminationCandidate(long accountId) {
+        return staffRepository.findTerminationCandidate(accountId);
+    }
+
+    public Optional<Long> findAccountIdByStaffId(long staffId) {
+        return staffRepository.findAccountIdByStaffId(staffId);
+    }
+
+    public List<Boolean> findStaffActivationByAccountIds(List<Long> accountIds) {
+        return accountIds.isEmpty() ? List.of() : staffRepository.findStaffActivationByAccountIds(accountIds);
+    }
+
+    public List<Long> findActiveStaffIdsByUserIds(List<Long> userIds) {
+        return userIds.isEmpty() ? List.of() : staffRepository.findActiveStaffIdsByUserIds(userIds);
+    }
+
+    public Optional<Long> findActiveStaffIdByUserId(Long userId) {
+        return staffRepository.findActiveStaffIdByUserId(userId);
+    }
 
     public StaffResponse getStaff(Long id) {
         Staff staff = staffRepository.findById(id)

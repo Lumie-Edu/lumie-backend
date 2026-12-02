@@ -1,4 +1,6 @@
-package com.lumie.app;
+package com.lumie.app.security.bdd;
+
+import com.lumie.app.FullContextTestBase;
 
 import com.lumie.auth.application.service.AuthQueryService;
 import com.lumie.file.application.service.FileCommandService;

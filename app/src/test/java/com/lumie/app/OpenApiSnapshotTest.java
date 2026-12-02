@@ -45,6 +45,22 @@ class OpenApiSnapshotTest extends FullContextTestBase {
         this.mockMvc = mockMvc;
     }
 
+    @Test void legacyScalarFilterSchemaDescribesTheActualWireValues() throws Exception {
+        var raw=mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var schemas=MAPPER.readTree(raw).path("components").path("schemas");
+        var arguments=schemas.path("LegacyReadArguments");
+        var filter=arguments.path("properties").path("filters").path("additionalProperties");
+        if (filter.has("$ref")) filter=schemas.path(filter.path("$ref").asText().replace("#/components/schemas/",""));
+        assertThat(filter.has("type")).as("Scalar union must not also require an object").isFalse();
+        assertThat(filter.path("oneOf")).hasSize(2);
+        var types=new java.util.HashSet<String>();filter.path("oneOf").forEach(item -> types.add(item.path("type").asText()));
+        assertThat(types).containsExactlyInAnyOrder("string","integer");
+        assertThat(arguments.path("additionalProperties").asBoolean(true)).isFalse();
+        assertThat(arguments.path("properties").path("query").path("nullable").asBoolean()).isTrue();
+        assertThat(arguments.path("properties").path("selectionHandle").path("nullable").asBoolean()).isTrue();
+        assertThat(arguments.path("properties").path("filters").path("maxProperties").asInt()).isEqualTo(6);
+    }
+
     @Test
     @DisplayName("ATDD-US1-003:example-001 shared contract drift blocks integration")
     void specMatchesCommittedSnapshot() throws Exception {

@@ -1,6 +1,8 @@
 package com.lumie.tenant.application.service;
 
 import com.lumie.common.exception.ResourceNotFoundException;
+import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.tenant.api.TenantService.AssistantBranding;
 import com.lumie.tenant.application.dto.response.PublicTenantResponse;
 import com.lumie.tenant.application.dto.response.TenantResponse;
 import com.lumie.tenant.application.port.out.TenantPersistencePort;
@@ -18,6 +20,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -151,5 +155,29 @@ class TenantQueryServiceTest {
 
         assertThatThrownBy(() -> tenantQueryService.getCurrentPublicTenant("suspended-academy"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void usesCurrentTenantIdentityForBothAssistantProjections() {
+        when(tenantPersistencePort.findAssistantIdentity(17L, "test-academy"))
+                .thenReturn(Optional.of("Legal Academy"));
+        when(tenantPersistencePort.findAssistantBranding(17L, "test-academy"))
+                .thenReturn(Optional.of(new AssistantBranding("표시 학원", true)));
+
+        TenantContextHolder.withinContext("test-academy", 17L, () -> {
+            assertThat(tenantQueryService.getCurrentAssistantIdentity()).contains("Legal Academy");
+            assertThat(tenantQueryService.getCurrentAssistantBranding())
+                    .contains(new AssistantBranding("표시 학원", true));
+        });
+        verifyNoMoreInteractions(tenantPersistencePort);
+    }
+
+    @Test
+    void rejectsUnboundAssistantTenantContextBeforeReadingGlobalRegistry() {
+        assertThatThrownBy(tenantQueryService::getCurrentAssistantIdentity)
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(tenantQueryService::getCurrentAssistantBranding)
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(tenantPersistencePort);
     }
 }

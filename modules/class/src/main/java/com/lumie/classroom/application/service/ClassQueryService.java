@@ -18,6 +18,7 @@ import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 
 @Slf4j
@@ -60,6 +62,48 @@ public class ClassQueryService {
         return page.map(entity ->
             ClassResponse.from(entity, resolveTeacherName(entity, teacherNames))
         );
+    }
+
+    public List<com.lumie.classroom.api.ClassService.AssistantClassName> assistantClassNames(List<Long> classIds) {
+        return classIds.isEmpty() ? List.of() : classRepository.assistantClassNames(classIds);
+    }
+
+    public List<Long> findAssistantAssignedClassIds(long teacherId, int limit) {
+        if (teacherId < 1 || limit < 1 || limit > 1001) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return classRepository.findAssistantAssignedClassIds(teacherId, PageRequest.ofSize(limit));
+    }
+
+    public List<Long> findCurrentTeacherIdsByExactClassName(String name) {
+        if (name == null || name.isBlank() || name.length() > 200) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return classRepository.findCurrentTeacherIdsByExactClassName(name.strip(), PageRequest.ofSize(2));
+    }
+
+    public Page<ClassPersistencePort.AssistantClassRow> findExactAssistantClasses(String name,List<Long> allowedClassIds,Pageable pageable) {
+        if (name==null || name.isBlank() || name.length()>200 || (allowedClassIds!=null && allowedClassIds.size()>1000)) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        if (allowedClassIds!=null && allowedClassIds.isEmpty()) return Page.empty(pageable);
+        return classRepository.findExactName(name.strip(), allowedClassIds, pageable);
+    }
+
+    public Optional<ClassPersistencePort.AssistantClassRow> getAssistantClass(Long id) {
+        return classRepository.findAssistantClassById(id);
+    }
+
+    public long countAssistantCurrentStudents(List<Long> classIds) {
+        if (classIds == null || classIds.size() > 1000) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return classIds.isEmpty() ? 0 : enrollmentRepository.countCurrentStudents(classIds);
+    }
+
+    public List<com.lumie.classroom.api.ClassService.AssignedClass> findAssistantClassesByTeacherId(
+            long teacherId, Pageable pageable) {
+        return classRepository.findAssistantClassesByTeacherId(teacherId, pageable);
     }
 
     public Page<ClassResponse> getClassesByTeacher(Long teacherId, Pageable pageable) {
@@ -134,21 +178,49 @@ public class ClassQueryService {
             .toList();
     }
 
+    public List<Long> getAssistantCurrentCohort(List<Long> classIds,List<Long> visibleStudentIds) {
+        if (classIds==null || classIds.size()>1000) throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        if (classIds.isEmpty() || (visibleStudentIds!=null && visibleStudentIds.isEmpty())) return List.of();
+        return enrollmentRepository.findCurrentStudentIds(classIds.stream().distinct().sorted().toList(),
+                visibleStudentIds==null?null:visibleStudentIds.stream().distinct().sorted().toList()).stream().distinct().sorted().toList();
+    }
+
+    public List<Long> findCurrentlyEnrolledCandidates(List<Long> candidateStudentIds) {
+        if (candidateStudentIds.size() > 1000) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return candidateStudentIds.isEmpty() ? List.of() : enrollmentRepository.findCurrentlyEnrolledCandidates(candidateStudentIds);
+    }
+
     public List<Long> getActiveEnrolledStudentIds() {
         return enrollmentRepository.findStudentIdsByStatus(EnrollmentStatus.ENROLLED);
+    }
+
+    public com.lumie.classroom.api.ClassService.MembershipState assistantMembershipState(long studentId, List<Long> classIds) {
+        var statuses = classIds.isEmpty() ? List.<EnrollmentStatus>of()
+                : enrollmentRepository.findAssistantMembershipStatuses(studentId, classIds);
+        if (statuses.contains(EnrollmentStatus.ENROLLED)) {
+            return com.lumie.classroom.api.ClassService.MembershipState.CURRENT;
+        }
+        return statuses.contains(EnrollmentStatus.DROPPED)
+                ? com.lumie.classroom.api.ClassService.MembershipState.WITHDRAWN
+                : com.lumie.classroom.api.ClassService.MembershipState.NO_CURRENT_MEMBERSHIP;
+    }
+
+    public List<String> findCurrentClassNamesByStudentId(long studentId, int limit) {
+        if (studentId < 1 || limit < 1 || limit > 51) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return enrollmentRepository.findCurrentClassNamesByStudentId(studentId, PageRequest.ofSize(limit));
     }
 
     public List<StudentClassRow> getEnrolledClassesForStudents(Collection<Long> studentIds) {
         if (studentIds == null || studentIds.isEmpty()) {
             return List.of();
         }
-        return enrollmentRepository.findByStudentIdInAndStatus(studentIds, EnrollmentStatus.ENROLLED)
-            .stream()
-            .map(enrollment -> {
-                ClassEntity entity = enrollment.getClassEntity();
-                return new StudentClassRow(entity.getId(), entity.getName(), enrollment.getStudentId());
-            })
-            .toList();
+        return enrollmentRepository.findCurrentStudentClassLinks(studentIds).stream()
+                .map(row -> new StudentClassRow(row.classId(), row.className(), row.studentId()))
+                .toList();
     }
 
     public boolean isStudentEnrolledInClass(Long studentId, Long classId) {

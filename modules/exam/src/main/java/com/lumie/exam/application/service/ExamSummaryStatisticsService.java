@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -341,28 +340,7 @@ public class ExamSummaryStatisticsService {
     }
 
     private List<ExamStatisticsResponse.ScoreRangeDistribution> calculateScoreRangeDistribution(List<Integer> scores) {
-        int total = scores.size();
-        Map<String, Integer> rangeCounts = new LinkedHashMap<>();
-        rangeCounts.put("90-100", 0);
-        rangeCounts.put("80-89", 0);
-        rangeCounts.put("70-79", 0);
-        rangeCounts.put("60-69", 0);
-        rangeCounts.put("0-59", 0);
-
-        for (int score : scores) {
-            if (score >= 90) rangeCounts.merge("90-100", 1, Integer::sum);
-            else if (score >= 80) rangeCounts.merge("80-89", 1, Integer::sum);
-            else if (score >= 70) rangeCounts.merge("70-79", 1, Integer::sum);
-            else if (score >= 60) rangeCounts.merge("60-69", 1, Integer::sum);
-            else rangeCounts.merge("0-59", 1, Integer::sum);
-        }
-
-        return rangeCounts.entrySet().stream()
-                .map(entry -> new ExamStatisticsResponse.ScoreRangeDistribution(
-                        entry.getKey(), entry.getValue(),
-                        Math.round((double) entry.getValue() / total * 1000) / 10.0
-                ))
-                .toList();
+        return statisticsCalculator.calculateScoreRanges(scores);
     }
 
     private List<ExamStatisticsResponse.TypeAccuracy> calculateExamTypeAccuracy(Exam exam, List<ExamResult> results) {

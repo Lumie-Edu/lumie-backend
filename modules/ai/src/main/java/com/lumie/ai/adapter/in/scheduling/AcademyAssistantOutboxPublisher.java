@@ -44,7 +44,7 @@ public class AcademyAssistantOutboxPublisher {
                     }
                 });
             } catch (RuntimeException exception) {
-                log.error("Academy assistant outbox batch failed for tenant {}", tenant.slug(), exception);
+                log.error("Academy assistant outbox batch failed tenantId={} code=OUTBOX_BATCH_FAILED",tenant.id());
             }
         }
     }
@@ -61,7 +61,7 @@ public class AcademyAssistantOutboxPublisher {
                 });
                 outbox.markPublished(event.id());
             } catch (Exception exception) {
-                log.warn("Academy assistant outbox publish failed eventId={}", event.eventId(), exception);
+                log.warn("Academy assistant outbox publish failed eventId={} code=OUTBOX_PUBLISH_FAILED",event.eventId());
             }
         }
     }

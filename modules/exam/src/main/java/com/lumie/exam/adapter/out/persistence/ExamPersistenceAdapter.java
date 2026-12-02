@@ -36,6 +36,30 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
     public List<Exam> findBySource(ExamSource source) {
         return jpaRepository.findBySource(source);
     }
+    @Override
+    public Page<AssistantExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable) {
+        if (permissionStudentIds == null) {
+            return findExactNameBySource(name, ExamSource.EXAM_MANAGEMENT, pageable);
+        }
+        return permissionStudentIds.isEmpty()
+                ? Page.empty(pageable)
+                : jpaRepository.findExactVisibleName(name, permissionStudentIds, pageable);
+    }
+
+    @Override
+    public Page<AssistantExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable) {
+        return jpaRepository.findExactNameBySource(name, source, pageable);
+    }
+
+    @Override
+    public Optional<AssistantExamRow> findAssistantExamById(Long id, ExamSource source) {
+        return jpaRepository.findAssistantExamById(id, source);
+    }
+
+    @Override
+    public boolean existsById(Long id) {
+        return jpaRepository.existsById(id);
+    }
 
     @Override
     public Exam save(Exam exam) {

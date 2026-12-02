@@ -6,6 +6,7 @@ import com.lumie.common.auth.Role;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,6 +30,22 @@ public interface UserLookupPort {
     Optional<UserData> findByUserLoginId(String userLoginId);
 
     Optional<UserData> findById(Long userId);
+
+    Optional<Role> findActiveRoleById(Long userId);
+
+    Optional<String> findDisplayNameById(Long userId);
+
+    Map<Long, String> findDisplayNamesByIds(Collection<Long> userIds);
+
+    java.util.List<Long> findAccountIdsByDisplayName(String name, int limit);
+
+    java.util.List<Long> findActiveAccountIdsByDisplayName(String name, int limit);
+
+    java.util.List<com.lumie.auth.api.AuthService.NamedAccount> findAccountsByDisplayName(String name, int limit);
+
+    List<com.lumie.auth.api.AuthService.AccountPhoneLink> findAccountLinksByPhones(Collection<String> canonicalPhones);
+
+    Map<Long, com.lumie.auth.api.AuthService.ReportContact> reportContacts(Collection<Long> accountIds);
 
     Optional<UserData> findTenantOwner();
 

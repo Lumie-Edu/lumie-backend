@@ -21,6 +21,18 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
     private final ClassJpaRepository repository;
 
     @Override public Optional<ClassEntity> findByIdWithLock(Long id) { return repository.findByIdWithLock(id); }
+
+    @Override
+    public List<com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget> findExactEnrollmentTargets(
+            String name, Pageable pageable) {
+        return repository.findExactEnrollmentTargets(name, pageable);
+    }
+    @Override
+    public List<com.lumie.classroom.api.ClassService.AssignedClass> findAssistantClassesByTeacherId(
+            long teacherId, Pageable pageable) {
+        return repository.findAssistantClassesByTeacherId(teacherId, pageable);
+    }
+
     @Override public Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable) {
         return repository.findByTeacherId(teacherId, pageable);
     }
@@ -35,6 +47,33 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
     @Override public Page<ClassEntity> findAll(ClassSearchCriteria criteria, Pageable pageable) {
         return repository.findAll(specification(criteria), pageable);
     }
+    @Override
+    public Page<AssistantClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable) {
+        if (allowedClassIds == null) return repository.findExactAssistantName(name, pageable);
+        if (allowedClassIds.isEmpty()) return Page.empty(pageable);
+        return repository.findExactVisibleAssistantName(name, allowedClassIds, pageable);
+    }
+
+    @Override
+    public List<com.lumie.classroom.api.ClassService.AssistantClassName> assistantClassNames(List<Long> classIds) {
+        return repository.assistantClassNames(classIds);
+    }
+
+    @Override
+    public List<Long> findAssistantAssignedClassIds(long teacherId, Pageable pageable) {
+        return repository.findAssistantAssignedClassIds(teacherId, pageable);
+    }
+
+    @Override
+    public List<Long> findCurrentTeacherIdsByExactClassName(String name, Pageable pageable) {
+        return repository.findCurrentTeacherIdsByExactClassName(name, pageable);
+    }
+
+    @Override
+    public Optional<AssistantClassRow> findAssistantClassById(Long id) {
+        return repository.findAssistantClassById(id);
+    }
+
     @Override public Optional<ClassEntity> findById(Long id) { return repository.findById(id); }
     @Override public ClassEntity save(ClassEntity entity) { return repository.save(entity); }
     @Override public void delete(ClassEntity entity) { repository.delete(entity); }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.lumie.assignment.application.port.out.AssignmentSubmissionPersistencePort;
 import com.lumie.assignment.domain.entity.AssignmentSubmission;
 import com.lumie.assignment.domain.vo.SubmissionStatus;
 import com.lumie.common.tenant.TenantContextHolder;
@@ -85,6 +86,11 @@ class AssignmentSubmissionPersistenceAdapterTest {
         assertThat(adapter.findByAssignmentIdAndStudentId(101L, 8L, PageRequest.of(0, 10)).getContent())
                 .containsExactly(graded);
         assertThat(adapter.findByAssignmentIdAndStudentId(101L, 999L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findAssistantSubmissionScore(101L, 8L))
+                .contains(new AssignmentSubmissionPersistencePort.SubmissionScore(80, 900L));
+        assertThat(adapter.findAssistantSubmissionScore(101L, 7L))
+                .contains(new AssignmentSubmissionPersistencePort.SubmissionScore(null, null));
+        assertThat(adapter.findAssistantSubmissionScore(999L, 7L)).isEmpty();
         assertThat(adapter.findFirstByAssignmentIdAndStudentId(101L, 7L)).contains(pending);
         assertThat(adapter.findFirstByAssignmentIdAndStudentId(999L, 7L)).isEmpty();
         assertThat(adapter.existsByAssignmentIdAndStudentId(101L, 7L)).isTrue();
@@ -102,6 +108,7 @@ class AssignmentSubmissionPersistenceAdapterTest {
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '12', true)");
         assertThat(adapter.findByAssignmentId(101L, PageRequest.of(0, 10)).getContent()).isEmpty();
         assertThat(adapter.findById(pending.getId())).isEmpty();
+        assertThat(adapter.findAssistantSubmissionScore(101L, 8L)).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '', true)");
         assertThat(adapter.findByStudentId(7L, PageRequest.of(0, 10)).getContent()).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '11', true)");

@@ -25,6 +25,27 @@ public interface ExamService {
 
     List<AssistantExamData> searchAssistantExams(String tenantSlug, String keyword);
 
+    AssistantExamMatches findExactAssistantExams(String tenantSlug,String name,List<Long> permissionStudentIds);
+    Optional<AssistantExamDescriptor> getAssistantExam(String tenantSlug,Long examId,List<Long> permissionStudentIds);
+    /** Metadata for assignment-owned linked exams. Assignment owns access checks. */
+    AssistantExamMatches findExactAssistantAssignmentExams(String tenantSlug, String name);
+    Optional<AssistantExamDescriptor> getAssistantAssignmentExam(String tenantSlug, Long examId);
+
+    AssistantExamAggregate summarizeAssistantExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow);
+    AssistantScoreHistory getAssistantStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size);
+    record AssistantHistoryScore(Long studentId,Long examId,String examName,int score,Integer grade,Boolean passed,String category,String asOf) {}
+    record AssistantScoreHistory(List<AssistantHistoryScore> scores,long totalCount,int page,int size,boolean hasMore) {
+        public AssistantScoreHistory { scores=List.copyOf(scores); }
+    }
+    record AssistantExamDescriptor(Long id, String name, String category, String createdAt) {}
+    record AssistantExamMatches(List<AssistantExamDescriptor> exams,long totalCount) {
+        public AssistantExamMatches { exams=List.copyOf(exams); }
+    }
+    record AssistantScoreBand(String range,int count,double percentage) {}
+    record AssistantExamAggregate(Long examId,long resultCount,Double averageScore,List<AssistantScoreBand> scoreBands,List<Long> studentIds,String asOf) {
+        public AssistantExamAggregate { scoreBands=List.copyOf(scoreBands); studentIds=List.copyOf(studentIds); }
+    }
+
     AssistantExamStatisticsData getAssistantExamStatistics(String tenantSlug, Long examId);
 
     List<AssistantStudentScoreData> getAssistantStudentScores(String tenantSlug, Long examId, Long studentId);

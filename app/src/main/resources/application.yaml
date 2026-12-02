@@ -194,6 +194,7 @@ lumie:
       - http://localhost:3000
   internal:
     hmac-secret: ${LUMIE_INTERNAL_HMAC_SECRET:?LUMIE_INTERNAL_HMAC_SECRET env var required (Vault → VSO → K8s Secret)}
+    assistant-hmac-secret: ${LUMIE_INTERNAL_ASSISTANT_HMAC_SECRET:}
   sms:
     provider: ${LUMIE_SMS_PROVIDER:mock}
     dispatch-batch-size: ${LUMIE_SMS_DISPATCH_BATCH_SIZE:50}

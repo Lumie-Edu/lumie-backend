@@ -7,6 +7,7 @@ import java.lang.reflect.Modifier;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.atLeastOnce;
@@ -19,11 +20,17 @@ final class PersistenceAdapterContractAssertions {
 
     static void everyPortOperationDelegates(Class<?> portType, Class<?> jpaRepositoryType,
             Object adapter, Object jpaRepository) throws Exception {
+        everyPortOperationDelegates(portType,jpaRepositoryType,adapter,jpaRepository,Set.of());
+    }
+
+    static void everyPortOperationDelegates(Class<?> portType,Class<?> jpaRepositoryType,
+            Object adapter,Object jpaRepository,Set<String> explicitlyTestedComposedOperations) throws Exception {
         for (Method portMethod : portType.getDeclaredMethods()) {
             if (!Modifier.isPublic(portMethod.getModifiers()) || Modifier.isStatic(portMethod.getModifiers())
                     || portMethod.isSynthetic()) {
                 continue;
             }
+            if (explicitlyTestedComposedOperations.contains(portMethod.getName())) continue;
             Object[] arguments = argumentsFor(portMethod);
             portMethod.invoke(adapter, arguments);
             if (!portMethod.isDefault()) {

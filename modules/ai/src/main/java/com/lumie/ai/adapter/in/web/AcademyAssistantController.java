@@ -1,6 +1,17 @@
 package com.lumie.ai.adapter.in.web;
 
+import com.lumie.ai.application.service.AcademyAssistantScheduleConfirmation;
+import com.lumie.ai.application.service.AcademyAssistantStaffTerminationConfirmation;
 import com.lumie.ai.application.service.AcademyAssistantTurnService;
+import com.lumie.ai.domain.exception.AiErrorCode;
+import com.lumie.ai.domain.exception.AiException;
+import com.lumie.ai.domain.vo.ScheduleConfirmationCommand;
+import com.lumie.ai.domain.vo.StaffTerminationConfirmationCommand;
+import com.lumie.ai.domain.vo.ClassEnrollmentConfirmationCommand;
+import com.lumie.ai.domain.vo.AnnouncementPublicationConfirmationCommand;
+import com.lumie.ai.application.service.AcademyAssistantAnnouncementPublicationConfirmation;
+import com.lumie.ai.application.service.AcademyAssistantClassEnrollmentConfirmation;
+import com.lumie.ai.application.service.AcademyAssistantReportConfirmation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -28,12 +39,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class AcademyAssistantController {
 
     private final AcademyAssistantTurnService turns;
+    private final AcademyAssistantScheduleConfirmation scheduleConfirmation;
+    private final AcademyAssistantStaffTerminationConfirmation staffTerminationConfirmation;
+    private final AcademyAssistantClassEnrollmentConfirmation classEnrollmentConfirmation;
+    private final AcademyAssistantReportConfirmation reportConfirmation;
+    private final AcademyAssistantAnnouncementPublicationConfirmation announcementPublication;
     private final boolean enabled;
 
     public AcademyAssistantController(
             AcademyAssistantTurnService turns,
+            AcademyAssistantScheduleConfirmation scheduleConfirmation,
+            AcademyAssistantStaffTerminationConfirmation staffTerminationConfirmation,
+            AcademyAssistantClassEnrollmentConfirmation classEnrollmentConfirmation,
+            AcademyAssistantReportConfirmation reportConfirmation,
+            AcademyAssistantAnnouncementPublicationConfirmation announcementPublication,
             @Value("${lumie.ai.academy-assistant.enabled:false}") boolean enabled) {
         this.turns = turns;
+        this.scheduleConfirmation = scheduleConfirmation;
+        this.staffTerminationConfirmation = staffTerminationConfirmation;
+        this.classEnrollmentConfirmation = classEnrollmentConfirmation;
+        this.reportConfirmation = reportConfirmation;
+        this.announcementPublication = announcementPublication;
         this.enabled = enabled;
     }
 
@@ -81,9 +107,32 @@ public class AcademyAssistantController {
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody TurnRequest request) {
         requireEnabled();
-        var turn = turns.createTurn(conversationId, idempotencyKey, request.message(), request.selectionHandle());
+        var command = ScheduleConfirmationCommand.parse(request.message());
+        var staffApproval = StaffTerminationConfirmationCommand.parse(request.message());
+        var enrollmentApproval = ClassEnrollmentConfirmationCommand.parse(request.message());
+        var noticeApproval = AnnouncementPublicationConfirmationCommand.parse(request.message());
+        if ((command.isPresent() || staffApproval.isPresent() || enrollmentApproval.isPresent() || noticeApproval.isPresent())
+                && request.selectionHandle() != null) {
+            throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID);
+        }
+        AcademyAssistantTurnService.TurnResponse turn;
+        if (noticeApproval.isPresent()) {
+            turn = announcementPublication.confirm(conversationId, idempotencyKey, noticeApproval.orElseThrow());
+        } else if (enrollmentApproval.isPresent()) {
+            turn = classEnrollmentConfirmation.confirm(conversationId, idempotencyKey, enrollmentApproval.orElseThrow());
+        } else if (staffApproval.isPresent()) {
+            turn = staffTerminationConfirmation.confirm(conversationId, idempotencyKey, staffApproval.orElseThrow());
+        } else if (command.isPresent()) {
+            turn = scheduleConfirmation.confirm(conversationId, idempotencyKey, command.orElseThrow());
+        } else {
+            var report = request.selectionHandle() == null
+                    ? reportConfirmation.handle(conversationId, idempotencyKey, request.message())
+                    : java.util.Optional.<AcademyAssistantTurnService.TurnResponse>empty();
+            turn = report.orElseGet(() -> turns.createTurn(
+                    conversationId, idempotencyKey, request.message(), request.selectionHandle()));
+        }
         URI location = URI.create("/v1/academy-assistant/conversations/" + conversationId + "/turns/" + turn.turnId());
-        HttpStatus status = turn.duplicate() && "COMPLETED".equals(turn.status())
+        HttpStatus status = "COMPLETED".equals(turn.status())
                 ? HttpStatus.OK : HttpStatus.ACCEPTED;
         return ResponseEntity.status(status)
                 .location(location)

@@ -1,11 +1,15 @@
 package com.lumie.student.adapter.in.internal;
 
+import com.lumie.common.exception.BusinessException;
+import com.lumie.common.exception.CommonErrorCode;
+import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.student.api.StudentService;
 import com.lumie.common.util.PhoneNumberUtils;
 import com.lumie.student.domain.entity.Student;
 import com.lumie.student.application.port.out.StudentPersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,6 +103,97 @@ public class StudentServiceAdapter implements StudentService {
     @Override
     public long countActiveStudents(String tenantSlug) {
         return studentRepository.countByIsActive(true);
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveAssistantIdentities(int limit) {
+        if (limit < 1 || limit > 1001) {
+            throw new IllegalArgumentException("Invalid active student identity limit");
+        }
+        return studentRepository.findActiveAssistantIdentities(org.springframework.data.domain.PageRequest.of(0, limit));
+    }
+
+    @Override
+    public ActiveStudentIdentityPage pageActiveAssistantIdentities(int page, int size) {
+        if (page < 0 || size < 1 || size > 50) {
+            throw new IllegalArgumentException("Invalid assistant student page");
+        }
+        var result = studentRepository.pageActiveAssistantIdentities(
+                org.springframework.data.domain.PageRequest.of(page, size));
+        return new ActiveStudentIdentityPage(result.getContent(), result.getTotalElements(),
+                result.getNumber(), result.getSize(), result.hasNext());
+    }
+
+    @Override
+    public List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return studentIds.isEmpty() ? List.of() : studentRepository.findAccountLinksByStudentIds(studentIds);
+    }
+
+    @Override
+    public List<Long> findStudentIdsByAccountIds(List<Long> accountIds, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        if (limit < 1 || limit > 21 || accountIds.size() > 1000) throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        return accountIds.isEmpty() ? List.of() : studentRepository.findStudentIdsByAccountIds(accountIds, PageRequest.ofSize(limit));
+    }
+
+    @Override
+    public List<Long> findRegisteredAccountIds(List<Long> accountIds) {
+        TenantContextHolder.getRequiredTenantId();
+        return accountIds.isEmpty() ? List.of() : studentRepository.findRegisteredAccountIds(accountIds);
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByStudentIds(List<Long> studentIds) {
+        return studentIds.isEmpty() ? List.of() : studentRepository.findActiveAssistantIdentitiesByStudentIds(studentIds);
+    }
+
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public boolean lockActiveStudentAccountLink(long studentId, long accountId) {
+        TenantContextHolder.getRequiredTenantId();
+        return studentRepository.lockActiveStudentAccountLink(studentId, accountId);
+    }
+
+    @Override
+    public List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, int limit) {
+        TenantContextHolder.getRequiredTenantId();
+        if (limit < 1 || limit > 21 || accountIds.size() > 1000) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return accountIds.isEmpty() ? List.of()
+                : studentRepository.findActiveStudentIdsByAccountIds(accountIds, PageRequest.ofSize(limit));
+    }
+
+    @Override
+    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByAccountIds(
+            List<Long> accountIds, List<Long> allowedStudentIds, int limit) {
+        if (limit < 1 || limit > 21 || accountIds.size() > 1000) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        if (accountIds.isEmpty() || (allowedStudentIds != null && allowedStudentIds.isEmpty())) return List.of();
+        return studentRepository.findActiveAssistantIdentitiesByAccountIds(
+                accountIds, allowedStudentIds, org.springframework.data.domain.PageRequest.of(0, limit));
+    }
+
+    @Override
+    public Optional<ActiveStudentIdentity> findActiveAssistantIdentity(Long studentId) {
+        return studentRepository.findActiveAssistantIdentity(studentId);
+    }
+
+    @Override
+    public WithdrawalHistory findAssistantWithdrawals(Instant from, Instant through, int limit) {
+        if (from == null || through == null || through.isBefore(from) || limit < 1 || limit > 51) {
+            throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
+        }
+        Instant coveredFrom = studentRepository.withdrawalCaptureStartedAt();
+        if (coveredFrom == null) {
+            throw new IllegalStateException("Student withdrawal capture start is missing");
+        }
+        var effectiveFrom = from.isAfter(coveredFrom) ? from : coveredFrom;
+        var events = effectiveFrom.isAfter(through) ? List.<Withdrawal>of()
+                : studentRepository.findWithdrawals(effectiveFrom, through, limit);
+        return new WithdrawalHistory(coveredFrom, events);
     }
 
     @Override

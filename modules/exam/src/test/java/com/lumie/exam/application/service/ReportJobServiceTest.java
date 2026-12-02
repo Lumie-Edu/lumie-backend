@@ -55,18 +55,22 @@ class ReportJobServiceTest {
     @Mock
     private StudentService studentService;
 
+    @Mock
+    private ReportBatchAccess access;
+
     private ReportJobService service;
 
     @BeforeEach
     void setUp() {
-        ReportJobService.Tx tx = new ReportJobService.Tx(jobRepository, itemRepository, studentService);
+        ReportJobService.Tx tx = new ReportJobService.Tx(jobRepository, itemRepository, studentService, access);
         service = new ReportJobService(
                 examRepository,
                 jobRepository,
                 storagePort,
                 eventPublisher,
                 studentService,
-                tx
+                tx,
+                access
         );
         Exam exam = ExamFixtures.aGradedExam();
         ReflectionTestUtils.setField(exam, "id", 10L);
@@ -242,7 +246,7 @@ class ReportJobServiceTest {
         given(jobRepository.findById(1L)).willReturn(Optional.of(job));
         given(itemRepository.findByJobIdOrderByReportIndexAsc(1L)).willReturn(List.of());
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(1L))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(10L, 1L))
                 .isInstanceOf(com.lumie.common.exception.BusinessException.class);
 
         verify(storagePort, never()).getObject(anyString());
@@ -256,7 +260,7 @@ class ReportJobServiceTest {
         ReflectionTestUtils.setField(job, "zipExpiresAt", Instant.now().minusSeconds(1));
         given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(1L))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(10L, 1L))
                 .isInstanceOf(com.lumie.common.exception.BusinessException.class)
                 .hasMessageContaining("만료되었습니다")
                 .extracting("errorCode").isEqualTo(ExamErrorCode.REPORT_ZIP_EXPIRED);
@@ -277,7 +281,7 @@ class ReportJobServiceTest {
         ReflectionTestUtils.setField(job, "zipFileKey", "tmp/test-tenant/reports/10/batch_1.zip");
         given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(1L))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(10L, 1L))
                 .isInstanceOf(com.lumie.common.exception.BusinessException.class);
 
         verify(storagePort, never()).getObject(anyString());
@@ -305,7 +309,7 @@ class ReportJobServiceTest {
                 .willReturn(new byte[]{1, 2, 3});
 
         Instant before = Instant.now();
-        service.getZipBytes(1L);
+        service.getZipBytes(10L, 1L);
         Instant after = Instant.now();
 
         Instant expiry = job.getZipExpiresAt();
@@ -322,7 +326,7 @@ class ReportJobServiceTest {
         ReflectionTestUtils.setField(job, "zipExpiresAt", expiresAt);
         given(jobRepository.findById(1L)).willReturn(Optional.of(job));
 
-        var status = service.getJobStatus(1L);
+        var status = service.getJobStatus(10L, 1L);
 
         assertThat(status.expiresAt()).isEqualTo(expiresAt);
         assertThat(status.zipFileKey()).isEqualTo("tmp/test-tenant/reports/10/batch_1.zip");
@@ -339,7 +343,7 @@ class ReportJobServiceTest {
         given(storagePort.getObject("tmp/test-tenant/reports/10/99.pdf"))
                 .willThrow(new IllegalStateException("missing pdf"));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(1L))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(10L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("incomplete report ZIP")
                 .hasMessageContaining("found 0");
@@ -366,7 +370,7 @@ class ReportJobServiceTest {
         given(storagePort.getObject("tmp/test-tenant/reports/10/100.pdf"))
                 .willThrow(new IllegalStateException("missing pdf"));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(1L))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getZipBytes(10L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("incomplete report ZIP")
                 .hasMessageContaining("expected 2 entries, found 1");
@@ -393,7 +397,7 @@ class ReportJobServiceTest {
         given(storagePort.putObject(eq("tmp/test-tenant/reports/10/batch_1.zip"), any(), eq("application/zip")))
                 .willReturn("tmp/test-tenant/reports/10/batch_1.zip");
 
-        service.getZipBytes(1L);
+        service.getZipBytes(10L, 1L);
 
         assertThat(job.getZipExpiresAt()).isEqualTo(originalExpiry);
         verify(jobRepository, never()).setZipFileKey(any(), anyString(), any(Instant.class));

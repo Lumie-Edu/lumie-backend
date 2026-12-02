@@ -10,6 +10,7 @@ import com.lumie.auth.application.port.out.UserLookupPort;
 import com.lumie.auth.domain.vo.AuthSession;
 import com.lumie.auth.domain.vo.DeviceCategory;
 import com.lumie.common.auth.Role;
+import com.lumie.staff.api.StaffSessionAccess;
 import com.lumie.tenant.api.TenantService;
 import java.time.Instant;
 import java.util.Optional;
@@ -24,12 +25,13 @@ class AuthQueryServiceTest {
     @Mock private SessionPersistencePort sessionPersistencePort;
     @Mock private UserLookupPort userLookupPort;
     @Mock private TenantService tenantService;
+    @Mock private StaffSessionAccess staffSessionAccess;
 
     @Test
     void activeSessionIsReturnedForAuthentication() {
         AuthSession session = session("session-id", Instant.now().plusSeconds(3600));
         given(sessionPersistencePort.findById("session-id")).willReturn(Optional.of(session));
-        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService);
+        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService, staffSessionAccess);
 
         assertThat(service.findActiveSession("session-id")).contains(session);
 
@@ -40,7 +42,7 @@ class AuthQueryServiceTest {
     void expiredSessionIsDeletedAndRejected() {
         AuthSession session = session("expired-session", Instant.now().minusSeconds(1));
         given(sessionPersistencePort.findById("expired-session")).willReturn(Optional.of(session));
-        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService);
+        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService, staffSessionAccess);
 
         assertThat(service.findActiveSession("expired-session")).isEmpty();
 
@@ -50,7 +52,7 @@ class AuthQueryServiceTest {
     @Test
     void unknownSessionIsRejected() {
         given(sessionPersistencePort.findById("missing-session")).willReturn(Optional.empty());
-        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService);
+        AuthQueryService service = new AuthQueryService(sessionPersistencePort, userLookupPort, tenantService, staffSessionAccess);
 
         assertThat(service.findActiveSession("missing-session")).isEmpty();
 

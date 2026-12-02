@@ -1,6 +1,9 @@
 package com.lumie.tenant.application.service;
 
 import com.lumie.common.exception.ResourceNotFoundException;
+import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.tenant.api.TenantService.AssistantBranding;
+import com.lumie.tenant.api.TenantService.BrandingField;
 import com.lumie.tenant.application.dto.response.PublicTenantResponse;
 import com.lumie.tenant.application.dto.response.TenantResponse;
 import com.lumie.tenant.application.port.out.TenantPersistencePort;
@@ -21,6 +24,21 @@ public class TenantQueryService {
 
     private final TenantPersistencePort tenantPersistencePort;
     private final HostTenantResolver hostTenantResolver;
+
+    public Optional<String> getCurrentAssistantIdentity() {
+        return tenantPersistencePort.findAssistantIdentity(
+                TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant());
+    }
+
+    public Optional<AssistantBranding> getCurrentAssistantBranding() {
+        return tenantPersistencePort.findAssistantBranding(
+                TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant());
+    }
+
+    public Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested) {
+        return tenantPersistencePort.findAssistantBranding(
+                TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant(), requested);
+    }
 
     public TenantResponse getTenantById(Long id) {
         return tenantPersistencePort.findById(id)
