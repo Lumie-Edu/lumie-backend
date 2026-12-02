@@ -1,0 +1,214 @@
+package com.lumie.ai.application.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.exception.AiException;
+import com.lumie.assignment.api.AssignmentService;
+import com.lumie.classroom.api.ClassService;
+import com.lumie.classroom.api.ClassService.ClassData;
+import com.lumie.classroom.api.ClassService.ClassListData;
+import com.lumie.classroom.api.ClassService.EnrolledClassData;
+import com.lumie.common.tenant.TenantContextHolder;
+import com.lumie.exam.api.ExamService;
+import com.lumie.staff.api.StaffService;
+import com.lumie.student.api.StudentService;
+import com.lumie.student.api.StudentService.ChatbotStudentData;
+import com.lumie.student.api.StudentService.ChatbotStudentListData;
+import com.lumie.student.api.StudentService.StudentData;
+import com.lumie.student.api.StudentService.StudentListData;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.LongStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class LegacyChatbotScopeTest {
+    private static final String TENANT = "legacy-test";
+    private static final long TENANT_ID = 7L;
+    private static final long OWNER = 41L;
+    private static final long STAFF = 51L;
+    private static final String INSTRUCTOR = "INSTRUCTOR";
+    private static final ClassData A = new ClassData(11L, "A반", TENANT_ID, STAFF, null, null);
+    private static final ClassData B = new ClassData(12L, "B반", TENANT_ID, 52L, null, null);
+    private static final StudentData ACTIVE = student(21L, "재원 학생", true);
+    private static final StudentData WITHDRAWN = student(22L, "퇴원 학생", false);
+    private static final StudentData OUTSIDE = student(23L, "다른 반 학생", true);
+
+    private final StudentService students = mock(StudentService.class);
+    private final StaffService staff = mock(StaffService.class);
+    private final ClassService classes = mock(ClassService.class);
+    private final ExamService exams = mock(ExamService.class);
+    private final AssignmentService assignments = mock(AssignmentService.class);
+    private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+    private final LegacyChatbotSupport legacy = new LegacyChatbotSupport(mapper, students, staff, classes, exams, assignments);
+    private final Instant now = Instant.parse("2026-12-02T00:00:00Z");
+
+    @BeforeEach
+    void setTenant() {
+        TenantContextHolder.setTenant(TENANT);
+        TenantContextHolder.setTenantId(TENANT_ID);
+    }
+
+    @AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
+
+    @Test
+    void instructorsSeeOnlyAssignedActiveStudentsAndOnlyTheirClassDisambiguators() {
+        seedInstructor();
+        when(students.searchUserIds(TENANT, "학생")).thenReturn(List.of(121L, 122L, 123L));
+        when(students.getStudentsByUserIds(TENANT, List.of(121L, 122L, 123L)))
+                .thenReturn(studentList(List.of(ACTIVE, WITHDRAWN, OUTSIDE)));
+        when(classes.getEnrolledClassesForStudents(TENANT, List.of(21L))).thenReturn(
+                List.of(new EnrolledClassData(11L, "A반", 21L), new EnrolledClassData(12L, "B반", 21L)));
+
+        var subject = turn("학생 찾아 줘");
+        var resolved = read(subject, "resolve_student", Map.of("query", "학생"), "identity-1", INSTRUCTOR);
+        assertThat(resolved.outcome()).isEqualTo("success");
+        var publicContext = mapper.valueToTree(legacy.modelContext(subject.getConversation().getContextJson()));
+        assertThat(publicContext.path("candidates").get(0).path("classNames").toString()).isEqualTo("[\"A반\"]");
+        assertThat(publicContext.toString()).doesNotContain("candidateMappings", OUTSIDE.studentName(), WITHDRAWN.studentName());
+
+        var count = read(turn("재원생 수"), "active_student_count", Map.of(), "count-1", INSTRUCTOR);
+        assertThat(count.data()).containsEntry("count", 1).containsEntry("hasMore", false);
+        var list = read(turn("재원생 명단"), "active_student_list", Map.of(), "list-1", INSTRUCTOR);
+        assertThat(list.data()).containsEntry("students", List.of(new ChatbotStudentData(21L, ACTIVE.studentName(), true)));
+        var forbidden = read(turn("시험 찾아 줘"), "resolve_exam", Map.of("query", "기말"), "exam-1", INSTRUCTOR);
+        assertThat(forbidden.outcome()).isEqualTo("denied");
+        verifyNoInteractions(exams, assignments);
+    }
+
+    @Test
+    void missingStaffLinkAndUnboundedAssignedClassesDoNotAuthorizeLookup() {
+        assertThatThrownBy(() -> read(turn("재원생 명단"), "active_student_list", Map.of(), "list-1", INSTRUCTOR))
+                .isInstanceOf(AiException.class);
+        verifyNoInteractions(classes, students);
+
+        when(staff.findActiveStaffIdByUserId(TENANT, OWNER)).thenReturn(Optional.of(STAFF));
+        when(classes.getClassesByTeacher(eq(TENANT), eq(STAFF), anyInt(), eq(50)))
+                .thenReturn(new ClassListData(List.of(), 1001, 0, 50));
+        when(students.getStudentsByIds(TENANT, List.of())).thenReturn(studentList(List.of()));
+        var capped = read(turn("재원생 수"), "active_student_count", Map.of(), "count-1", INSTRUCTOR);
+        assertThat(capped.completeness()).isEqualTo("partial");
+        assertThat(capped.data()).containsEntry("hasMore", true);
+        assertThatThrownBy(() -> read(turn("반 명단"), "class_members", Map.of("query", "A반"), "members-1", INSTRUCTOR))
+                .isInstanceOf(AiException.class);
+    }
+
+    @Test
+    void ownerPaginationCannotAdvancePastTheSupportedFinalPage() {
+        var row = new ChatbotStudentData(21L, ACTIVE.studentName(), true);
+        when(students.listActiveStudents(TENANT, 2, 50)).thenReturn(
+                new ChatbotStudentListData(List.of(row), 200, 2, 50, true));
+        when(students.listActiveStudents(TENANT, 3, 50)).thenReturn(
+                new ChatbotStudentListData(List.of(row), 210, 3, 50, true));
+        var subject = turn("재원생 다음 페이지");
+        var second = read(subject, "active_student_list", Map.of("filters", Map.of("page", 2)), "page-2", "OWNER");
+        assertThat(second.data()).containsEntry("hasMore", true).containsEntry("truncated", false);
+        assertThat(subject.getConversation().getContextJson().path("nextPage").asInt()).isEqualTo(3);
+        var last = read(subject, "active_student_list", Map.of("page", 3), "page-3", "OWNER");
+        assertThat(last.data()).containsEntry("hasMore", false).containsEntry("truncated", true);
+        assertThat(subject.getConversation().getContextJson().has("nextPage")).isFalse();
+        var replay = read(subject, "active_student_list", Map.of("page", 7), "page-2", "OWNER");
+        assertThat(replay.evidenceId()).isEqualTo(second.evidenceId());
+        assertThat(replay.data()).containsEntry("page", 2);
+        var denied = read(subject, "active_student_list", Map.of("page", 7), "outside-budget", "OWNER");
+        assertThat(denied.outcome()).isEqualTo("denied");
+    }
+
+    @Test
+    void readAndHistoryReuseOnlyAStillAssignedClassAndFilterRemovedStudents() {
+        seedInstructor();
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        var subject = turn("A반 수강생 명단");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedClassId", 11L)));
+        var evidence = read(subject, "class_members", Map.of(), "members-1", INSTRUCTOR);
+        assertThat(evidence.scope()).isEqualTo("current members of A반");
+        var stored = mapper.valueToTree(Map.of("scope", evidence.scope(), "items", List.of(
+                Map.of("id", 21L, "studentName", ACTIVE.studentName()),
+                Map.of("id", 23L, "studentName", OUTSIDE.studentName()))));
+        var result = legacy.history(subject, OWNER, INSTRUCTOR, stored).response();
+        assertThat(result.path("items").size()).isOne();
+        assertThat(result.path("text").asText()).contains(ACTIVE.studentName()).doesNotContain(OUTSIDE.studentName());
+
+        when(classes.getClassesByTeacher(TENANT, STAFF, 0, 50)).thenReturn(
+                new ClassListData(List.of(B), 1, 0, 50));
+        assertThat(legacy.history(subject, OWNER, INSTRUCTOR, stored).response().path("templateCode").asText())
+                .isEqualTo("limited");
+        assertThat(legacy.history(subject, OWNER, "OWNER", stored).response()).isEqualTo(stored);
+    }
+
+    @Test
+    void classCountDeduplicatesActiveStudentsAcrossTheNamedClasses() {
+        when(classes.getAllClasses(TENANT, 0, 50)).thenReturn(new ClassListData(List.of(A, B), 2, 0, 50));
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        when(classes.getClass(TENANT, 12L)).thenReturn(Optional.of(B));
+        when(classes.getEnrolledStudentIds(TENANT, TENANT_ID, 11L)).thenReturn(List.of(21L, 22L));
+        when(classes.getEnrolledStudentIds(TENANT, TENANT_ID, 12L)).thenReturn(List.of(21L));
+        when(students.getStudentsByIds(eq(TENANT), org.mockito.ArgumentMatchers.argThat(
+                ids -> ids.size() == 2 && ids.containsAll(List.of(21L, 22L)))))
+                .thenReturn(studentList(List.of(ACTIVE, WITHDRAWN)));
+        var count = read(turn("A반과 B반에 등록된 학생 수"), "distinct_class_member_count",
+                Map.of(), "count-1", "OWNER");
+        assertThat(count.data()).containsEntry("count", 1).containsEntry("classCount", 2);
+        var absent = read(turn("C반 학생 수"), "distinct_class_member_count",
+                Map.of("classNames", "C반"), "count-2", "OWNER");
+        assertThat(absent.outcome()).isEqualTo("not_found");
+    }
+
+    @Test
+    void selectedClassCanReturnPartialAtThePageCapWithoutInventingMorePages() {
+        seedInstructor();
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        var roster = LongStream.rangeClosed(100, 300).mapToObj(id -> student(id, "학생 " + id, true)).toList();
+        var ids = roster.stream().map(StudentData::id).toList();
+        when(classes.getEnrolledStudentIds(TENANT, TENANT_ID, 11L)).thenReturn(ids);
+        when(students.getStudentsByIds(TENANT, ids)).thenReturn(studentList(roster));
+        for (int page : List.of(0, 3)) {
+            var subject = turn("A반 수강생 명단");
+            subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedClassId", "11")));
+            var pageResult = read(subject, "class_members", Map.of("page", page), "members-1", INSTRUCTOR);
+            assertThat(pageResult.data()).containsEntry("totalCount", 201).containsEntry("hasMore", page == 0)
+                    .containsEntry("truncated", page == 3);
+            assertThat((List<?>) pageResult.data().get("students")).hasSize(50);
+        }
+    }
+
+    private void seedInstructor() {
+        when(staff.findActiveStaffIdByUserId(TENANT, OWNER)).thenReturn(Optional.of(STAFF));
+        when(classes.getClassesByTeacher(TENANT, STAFF, 0, 50)).thenReturn(new ClassListData(List.of(A), 1, 0, 50));
+        when(classes.getEnrolledStudentIds(TENANT, TENANT_ID, 11L)).thenReturn(List.of(21L, 22L));
+        when(students.getStudentsByIds(TENANT, List.of(21L, 22L))).thenReturn(studentList(List.of(ACTIVE, WITHDRAWN)));
+    }
+
+    private ChatbotTurn turn(String text) {
+        var conversation = new ChatbotConversation(OWNER, "fixture", now.plusSeconds(3600));
+        return new ChatbotTurn(conversation, OWNER, "request", "hash", text, null, now);
+    }
+
+    private ChatbotTurnService.EvidenceResponse read(
+            ChatbotTurn turn, String operation, Map<String, Object> arguments, String lookupId, String role) {
+        return legacy.read(turn, new ChatbotTurnService.ReadRequest(1, "attempt", operation, arguments, lookupId), role);
+    }
+
+    private static StudentData student(long id, String name, boolean active) {
+        return new StudentData(id, id + 100, name, null, null, active, null, null);
+    }
+
+    private static StudentListData studentList(List<StudentData> rows) {
+        return new StudentListData(rows, rows.size(), 0, 50);
+    }
+}
