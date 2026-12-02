@@ -2,10 +2,12 @@ package com.lumie.ai.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
+import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticQuery.ReportGenerationPreview;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Template;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ReferenceTask;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
@@ -27,6 +29,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -249,5 +253,34 @@ class ChatbotReportConfirmationTest {
         assertThatThrownBy(() -> reports.confirm(CONVERSATION, "absent", previewPlanId))
                 .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
         verifyNoInteractions(requests);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no_read", "other_plan", "mixed", "unrelated_reference", "incomplete",
+            "other_query", "stale_principal", "no_approval"})
+    void reportRequiresCurrentAndCompleteProofWithoutUnrelatedOutput(String fault) {
+        var now = Instant.now();
+        var conversation = new ChatbotConversation(OWNER, "fixture", now.plusSeconds(120));
+        var latest = new ChatbotTurn(conversation, OWNER, "preview", "hash", "성적표 미리보기", null, now);
+        latest.complete(mapper.createObjectNode().put("templateCode", "facts"), now);
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(latest));
+        var current = new AccessScope(7L, OWNER, "OWNER", List.of(), List.of(), true);
+        var actor = fault.equals("stale_principal")
+                ? new AccessScope(7L, OWNER, "MANAGER", List.of(), List.of(), true) : current;
+        SemanticQuery query = fault.equals("other_query") ? new SemanticQuery.FindExam(null) : new ReportGenerationPreview(null);
+        var approval = fault.equals("no_approval") ? null : new ReportPreviewApproval(
+                fault.equals("other_plan") ? UUID.randomUUID() : previewPlanId, preview.target());
+        var section = new OutputScope(query, POPULATION,
+                fault.equals("unrelated_reference") ? List.of(new CanonicalReference(Kind.EXAM, 92L)) : List.of(),
+                actor, now, !fault.equals("incomplete"), 2, null, null, approval, null);
+        var output = new OutputDocument(2, "output_authorization", 1, "0".repeat(64),
+                fault.equals("no_read") ? CompletionKind.NO_READ : CompletionKind.READ,
+                "preview", "0".repeat(64), fault.equals("no_read") ? List.of() : List.of(section),
+                fault.equals("mixed") ? List.of(new OutputNotice(null, List.of(), current)) : List.of());
+        when(evidence.loadOutput(latest)).thenReturn(Optional.of(output));
+
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests, targets);
     }
 }

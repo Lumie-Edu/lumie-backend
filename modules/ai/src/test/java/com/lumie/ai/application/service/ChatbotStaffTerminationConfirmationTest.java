@@ -1,15 +1,19 @@
 package com.lumie.ai.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticQuery.StaffTerminationPreview;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ReferenceTask;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
+import com.lumie.ai.application.dto.response.SemanticExecution.CanonicalReference;
 import com.lumie.ai.application.dto.response.SemanticExecution.CompletionKind;
 import com.lumie.ai.application.dto.response.SemanticExecution.OutputDocument;
+import com.lumie.ai.application.dto.response.SemanticExecution.OutputNotice;
 import com.lumie.ai.application.dto.response.SemanticExecution.OutputScope;
 import com.lumie.ai.application.dto.response.SemanticExecution.StaffTerminationApproval;
 import com.lumie.ai.application.dto.response.SemanticExecution.StaffTerminationTarget;
@@ -29,6 +33,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +54,7 @@ class ChatbotStaffTerminationConfirmationTest {
     private static final long VERSION = 5L;
     private static final String POPULATION = "staff_termination_preview";
     private final UUID previewId = UUID.randomUUID();
+    private final UUID planId = UUID.randomUUID();
     private final Instant now = Instant.now();
     private final ObjectMapper mapper = new ObjectMapper();
     private final AccessScope scope = new AccessScope(90, OWNER, "OWNER", List.of(), List.of(), true);
@@ -75,7 +82,7 @@ class ChatbotStaffTerminationConfirmationTest {
         when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(latest));
         latest.complete(mapper.createObjectNode().put("templateCode", "facts"), now);
         var query = new StaffTerminationPreview("T2");
-        var plan = new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), POPULATION, scope.stamp());
+        var plan = new ResolvedPlan(planId, 0, query, List.of(), POPULATION, scope.stamp());
         var completed = new SemanticConversationState(2, VERSION, Phase.COMPLETED, UUID.randomUUID(),
                 List.of(query), List.of(), List.of(), null, null, List.of(plan), List.of(plan),
                 ReferenceTask.empty(), Scope.CURRENT);
@@ -160,5 +167,28 @@ class ChatbotStaffTerminationConfirmationTest {
         verify(turns, never()).saveAndFlush(any());
     }
 
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no_read", "another_intent", "wrong_population", "partial", "mixed",
+            "unrelated_reference", "missing_approval", "foreign_plan", "old_principal"})
+    void onlyTheCompleteCurrentPreviewCanAuthorizeTheWrite(String fault) {
+        var proofScope = fault.equals("old_principal")
+                ? new AccessScope(90L, OWNER, "MANAGER", List.of(), List.of(), true) : scope;
+        var approval = fault.equals("missing_approval") ? null : new StaffTerminationApproval(
+                previewId, fault.equals("foreign_plan") ? UUID.randomUUID() : planId, new StaffTerminationTarget(STAFF, ACCOUNT, VERSION));
+        SemanticQuery read = fault.equals("another_intent") ? new SemanticQuery.ActiveCount(true) : new StaffTerminationPreview(null);
+        var section = new OutputScope(read, fault.equals("wrong_population") ? "other" : POPULATION,
+                fault.equals("unrelated_reference") ? List.of(new CanonicalReference(Kind.CLASS, 71L)) : List.of(),
+                proofScope, now, !fault.equals("partial"), 2, approval);
+        var output = new OutputDocument(2, "output_authorization", 1, "0".repeat(64),
+                fault.equals("no_read") ? CompletionKind.NO_READ : CompletionKind.READ,
+                "preview", "a".repeat(64), fault.equals("no_read") ? List.of() : List.of(section),
+                fault.equals("mixed") ? List.of(new OutputNotice(null, List.of(), scope)) : List.of());
+        when(evidence.loadOutput(latest)).thenReturn(Optional.of(output));
+
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "key", previewId)).isInstanceOf(AiException.class);
+        verifyNoInteractions(accounts, staff);
+        verify(turns, never()).saveAndFlush(any());
+    }
 
 }

@@ -335,6 +335,77 @@ class LegacyChatbotScopeTest {
         verify(assignments).getChatbotSubmissionStats(TENANT, 31L, List.of(21L));
     }
 
+    @Test
+    void ambiguousAssignmentsRequireAChoiceBeforeReadingAnyRoster() {
+        seedInstructor();
+        var first = new AssignmentService.ChatbotAssignmentData(31L, "독해", 11L, "A반");
+        var second = new AssignmentService.ChatbotAssignmentData(32L, "독해", 11L, "A반");
+        when(assignments.searchChatbotAssignments(TENANT, List.of(11L), "독해", 0, 50))
+                .thenReturn(List.of(first, second));
+        var subject = turn("독해 과제 제출 현황");
+        var ambiguous = read(subject, "resolve_assignment", Map.of("query", "독해"), "match", INSTRUCTOR);
+        assertThat(ambiguous.outcome()).isEqualTo("ambiguous");
+        var context = subject.getConversation().getContextJson();
+        assertThat(context.path("candidateMappings").size()).isEqualTo(2);
+        assertThat(context.path("selectedAssignmentId").isMissingNode()).isTrue();
+
+        var rejected = read(subject, "assignment_submission_statistics",
+                Map.of("selectionHandle", "stale-handle"), "invalid-choice", INSTRUCTOR);
+        assertThat(rejected.outcome()).isEqualTo("denied");
+        verify(assignments, never()).getAssignment(anyString(), anyLong());
+
+        String selected = context.path("candidateMappings").get(1).path("handle").asText();
+        when(assignments.getAssignment(TENANT, 32L)).thenReturn(Optional.of(
+                new AssignmentService.AssignmentData(32L, "독해", "ACTIVE", null, null)));
+        when(assignments.getChatbotSubmissionStats(TENANT, 32L, List.of(21L)))
+                .thenReturn(new AssignmentService.ChatbotAssignmentStatsData(0, 0, List.of(), List.of()));
+        when(students.getStudentsByIds(TENANT, List.of())).thenReturn(studentList(List.of()));
+        var scoped = read(subject, "assignment_submission_statistics", Map.of("selectionHandle", selected), "selected", INSTRUCTOR);
+        assertThat(scoped.outcome()).isEqualTo("empty");
+        var updated = subject.getConversation().getContextJson();
+        assertThat(updated.path("selectedAssignmentId").asLong()).isEqualTo(32L);
+        assertThat(updated.has("candidateMappings")).isFalse();
+        assertThat(updated.path("selectedHandles").get(0).asText()).isEqualTo(selected);
+        verify(assignments, never()).getAssignment(TENANT, 31L);
+    }
+
+    @Test
+    void directAssignmentLookupDistinguishesAnAmbiguousNameFromAnUnavailableAssignment() {
+        when(classes.getAllClasses(TENANT, 0, 50)).thenReturn(new ClassListData(List.of(A, B), 2, 0, 50));
+        var first = new AssignmentService.ChatbotAssignmentData(31L, "독해", 11L, "A반");
+        var second = new AssignmentService.ChatbotAssignmentData(32L, "독해", 12L, "B반");
+        when(assignments.searchChatbotAssignments(TENANT, List.of(11L, 12L), "독해", 0, 50)).thenReturn(
+                List.of(), List.of(first, second), List.of(first));
+        String operation = "assignment_submission_statistics";
+        var args = Map.<String, Object>of("query", "독해");
+        assertThat(read(turn("독해 과제"), operation, args, "missing-name", "MANAGER").outcome()).isEqualTo("not_found");
+        assertThat(read(turn("독해 과제"), operation, args, "duplicate-name", "MANAGER").outcome()).isEqualTo("ambiguous");
+        assertThat(read(turn("독해 과제"), operation, args, "deleted-data", "MANAGER").outcome()).isEqualTo("not_found");
+        assertThat(read(turn("독해 과제"), operation, args, "student-session", "STUDENT").outcome()).isEqualTo("denied");
+        verify(assignments).getAssignment(TENANT, 31L);
+        verify(assignments, never()).getAssignment(TENANT, 32L);
+        verify(assignments, never()).getChatbotSubmissionStats(anyString(), anyLong());
+        verifyNoInteractions(students);
+    }
+
+    @Test
+    void aClassChoiceUsesItsOwnHandleAndDoesNotReuseTheExamSelectedEarlier() {
+        seedInstructor();
+        when(classes.getClass(TENANT, 11L)).thenReturn(Optional.of(A));
+        var subject = turn("A반 수강생");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("selectedExamId", 76L)));
+        var proposed = read(subject, "class_members", Map.of("query", "A반"), "match", INSTRUCTOR);
+        assertThat(proposed.outcome()).isEqualTo("success");
+        String handle = subject.getConversation().getContextJson().path("candidateMappings").get(0).path("handle").asText();
+        var roster = read(subject, "class_members", Map.of("selectionHandle", handle), "confirmed", INSTRUCTOR);
+        assertThat(roster.scope()).isEqualTo("current members of A반");
+        assertThat(roster.data()).containsEntry("students", List.of(new ChatbotStudentData(21L, ACTIVE.studentName(), true)));
+        var state = subject.getConversation().getContextJson();
+        assertThat(state.path("selectedClassId").asLong()).isEqualTo(11L);
+        assertThat(state.path("selectedExamId").asLong()).isEqualTo(76L);
+        verifyNoInteractions(exams);
+    }
+
     private void storeProof(ChatbotTurn subject, String scope, Map<String, Object> data) {
         subject.replaceEvidence(mapper.valueToTree(new EvidenceResponse("roster", "success", "complete", scope, now, data)));
     }

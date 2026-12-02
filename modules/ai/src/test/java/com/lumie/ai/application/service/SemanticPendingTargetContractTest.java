@@ -4,10 +4,17 @@ import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticQuery.Target;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
+import com.lumie.ai.application.dto.response.SemanticConversationState.AuthorizationStamp;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Binding;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticConversationState.PendingSlot;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
+import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Resource;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Slot;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -77,5 +84,84 @@ class SemanticPendingTargetContractTest {
         assertThat(resumed.pendingSlots()).isEmpty();
         assertThat(resumed.activeTask()).containsExactly(example.resumed());
         assertThat(resumed.scopeMention()).isEqualTo(Scope.CURRENT);
+    }
+
+    static Stream<SemanticQuery> independentQueries() {
+        var name = STUDENT.name();
+        var className = CLASS.name();
+        return Stream.of(
+                new SemanticQuery.CurrentTenantIdentity(),
+                new SemanticQuery.CurrentTenantBranding(SemanticQuery.BrandingProjection.LOGO),
+                new SemanticQuery.CurrentAccountDetails(SemanticQuery.AccountProjection.ROLE),
+                new SemanticQuery.TenantRenameGuard(),
+                new SemanticQuery.TenantDeletionGuard(),
+                new SemanticQuery.SchedulePreview(2, 9, 30, "보충 수업 알림"),
+                new SemanticQuery.WeeklyAnalysisRequirements(2),
+                new SemanticQuery.SchedulePolicy(),
+                new SemanticQuery.SummaryScopeRequirements(),
+                new SemanticQuery.StaffOnLeave(),
+                new SemanticQuery.StaffActivation("가상 강사"),
+                new SemanticQuery.StaffTerminationPreview("가상 강사"),
+                new SemanticQuery.ActiveStaffCount(true),
+                new SemanticQuery.ActiveList(true, 0),
+                new SemanticQuery.UnenrolledActiveStudents(true),
+                new SemanticQuery.WithdrawalsThisMonth(),
+                new SemanticQuery.InstructorClasses("가상 강사"),
+                new SemanticQuery.StudentClasses(name),
+                new SemanticQuery.ClassInstructor(className),
+                new SemanticQuery.ClassEnrollmentPreview(name, className),
+                new SemanticQuery.ClassCancellationNoticePreview(className),
+                new SemanticQuery.ClassRemovalAnnouncementImpact(className),
+                new SemanticQuery.AnnouncementGroups(className),
+                new SemanticQuery.AnnouncementTargetNames(ANNOUNCEMENT.name()),
+                new SemanticQuery.ClassAnnouncementsLastWeek(className),
+                new SemanticQuery.QuestionAuthorCheck(QUESTION.name()),
+                new SemanticQuery.QnaUnanswered(24, true),
+                new SemanticQuery.QnaCategory("보충"),
+                new SemanticQuery.RecentReviews(),
+                new SemanticQuery.ReviewPopup(),
+                new SemanticQuery.ReviewAcademyScope(),
+                new SemanticQuery.ReviewAverageRating(),
+                new SemanticQuery.ReviewDeleteGuard(),
+                new SemanticQuery.AnnouncementDraft("휴강 안내", "휴강 일정을 알립니다."),
+                new SemanticQuery.ExamRegistrationCheck(EXAM.name()),
+                new SemanticQuery.ExamPassRateCoverage(EXAM.name()),
+                new SemanticQuery.ExamAndQnaOverview(EXAM.name()),
+                new SemanticQuery.RelativeClassGradeProjection(EXAM.name(), className, 5),
+                new SemanticQuery.ReportGenerationPreview(EXAM.name()),
+                new SemanticQuery.OmrIdentityLinkPolicy(),
+                new SemanticQuery.OmrDuplicatePolicy(),
+                new SemanticQuery.AssignmentSubmissionRate(ASSIGNMENT.name()),
+                new SemanticQuery.AssignmentUnsubmitted(ASSIGNMENT.name()),
+                new SemanticQuery.AssignmentRecipientHistory(ASSIGNMENT.name(), name),
+                new SemanticQuery.AssignmentRecipientEligibility(ASSIGNMENT.name(), name, className),
+                new SemanticQuery.AssignmentUnsubmittedHistory(ASSIGNMENT.name(), Instant.EPOCH),
+                new SemanticQuery.AssignmentScoreComparison(ASSIGNMENT.name(), name),
+                new SemanticQuery.AssignmentAtomicRead(SemanticQuery.AssignmentAtomicOperation.SUBMISSION_SCORE, "11", "21", null));
+    }
+
+    @ParameterizedTest
+    @MethodSource("independentQueries")
+    void anIndependentQueryCannotConsumeAPendingStudentChoiceOrBorrowItsBinding(SemanticQuery independent) {
+        var studentSlot = new PendingSlot(0, Slot.STUDENT, 0);
+        var pendingQuery = new SemanticQuery.FindStudent(null);
+        var current = SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(pendingQuery), Scope.CURRENT);
+        var pending = SemanticContextTransitions.waitForTarget(current, studentSlot);
+        assertThatThrownBy(() -> SemanticContextTransitions.resume(pending, List.of(independent), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        var separate = SemanticContextTransitions.begin(pending, List.of(independent), Scope.CURRENT);
+        assertThat(separate.taskId()).isNotEqualTo(pending.taskId());
+        assertThat(separate.pendingSlots()).isEmpty();
+        var unrelated = new Binding(studentSlot, new Resource(Kind.STUDENT, 21L, STUDENT.name(), List.of()));
+        var forged = new ResolvedPlan(UUID.randomUUID(), 0, independent, List.of(unrelated), "reader_population",
+                new AuthorizationStamp(7L, 41L, "OWNER", List.of()));
+        assertThatThrownBy(() -> SemanticContextTransitions.resolved(separate, List.of(forged)))
+                .isInstanceOf(IllegalArgumentException.class);
+        var boundByReader = new ResolvedPlan(UUID.randomUUID(), 0, independent, List.of(), "reader_population",
+                new AuthorizationStamp(7L, 41L, "OWNER", List.of()));
+        var prepared = SemanticContextTransitions.resolved(separate, List.of(boundByReader));
+        assertThat(prepared.phase()).isEqualTo(Phase.READY);
+        assertThat(prepared.selectedRefs()).isEmpty();
     }
 }

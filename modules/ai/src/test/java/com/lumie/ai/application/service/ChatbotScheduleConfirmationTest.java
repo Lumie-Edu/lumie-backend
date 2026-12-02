@@ -13,12 +13,15 @@ import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ReferenceTask;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
+import com.lumie.ai.application.dto.response.SemanticExecution.CanonicalReference;
 import com.lumie.ai.application.dto.response.SemanticExecution.CompletionKind;
 import com.lumie.ai.application.dto.response.SemanticExecution.OutputDocument;
+import com.lumie.ai.application.dto.response.SemanticExecution.OutputNotice;
 import com.lumie.ai.application.dto.response.SemanticExecution.OutputScope;
 import com.lumie.ai.application.port.out.ChatbotConversationPersistencePort;
 import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
@@ -36,6 +39,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -162,5 +167,25 @@ class ChatbotScheduleConfirmationTest {
         when(conversations.findByIdAndOwnerIdForUpdate(CONVERSATION, OWNER)).thenReturn(Optional.empty());
         assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
         verify(schedules, never()).create(any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no_read", "other_population", "incomplete", "mixed", "another_actor", "unrelated_reference"})
+    void staleOrMixedReadProofCannotRegisterTheSchedule(String fault) {
+        var proofActor = fault.equals("another_actor")
+                ? new AccessScope(90L, OWNER + 1, "OWNER", List.of(), List.of(), true) : scope;
+        var proof = new OutputScope(new SemanticQuery.SchedulePreview(null, null, null, null),
+                fault.equals("other_population") ? "another_scope" : POPULATION,
+                fault.equals("unrelated_reference") ? List.of(new CanonicalReference(Kind.CLASS, 11L)) : List.of(),
+                proofActor, now, !fault.equals("incomplete"));
+        var output = new OutputDocument(2, "output_authorization", 1, "0".repeat(64),
+                fault.equals("no_read") ? CompletionKind.NO_READ : CompletionKind.READ,
+                "preview", "0".repeat(64), fault.equals("no_read") ? List.of() : List.of(proof),
+                fault.equals("mixed") ? List.of(new OutputNotice(null, List.of(), scope)) : List.of());
+        when(evidence.loadOutput(latest)).thenReturn(Optional.of(output));
+
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
+        verify(schedules, never()).create(any(), any(), any());
+        verify(turns, never()).saveAndFlush(any());
     }
 }

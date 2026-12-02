@@ -2,9 +2,11 @@ package com.lumie.ai.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
+import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticQuery.ClassCancellationNoticePreview;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Phase;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ReferenceTask;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
@@ -25,6 +27,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -156,6 +160,36 @@ class ChatbotAnnouncementPublicationConfirmationTest {
             assertThatThrownBy(() -> service.confirm(CONVERSATION, invalid, previewId)).isInstanceOf(AiException.class);
         }
         verifyNoInteractions(conversations, publications);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no_read", "other_domain", "wrong_population", "mixed", "another_actor", "unrelated_reference"})
+    void aReadFromAnotherScopeOrActorCannotPublishTheAnnouncement(String fault) {
+        var proofActor = fault.equals("another_actor")
+                ? new AccessScope(90L, OWNER + 1, "OWNER", List.of(), List.of(), true) : principal;
+        SemanticQuery outputQuery = fault.equals("other_domain")
+                ? new SemanticQuery.AnnouncementDraft(null, null) : new ClassCancellationNoticePreview(null);
+        var approval = new ClassCancellationNoticeApproval(previewId, plan.id(), target);
+        var proof = new OutputScope(outputQuery, fault.equals("wrong_population") ? "announcement_draft" : POPULATION,
+                fault.equals("unrelated_reference") ? List.of(new CanonicalReference(Kind.CLASS, 52L)) : List.of(),
+                proofActor, now, true, 2, null, null, null, approval);
+        var output = new OutputDocument(2, "output_authorization", 1, "0".repeat(64),
+                fault.equals("no_read") ? CompletionKind.NO_READ : CompletionKind.READ,
+                "preview", "0".repeat(64), fault.equals("no_read") ? List.of() : List.of(proof),
+                fault.equals("mixed") ? List.of(new OutputNotice(null, List.of(), principal)) : List.of());
+        when(evidence.loadOutput(latest)).thenReturn(Optional.of(output));
+
+        rejected(previewId);
+        verifyNoInteractions(targets, publications);
+    }
+
+    @Test
+    void nonexistentOrExpiredConversationCannotPublishItsPastPreview() {
+        conversation.renewExpiration(now.minusSeconds(1));
+        rejected(previewId);
+        when(conversations.findByIdAndOwnerIdForUpdate(CONVERSATION, OWNER)).thenReturn(Optional.empty());
+        rejected(previewId);
+        verifyNoInteractions(targets, publications);
     }
 
     private void rejected(UUID id) {
