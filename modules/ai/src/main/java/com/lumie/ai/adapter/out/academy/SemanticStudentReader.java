@@ -28,7 +28,7 @@ public class SemanticStudentReader implements SemanticDomainReader {
     private final SemanticReferenceResolver resolver;
     private final int pageSize;
     public SemanticStudentReader(StudentService students,SemanticStudentIdentityLookup identities,ClassService classes,ExamService exams,SemanticReferenceResolver resolver,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize<1 || pageSize>50) throw new IllegalArgumentException("Invalid assistant page size");
         this.students=students;this.identities=identities;this.classes=classes;this.exams=exams;this.resolver=resolver;this.pageSize=pageSize;
     }
@@ -43,15 +43,15 @@ public class SemanticStudentReader implements SemanticDomainReader {
         var resolved=resolver.resolve(mention,slot,Kind.STUDENT,false,state,name -> {
             List<Long> allowed=permissions(scope);
             if (target.className()!=null) {
-                var matches=classes.findExactAssistantClasses(slug,target.className(),scope.role().equals("INSTRUCTOR")?scope.classIds():null);
+                var matches=classes.findExactChatbotClasses(slug,target.className(),scope.role().equals("INSTRUCTOR")?scope.classIds():null);
                 if (matches.totalCount()>20 || !matches.complete()) return new SemanticReferenceResolver.Matches(List.of(),false);
-                var ids=matches.classes().stream().map(ClassService.AssistantClassMatch::id).toList();
-                allowed=ids.isEmpty()?List.of():classes.getAssistantCurrentCohort(slug,ids,allowed).studentIds();
+                var ids=matches.classes().stream().map(ClassService.ChatbotClassMatch::id).toList();
+                allowed=ids.isEmpty()?List.of():classes.getChatbotCurrentCohort(slug,ids,allowed).studentIds();
             }
             var matches=identities.findExact(name,allowed);
             if (!matches.complete()) return new SemanticReferenceResolver.Matches(List.of(),false);
             var candidates=matches.students();
-            var ids=candidates.stream().map(StudentService.AssistantStudentData::id).toList();
+            var ids=candidates.stream().map(StudentService.ChatbotStudentData::id).toList();
             var memberships=ids.isEmpty() || target.className()==null || query instanceof SemanticQuery.StudentScores
                     ?List.<ClassService.EnrolledClassData>of():classes.getEnrolledClassesForStudents(slug,ids);
             var refs=candidates.stream().map(row -> {
@@ -77,10 +77,10 @@ public class SemanticStudentReader implements SemanticDomainReader {
         if (query instanceof SemanticQuery.StudentScores scores && scores.exam()!=null) {
             var examSlot=new PendingSlot(index,Slot.EXAM,0);
             var exam=resolver.resolve(scores.exam(),examSlot,Kind.EXAM,false,state,name -> {
-                var matches=exams.findExactAssistantExams(slug,name,permissions(scope));
+                var matches=exams.findExactChatbotExams(slug,name,permissions(scope));
                 return new SemanticReferenceResolver.Matches(matches.exams().stream().map(row -> new Resource(Kind.EXAM,row.id(),row.name(),
                         row.createdAt()==null?List.of():List.of("등록: "+row.createdAt()))).toList(),matches.totalCount()<=20 && matches.exams().size()==matches.totalCount());
-            },ref -> exams.getAssistantExam(slug,ref.id(),permissions(scope)).map(row -> new Resource(Kind.EXAM,row.id(),row.name(),List.of())));
+            },ref -> exams.getChatbotExam(slug,ref.id(),permissions(scope)).map(row -> new Resource(Kind.EXAM,row.id(),row.name(),List.of())));
             if (exam.unresolved()!=null) return exam.unresolved();
             exam.resources().forEach(ref -> refs.add(new Binding(examSlot,ref)));
         }
@@ -93,7 +93,7 @@ public class SemanticStudentReader implements SemanticDomainReader {
     private boolean permitsStudent(SemanticQuery query,long id,AccessScope scope) {
         if (scope.role().equals("INSTRUCTOR") && !scope.studentIds().contains(id)) return false;
         String slug=TenantContextHolder.getRequiredTenant();
-        boolean active=students.findActiveAssistantIdentity(id)
+        boolean active=students.findActiveChatbotIdentity(id)
                 .filter(row -> Long.valueOf(id).equals(row.studentId())).isPresent();
         if (!active) return false;
         var mention=studentTarget(query);
@@ -112,7 +112,7 @@ public class SemanticStudentReader implements SemanticDomainReader {
         if (!supports(query)) return false;
         return switch(target.kind()) {
             case STUDENT -> permitsStudent(query,target.id(),scope);
-            case EXAM -> query instanceof SemanticQuery.StudentScores && exams.getAssistantExam(TenantContextHolder.getRequiredTenant(),target.id(),permissions(scope))
+            case EXAM -> query instanceof SemanticQuery.StudentScores && exams.getChatbotExam(TenantContextHolder.getRequiredTenant(),target.id(),permissions(scope))
                     .filter(exam -> Long.valueOf(target.id()).equals(exam.id())).isPresent();
             default -> false;
         };
@@ -150,7 +150,7 @@ public class SemanticStudentReader implements SemanticDomainReader {
         boolean more=false;
         int last=query.page();
         for (int page=query.page();page<=3;page++) {
-            var batch=exams.getAssistantStudentHistory(TenantContextHolder.getRequiredTenant(),student.id(),examId,page,pageSize);
+            var batch=exams.getChatbotStudentHistory(TenantContextHolder.getRequiredTenant(),student.id(),examId,page,pageSize);
             if (batch.page()!=page || batch.size()!=pageSize || (total!=null && total!=batch.totalCount())) throw mismatch();
             total=batch.totalCount();
             for (var row:batch.scores()) {

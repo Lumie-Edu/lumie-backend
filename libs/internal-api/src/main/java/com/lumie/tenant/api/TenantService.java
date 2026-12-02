@@ -7,15 +7,15 @@ import java.util.Optional;
 public interface TenantService {
 
     /** Minimal read scoped to the current authenticated tenant context. */
-    Optional<String> getCurrentAssistantIdentity();
+    Optional<String> getCurrentChatbotIdentity();
 
     /** Does not disclose storage keys or fetch the logo object. */
-    Optional<AssistantBranding> getCurrentAssistantBranding();
+    Optional<ChatbotBranding> getCurrentChatbotBranding();
 
-    Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested);
+    Optional<ChatbotBranding> getCurrentChatbotBranding(BrandingField requested);
     enum BrandingField { DISPLAY_NAME, LOGO }
 
-    record AssistantBranding(String displayName, boolean hasLogo) {}
+    record ChatbotBranding(String displayName, boolean hasLogo) {}
 
     Optional<TenantData> getTenant(Long tenantId);
 

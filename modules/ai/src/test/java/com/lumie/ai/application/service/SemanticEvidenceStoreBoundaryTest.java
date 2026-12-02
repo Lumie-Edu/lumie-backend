@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -18,9 +18,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SemanticEvidenceStoreBoundaryTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
     private final SemanticEvidenceStore store=new SemanticEvidenceStore(mapper);
-    private AcademyAssistantTurn completed() {
-        var now=Instant.now();var conversation=new AcademyAssistantConversation(41L,"fixture",now.plusSeconds(3600));
-        var turn=new AcademyAssistantTurn(conversation,41L,"fixture","hash","question",null,now.plusSeconds(45));
+    private ChatbotTurn completed() {
+        var now=Instant.now();var conversation=new ChatbotConversation(41L,"fixture",now.plusSeconds(3600));
+        var turn=new ChatbotTurn(conversation,41L,"fixture","hash","question",null,now.plusSeconds(45));
         turn.claim(now,now.plusSeconds(15));turn.complete(mapper.createObjectNode().put("semanticVersion",2).put("templateCode","unavailable").put("text","stored"),now);
         return turn;
     }

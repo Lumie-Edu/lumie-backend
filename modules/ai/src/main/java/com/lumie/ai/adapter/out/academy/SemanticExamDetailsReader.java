@@ -10,8 +10,8 @@ import com.lumie.ai.application.service.SemanticReferenceResolver;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.GradeMode;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.GradeMode;
 import com.lumie.exam.api.ExamService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SemanticExamDetailsReader implements SemanticDomainReader {
     private final ExamService exams;
-    private final ExamAssistantService details;
+    private final ExamChatbotService details;
     private final SemanticReferenceResolver resolver;
 
     private enum Operation {
@@ -131,7 +131,7 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
             return new SemanticReferenceResolver.Matches(rows.stream().map(this::purposeResource).toList(), rows.size() <= 20);
         }
         if (operation.kind == Kind.EXAM) {
-            var matches = exams.findExactAssistantExams(TenantContextHolder.getRequiredTenant(), name, null);
+            var matches = exams.findExactChatbotExams(TenantContextHolder.getRequiredTenant(), name, null);
             var resources = matches.exams().stream().map(this::examResource).toList();
             return new SemanticReferenceResolver.Matches(resources, matches.totalCount() == resources.size() && resources.size() <= 20);
         }
@@ -143,7 +143,7 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
     private Optional<Resource> current(SemanticQuery query, Operation operation, long id) {
         return switch (operation) {
             case PURPOSE -> details.purposeExam(id, purpose((PurposeExam) query)).map(this::purposeResource);
-            case GRADE, PASS -> exams.getAssistantExam(TenantContextHolder.getRequiredTenant(), id, null)
+            case GRADE, PASS -> exams.getChatbotExam(TenantContextHolder.getRequiredTenant(), id, null)
                     .map(this::examResource);
             case OMR -> details.omrJobExists(id) ? Optional.of(jobResource(Kind.GRADING_JOB, id, "J")) : Optional.empty();
             case REPORT -> details.reportJobExists(id) ? Optional.of(jobResource(Kind.REPORT_JOB, id, "RJ")) : Optional.empty();
@@ -223,7 +223,7 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
         String result = label + " 채점 " + state + " · 처리 " + value.processed() + "/" + value.total()
                 + "장 · 성공 " + value.succeeded() + "장 · 실패 " + value.failed()
                 + "장 · 저장된 공식 성적 " + value.saved() + "건";
-        return value.state() == ExamAssistantService.JobState.FAILED
+        return value.state() == ExamChatbotService.JobState.FAILED
                 ? result + " · 채점 실패만으로 학생 점수를 0점으로 판정할 수 없습니다." : result;
     }
 
@@ -235,11 +235,11 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
         return label + " 리포트에 다운로드할 수 있는 완료 파일이 없습니다.";
     }
 
-    private Resource purposeResource(ExamAssistantService.ExamReference row) {
+    private Resource purposeResource(ExamChatbotService.ExamReference row) {
         return new Resource(Kind.EXAM, row.id(), row.name(), List.of(row.purpose().name()));
     }
 
-    private Resource examResource(ExamService.AssistantExamDescriptor row) {
+    private Resource examResource(ExamService.ChatbotExamDescriptor row) {
         return new Resource(Kind.EXAM, row.id(), row.name(),
                 row.createdAt() == null ? List.of(row.category()) : List.of(row.category(), "등록: " + row.createdAt()));
     }
@@ -273,8 +273,8 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
         };
     }
 
-    private static ExamAssistantService.ExamPurpose purpose(PurposeExam query) {
-        return ExamAssistantService.ExamPurpose.valueOf(query.purpose().name());
+    private static ExamChatbotService.ExamPurpose purpose(PurposeExam query) {
+        return ExamChatbotService.ExamPurpose.valueOf(query.purpose().name());
     }
 
     private static Operation operation(SemanticQuery query) {

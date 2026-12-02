@@ -15,7 +15,7 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.api.ContentChatbotService;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -35,7 +35,7 @@ import java.util.List;
 public class SemanticClassAnnouncementsLastWeekReader implements SemanticDomainReader {
     private static final String POPULATION = "class_announcements_last_week";
     private final ClassService classes;
-    private final ContentAssistantService content;
+    private final ContentChatbotService content;
     private final AuthService accounts;
 
     @Override
@@ -88,7 +88,7 @@ public class SemanticClassAnnouncementsLastWeekReader implements SemanticDomainR
     private ClassAnnouncementsLastWeekEvidence impact(String className, Instant now) {
         LocalDate end = now.atZone(SEOUL).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate start = end.minusWeeks(1);
-        var matches = classes.findExactAssistantClasses(TenantContextHolder.getRequiredTenant(), className, null);
+        var matches = classes.findExactChatbotClasses(TenantContextHolder.getRequiredTenant(), className, null);
         if (matches.totalCount() != 1 || matches.classes().size() != 1) {
             return new ClassAnnouncementsLastWeekEvidence(matches.totalCount() == 0
                     ? AnnouncementGroupsOutcome.NOT_FOUND : AnnouncementGroupsOutcome.AMBIGUOUS,

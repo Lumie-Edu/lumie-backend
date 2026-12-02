@@ -48,8 +48,6 @@ class BackendHexagonalArchitectureTest {
                     "com.lumie.notification.adapter.out.config.SmsProperties"),
             pair("com.lumie.notification.application.service.SmsWebhookService",
                     "com.lumie.notification.adapter.out.config.SmsProperties$Solapi"),
-            pair("com.lumie.ai.adapter.in.web.ChatController",
-                    "com.lumie.ai.adapter.out.external.ChatbotClient"),
             pair("com.lumie.exam.adapter.in.web.JoossamengAiReportController",
                     "com.lumie.exam.adapter.out.external.JoossamengAiReportClient"),
             pair("com.lumie.notification.application.service.SmsQueryService",

@@ -14,7 +14,7 @@ import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
-import com.lumie.ai.application.service.AcademyAssistantReportTargets;
+import com.lumie.ai.application.service.ChatbotReportTargets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -28,7 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticReportGenerationPreviewReader implements SemanticDomainReader {
     private static final String POPULATION = "report_generation_preview";
-    private final AcademyAssistantReportTargets targets;
+    private final ChatbotReportTargets targets;
     private final AuthService accounts;
 
     @Override

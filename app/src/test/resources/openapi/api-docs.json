@@ -1205,35 +1205,6 @@
         "required" : [ "currentAnswer", "proposedAnswer" ],
         "type" : "object"
       },
-      "ChatReplyResponse" : {
-        "properties" : {
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "pendingAction" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "conversationId", "message", "pendingAction" ],
-        "type" : "object"
-      },
-      "ChatRequest" : {
-        "properties" : {
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "message" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "message" ],
-        "type" : "object"
-      },
       "ChoiceDistributionResponse" : {
         "properties" : {
           "examId" : {
@@ -1999,19 +1970,6 @@
         "required" : [ "orderId", "paymentKey" ],
         "type" : "object"
       },
-      "ConfirmRequest" : {
-        "properties" : {
-          "confirmed" : {
-            "type" : "boolean"
-          },
-          "messageId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "messageId" ],
-        "type" : "object"
-      },
       "ContentAudience" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -2119,46 +2077,6 @@
         } ],
         "type" : "object"
       },
-      "ConversationDetailResponse" : {
-        "properties" : {
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "isActive" : {
-            "type" : "boolean"
-          },
-          "messages" : {
-            "items" : {
-              "$ref" : "#/components/schemas/MessageResponse"
-            },
-            "type" : "array"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "createdAt", "id", "isActive", "messages", "title", "updatedAt" ],
-        "type" : "object"
-      },
-      "ConversationIdResponse" : {
-        "properties" : {
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "conversationId" ],
-        "type" : "object"
-      },
       "ConversationItem" : {
         "properties" : {
           "contextVersion" : {
@@ -2212,27 +2130,6 @@
           }
         },
         "required" : [ "contextVersion", "conversationId" ],
-        "type" : "object"
-      },
-      "ConversationSummaryResponse" : {
-        "properties" : {
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "createdAt", "id", "title", "updatedAt" ],
         "type" : "object"
       },
       "Count" : {
@@ -2424,25 +2321,6 @@
           }
         },
         "required" : [ "commentContent" ],
-        "type" : "object"
-      },
-      "CreateConversationRequest" : {
-        "properties" : {
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
         "type" : "object"
       },
       "CreateExamQuestionTypeRequest" : {
@@ -4211,18 +4089,6 @@
         "required" : [ "grade", "resultCount", "score" ],
         "type" : "object"
       },
-      "HistoryResponse" : {
-        "properties" : {
-          "messages" : {
-            "items" : {
-              "$ref" : "#/components/schemas/MessageDto"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "messages" ],
-        "type" : "object"
-      },
       "Identified" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -4532,9 +4398,6 @@
         "required" : [ "jobId", "statusUrl" ],
         "type" : "object"
       },
-      "JsonNode" : {
-        "type" : "object"
-      },
       "LegacyReadArguments" : {
         "additionalProperties" : false,
         "properties" : {
@@ -4581,64 +4444,6 @@
           }
         },
         "required" : [ "password", "userLoginId" ],
-        "type" : "object"
-      },
-      "MessageDto" : {
-        "properties" : {
-          "content" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "pendingAction" : {
-            "type" : "string"
-          },
-          "role" : {
-            "type" : "string"
-          },
-          "toolCallId" : {
-            "type" : "string"
-          },
-          "toolCalls" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "content", "id", "pendingAction", "role", "toolCallId", "toolCalls" ],
-        "type" : "object"
-      },
-      "MessageIdResponse" : {
-        "properties" : {
-          "messageId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "messageId" ],
-        "type" : "object"
-      },
-      "MessageResponse" : {
-        "properties" : {
-          "content" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "pendingAction" : {
-            "type" : "string"
-          },
-          "role" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "content", "createdAt", "id", "pendingAction", "role" ],
         "type" : "object"
       },
       "ModelContext" : {
@@ -5402,37 +5207,6 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/ClassResponse"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "perPage" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "total" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
-        "type" : "object"
-      },
-      "PageResponseConversationSummaryResponse" : {
-        "properties" : {
-          "hasNext" : {
-            "type" : "boolean"
-          },
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/ConversationSummaryResponse"
             },
             "type" : "array"
           },
@@ -6601,25 +6375,6 @@
         "required" : [ "thresholdHours", "unansweredOverdueCount" ],
         "type" : "object"
       },
-      "QueryRequest" : {
-        "properties" : {
-          "sql" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "Question" : {
         "properties" : {
           "correctAnswer" : {
@@ -7424,60 +7179,6 @@
         "required" : [ "code", "column", "message", "rowNumber", "value" ],
         "type" : "object"
       },
-      "SaveMessageRequest" : {
-        "properties" : {
-          "content" : {
-            "type" : "string"
-          },
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "role" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "toolCallId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "SavePendingActionRequest" : {
-        "properties" : {
-          "arguments" : {
-            "$ref" : "#/components/schemas/JsonNode"
-          },
-          "conversationId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "toolName" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "ScheduleInputDraft" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/SemanticQuery"
@@ -7660,15 +7361,6 @@
           }
         },
         "required" : [ "cancelledAt", "conversationId", "dayOfWeek", "hour", "lastDeliveredAt", "minute", "nextRunAt", "scheduleId", "text", "timeZone" ],
-        "type" : "object"
-      },
-      "SchemaResponse" : {
-        "properties" : {
-          "description" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "description" ],
         "type" : "object"
       },
       "ScoreBand" : {
@@ -9318,40 +9010,6 @@
         "required" : [ "createdAt", "displayName", "id", "instituteName", "logoUrl", "name", "onboardingCompletedAt", "phone", "plan", "preferredGradeScale", "slug", "status", "subjects", "updatedAt" ],
         "type" : "object"
       },
-      "ToolExecuteRequest" : {
-        "properties" : {
-          "arguments" : {
-            "$ref" : "#/components/schemas/JsonNode"
-          },
-          "tenantId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tenantSlug" : {
-            "type" : "string"
-          },
-          "userId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "ToolResultResponse" : {
-        "properties" : {
-          "data" : {
-            "type" : "string"
-          },
-          "error" : {
-            "type" : "string"
-          },
-          "success" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "data", "error", "success" ],
-        "type" : "object"
-      },
       "TopIncorrectQuestion" : {
         "description" : "오답률 상위 문항 목록. 채점 데이터가 없으면 빈 배열.",
         "properties" : {
@@ -10202,7 +9860,7 @@
   },
   "openapi" : "3.0.1",
   "paths" : {
-    "/internal/academy-assistant/callback" : {
+    "/internal/chatbot/callback" : {
       "post" : {
         "operationId" : "complete",
         "requestBody" : {
@@ -10227,10 +9885,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "internal-academy-assistant-controller" ]
+        "tags" : [ "internal-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/turns/{turnId}/claim" : {
+    "/internal/chatbot/turns/{turnId}/claim" : {
       "post" : {
         "operationId" : "claim",
         "parameters" : [ {
@@ -10264,10 +9922,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "internal-academy-assistant-controller" ]
+        "tags" : [ "internal-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/turns/{turnId}/failure" : {
+    "/internal/chatbot/turns/{turnId}/failure" : {
       "post" : {
         "operationId" : "fail",
         "parameters" : [ {
@@ -10301,10 +9959,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "internal-academy-assistant-controller" ]
+        "tags" : [ "internal-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/turns/{turnId}/read" : {
+    "/internal/chatbot/turns/{turnId}/read" : {
       "post" : {
         "operationId" : "read",
         "parameters" : [ {
@@ -10338,10 +9996,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "internal-academy-assistant-controller" ]
+        "tags" : [ "internal-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/callback" : {
+    "/internal/chatbot/v2/callback" : {
       "post" : {
         "operationId" : "complete",
         "requestBody" : {
@@ -10366,10 +10024,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/claim" : {
+    "/internal/chatbot/v2/turns/{turnId}/claim" : {
       "post" : {
         "operationId" : "claim",
         "parameters" : [ {
@@ -10383,7 +10041,7 @@
         }, {
           "description" : "Context representation only; absent or 2 preserves the legacy field set, 3 includes nullable choiceSlot.",
           "in" : "header",
-          "name" : "X-Academy-Assistant-Context-Version",
+          "name" : "X-Chatbot-Context-Version",
           "required" : false,
           "schema" : {
             "enum" : [ "2", "3" ],
@@ -10412,10 +10070,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/conclude" : {
+    "/internal/chatbot/v2/turns/{turnId}/conclude" : {
       "post" : {
         "operationId" : "conclude",
         "parameters" : [ {
@@ -10449,10 +10107,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/identity-hints" : {
+    "/internal/chatbot/v2/turns/{turnId}/identity-hints" : {
       "post" : {
         "operationId" : "identityHints",
         "parameters" : [ {
@@ -10486,10 +10144,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/prepare" : {
+    "/internal/chatbot/v2/turns/{turnId}/prepare" : {
       "post" : {
         "operationId" : "prepare",
         "parameters" : [ {
@@ -10523,10 +10181,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/read" : {
+    "/internal/chatbot/v2/turns/{turnId}/read" : {
       "post" : {
         "operationId" : "read",
         "parameters" : [ {
@@ -10560,10 +10218,10 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
-    "/internal/academy-assistant/v2/turns/{turnId}/selection" : {
+    "/internal/chatbot/v2/turns/{turnId}/selection" : {
       "post" : {
         "operationId" : "selection",
         "parameters" : [ {
@@ -10577,7 +10235,7 @@
         }, {
           "description" : "Context representation only; absent or 2 preserves the legacy field set, 3 includes nullable choiceSlot.",
           "in" : "header",
-          "name" : "X-Academy-Assistant-Context-Version",
+          "name" : "X-Chatbot-Context-Version",
           "required" : false,
           "schema" : {
             "enum" : [ "2", "3" ],
@@ -10606,232 +10264,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "semantic-assistant-controller" ]
-      }
-    },
-    "/internal/chatbot/conversations" : {
-      "post" : {
-        "operationId" : "createConversation",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CreateConversationRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConversationIdResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/history" : {
-      "get" : {
-        "operationId" : "history",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "tenantSlug",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "tenantId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "limit",
-          "required" : false,
-          "schema" : {
-            "default" : 20,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HistoryResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/pending-action" : {
-      "post" : {
-        "operationId" : "savePendingAction",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SavePendingActionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageIdResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/query" : {
-      "post" : {
-        "operationId" : "query",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/QueryRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ToolResultResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/save-message" : {
-      "post" : {
-        "operationId" : "saveMessage",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SaveMessageRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageIdResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/schema" : {
-      "get" : {
-        "operationId" : "schema",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "tenantSlug",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SchemaResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
-      }
-    },
-    "/internal/chatbot/tools/{toolName}" : {
-      "post" : {
-        "operationId" : "executeTool",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "toolName",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ToolExecuteRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ToolResultResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-chatbot-controller" ]
+        "tags" : [ "semantic-chatbot-controller" ]
       }
     },
     "/internal/files/worker/omr-jobs/{jobId}/items/{imageIndex}/download-url" : {
@@ -11181,356 +10614,6 @@
           }
         },
         "tags" : [ "toss-billing-webhook-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations" : {
-      "get" : {
-        "operationId" : "listConversations",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "page",
-          "required" : false,
-          "schema" : {
-            "default" : 0,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "size",
-          "required" : false,
-          "schema" : {
-            "default" : 20,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConversationPage"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      },
-      "post" : {
-        "operationId" : "createConversation",
-        "parameters" : [ {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConversationResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}" : {
-      "delete" : {
-        "operationId" : "deleteConversation",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}/schedules" : {
-      "post" : {
-        "operationId" : "create",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ScheduleRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ScheduleView"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-schedule-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}/schedules/{scheduleId}" : {
-      "delete" : {
-        "operationId" : "cancel",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "path",
-          "name" : "scheduleId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-schedule-controller" ]
-      },
-      "get" : {
-        "operationId" : "get",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "path",
-          "name" : "scheduleId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ScheduleView"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-schedule-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}/turns" : {
-      "get" : {
-        "operationId" : "listTurns",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "page",
-          "required" : false,
-          "schema" : {
-            "default" : 0,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "size",
-          "required" : false,
-          "schema" : {
-            "default" : 20,
-            "format" : "int32",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TurnPage"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      },
-      "post" : {
-        "operationId" : "createTurn",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/TurnRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TurnResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}/turns/{turnId}" : {
-      "get" : {
-        "operationId" : "getTurn",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "path",
-          "name" : "turnId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TurnResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
-      }
-    },
-    "/v1/academy-assistant/conversations/{conversationId}/turns/{turnId}/retry" : {
-      "post" : {
-        "operationId" : "retryTurn",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "conversationId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "path",
-          "name" : "turnId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TurnResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "academy-assistant-controller" ]
       }
     },
     "/v1/alimtalk/credits" : {
@@ -12686,41 +11769,102 @@
         "tags" : [ "billing-subscribe-controller" ]
       }
     },
-    "/v1/chat" : {
-      "post" : {
-        "operationId" : "chat",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ChatRequest"
-              }
-            }
-          },
-          "required" : true
-        },
+    "/v1/chatbot/conversations" : {
+      "get" : {
+        "operationId" : "listConversations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ChatReplyResponse"
+                  "$ref" : "#/components/schemas/ConversationPage"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [ "chat-controller" ]
-      }
-    },
-    "/v1/chat/confirm" : {
+        "tags" : [ "chatbot-controller" ]
+      },
       "post" : {
-        "operationId" : "confirm",
+        "operationId" : "createConversation",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
-          "required" : false,
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}" : {
+      "delete" : {
+        "operationId" : "deleteConversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/schedules" : {
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -12729,7 +11873,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ConfirmRequest"
+                "$ref" : "#/components/schemas/ScheduleRequest"
               }
             }
           },
@@ -12740,24 +11884,144 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ChatReplyResponse"
+                  "$ref" : "#/components/schemas/ScheduleView"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [ "chat-controller" ]
+        "tags" : [ "chatbot-schedule-controller" ]
       }
     },
-    "/v1/chat/stream" : {
+    "/v1/chatbot/conversations/{conversationId}/schedules/{scheduleId}" : {
+      "delete" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scheduleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-schedule-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scheduleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-schedule-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/turns" : {
+      "get" : {
+        "operationId" : "listTurns",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      },
       "post" : {
-        "operationId" : "chatStream",
+        "operationId" : "createTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ChatRequest"
+                "$ref" : "#/components/schemas/TurnRequest"
               }
             }
           },
@@ -12766,16 +12030,93 @@
         "responses" : {
           "200" : {
             "content" : {
-              "text/event-stream" : {
+              "application/json" : {
                 "schema" : {
-                  "type" : "string"
+                  "$ref" : "#/components/schemas/TurnResponse"
                 }
               }
             },
-            "description" : "Server-sent chat events"
+            "description" : "OK"
           }
         },
-        "tags" : [ "chat-controller" ]
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/turns/{turnId}" : {
+      "get" : {
+        "operationId" : "getTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      }
+    },
+    "/v1/chatbot/conversations/{conversationId}/turns/{turnId}/retry" : {
+      "post" : {
+        "operationId" : "retryTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
       }
     },
     "/v1/classes" : {
@@ -13326,101 +12667,6 @@
           }
         },
         "tags" : [ "class-controller" ]
-      }
-    },
-    "/v1/conversations" : {
-      "get" : {
-        "operationId" : "listConversations",
-        "parameters" : [ {
-          "description" : "Zero-based page index (0..N)",
-          "in" : "query",
-          "name" : "page",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "minimum" : 0,
-            "type" : "integer"
-          }
-        }, {
-          "description" : "The size of the page to be returned",
-          "in" : "query",
-          "name" : "size",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "minimum" : 1,
-            "type" : "integer"
-          }
-        }, {
-          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
-          "in" : "query",
-          "name" : "sort",
-          "required" : false,
-          "schema" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseConversationSummaryResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
-      }
-    },
-    "/v1/conversations/{id}" : {
-      "delete" : {
-        "operationId" : "deleteConversation",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
-      },
-      "get" : {
-        "operationId" : "getConversation",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConversationDetailResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "conversation-controller" ]
       }
     },
     "/v1/exam-question-types" : {

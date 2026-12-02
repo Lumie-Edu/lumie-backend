@@ -18,8 +18,8 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.assignment.api.AssignmentService;
 import com.lumie.auth.api.AuthService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import com.lumie.student.api.StudentService;
 import com.lumie.student.api.StudentService.StudentAccountLink;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SemanticAssignmentSubmissionRateReader implements SemanticDomainReader {
     private static final String POPULATION = "assignment_submission_rate";
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AssignmentService assignments;
     private final AuthService accounts;
     private final StudentService students;

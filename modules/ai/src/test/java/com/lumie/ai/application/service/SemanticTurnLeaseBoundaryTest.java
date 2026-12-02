@@ -3,8 +3,8 @@ package com.lumie.ai.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,8 +12,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SemanticTurnLeaseBoundaryTest {
     private final Instant now=Instant.parse("2026-11-27T00:00:00Z");
-    private AcademyAssistantTurn turn() {
-        return new AcademyAssistantTurn(new AcademyAssistantConversation(41L,"lease-fixture",now.plusSeconds(3600)),
+    private ChatbotTurn turn() {
+        return new ChatbotTurn(new ChatbotConversation(41L,"lease-fixture",now.plusSeconds(3600)),
                 41L,"request","fingerprint","question",null,now.plusSeconds(45));
     }
 

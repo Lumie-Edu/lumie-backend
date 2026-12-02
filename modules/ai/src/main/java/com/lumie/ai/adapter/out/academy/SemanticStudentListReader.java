@@ -36,7 +36,7 @@ public class SemanticStudentListReader implements SemanticDomainReader {
     private final int pageSize;
 
     public SemanticStudentListReader(StudentService students, AuthService accounts,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize < 1 || pageSize > 50) {
             throw new IllegalArgumentException("Assistant page size must be between 1 and 50");
         }
@@ -92,7 +92,7 @@ public class SemanticStudentListReader implements SemanticDomainReader {
         boolean hasMore = false;
         int last = query.page();
         for (int page = query.page(); page <= LAST_PAGE; page++) {
-            var batch = students.pageActiveAssistantIdentities(page, pageSize);
+            var batch = students.pageActiveChatbotIdentities(page, pageSize);
             if (batch.page() != page || batch.size() != pageSize || batch.totalCount() < 0
                     || batch.students().size() > pageSize || (total != null && total != batch.totalCount())) {
                 throw mismatch();
@@ -120,7 +120,7 @@ public class SemanticStudentListReader implements SemanticDomainReader {
         int end = Math.min((LAST_PAGE + 1) * pageSize, ids.size());
         var requested = ids.subList(start, end);
         var found = requested.isEmpty() ? List.<ActiveStudentIdentity>of()
-                : students.findActiveAssistantIdentitiesByStudentIds(requested);
+                : students.findActiveChatbotIdentitiesByStudentIds(requested);
         if (found.size() != requested.size() || found.stream().anyMatch(identity -> identity.userId() == null)
                 || !Set.copyOf(requested).equals(found.stream().map(ActiveStudentIdentity::studentId)
                         .collect(Collectors.toSet()))) {

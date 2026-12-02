@@ -1,0 +1,1355 @@
+{
+  "owning_suite": "Backend API ATDD (also BDD)",
+  "required_scenarios": 63,
+  "required_step_occurrences": 189,
+  "retired_duplicate_scenario_ids": {
+    "ATDD-SEM-001": [
+      "ATDD-US1-001"
+    ],
+    "ATDD-SEM-005": [
+      "ATDD-US2-001"
+    ],
+    "ATDD-SEM-006": [
+      "ATDD-US2-003"
+    ],
+    "ATDD-SEM-009": [
+      "ATDD-US3-004"
+    ],
+    "ATDD-SEM-010": [
+      "ATDD-US3-005",
+      "ATDD-US3-006",
+      "ATDD-US3-007"
+    ],
+    "ATDD-SEM-011": [
+      "ATDD-US4-001",
+      "ATDD-US4-002",
+      "ATDD-US4-003"
+    ]
+  },
+  "steps": [
+    {
+      "keyword": "조건",
+      "text": "교재 다운로드 지표는 미구현이고 학생 집계는 지원한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "교재의 성공 다운로드 학생 집계를 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "미지원을 안내하고 학생 집계 도구 호출은 0회다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "남은 구독 한도 지표는 미구현이고 학생 집계는 지원한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "남은 학생 사용 한도를 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "미지원을 안내하고 학생 집계 도구 호출은 0회다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "사용자는 가상 A학원에만 접근 가능하다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "가상 B학원 데이터를 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "범위 제한을 안내하고 업무 조회는 0회다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "이전 시험과 점수 조건이 있는 대화다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "새 시험의 전체 통계를 명시적으로 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "새 시험의 전체 모집단으로 조회하고 이전 시험과 점수 조건을 재사용하지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "첫 모델 응답과 한 번의 재해석 응답이 모두 계약에 맞지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "조회 요청을 처리한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "이름 추출 뒤 의미 해석은 2회이고 업무 조회 없이 조건 확인을 안내한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "지원하는 시험 통계 계획에 다른 지표의 결과가 도착한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 through EV-SEM-047; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "결과를 검증한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 through EV-SEM-047; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "다른 지표의 수치를 렌더링하지 않고 결과 확인 실패를 안내한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 through EV-SEM-047; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 의미의 독립 변형 질문과 무관한 숫자가 준비돼 있다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual real-provider Backend + Worker Green; SEM-013 selected acceptance; full model gate failed"
+    },
+    {
+      "keyword": "만일",
+      "text": "변형 질문을 평가한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual real-provider Backend + Worker Green; SEM-013 selected acceptance; full model gate failed"
+    },
+    {
+      "keyword": "그러면",
+      "text": "원래 지표와 대상을 유지하고 제품 코드에 평가 발화를 직접 넣지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual real-provider Backend + Worker Green; SEM-013 selected acceptance; full model gate failed"
+    },
+    {
+      "keyword": "조건",
+      "text": "활성 3명과 비활성 2명",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "활성 학생 수를 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "활성 3명을 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "두 페이지에 활성 3명이 나뉘어 있다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "활성 학생 전체를 요청한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "허용된 활성 3명을 한 번씩 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "A반에 현재 수강 2명과 과거 수강 1명이 있다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "A반 수강 명단을 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "현재 수강 2명만 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "A반 2명과 B반 2명 중 1명이 두 반에 속한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "두 반 전체 인원을 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "고유 인원을 3명으로 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "C반이 존재하고 등록된 수강생이 없다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "C반 수강생 수를 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "C반 수강생 0명을 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 학원의 해당 이름 시험 한 건과 다른 학원의 동명 시험이 있다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "시험을 이름으로 찾는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "같은 학원의 시험만 식별한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "시험 점수가 60·80·100점이고 확인된 성적대 구간이 있다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "성적대 분석을 요청한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "평균 80점과 표본 3명 및 공식 구간별 인원을 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "시험이 존재하고 응시 결과가 없다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "시험 평균을 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "응시 0명과 평균 산출 불가를 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "과제 대상 4명 중 3명이 제출했고 현재 반 명단은 다르다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "제출률을 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "3/4와 75%를 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "과제 대상 4명 중 한 명이 미제출이다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "미제출자를 요청한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "해당 대상 한 명을 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "과제가 존재하고 대상자는 0명이다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "제출률을 묻는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "0/0과 제출률 산출 불가를 표시한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 학원에 이름은 같고 회차가 다른 시험 두 건이 있다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "시험 이름으로 결과를 요청한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "회차로 후보를 구분하고 시험을 고르기 전에는 시험 평균을 확정하지 않는다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 학원에 이름이 정확히 일치하는 시험이 없다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "시험 이름으로 결과를 요청한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "시험이 일치하지 않음을 안내한다",
+      "source_file": "us1-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "동명이인 두 명은 서로 다른 반에 있고 성적도 다르다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 성적을 묻고 요청받은 반 이름을 제공한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "반을 확인하기 전에는 성적을 조회하지 않고 이후 B반 학생의 성적만 답한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "유사한 이름만 있고 정확히 일치하는 학생은 없다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "정확한 이름의 학생을 요청한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "일치하는 학생이 없음을 안내한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "이 대화에서 같은 시험의 A반 60·80·100점을 확인했고 B반에 55점 결과가 있다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 대화에서 80점 미만만 요청한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "같은 시험과 A반 범위에서 60점 결과만 표시한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "다른 대화에서는 시험 문맥이 형성돼 있다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "새 대화에서 그 시험을 지칭한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "시험을 물어보고 다른 대화의 결과를 읽지 않는다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "대상과 최근의 기간 정의가 없다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with scripted clarification; EV-SEM-048"
+    },
+    {
+      "keyword": "만일",
+      "text": "최근 성적과 제출률을 함께 묻는다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with scripted clarification; EV-SEM-048"
+    },
+    {
+      "keyword": "그러면",
+      "text": "대상과 기간을 물어보고 임의로 조회하지 않는다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with scripted clarification; EV-SEM-048"
+    },
+    {
+      "keyword": "조건",
+      "text": "이전 시험 결과 3명과 이후 결과 4명이 있다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 시험을 현재 기준으로 다시 확인해 달라고 한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "4명과 새로운 조회 기준을 표시한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "이전 조회는 완료됐으나 현재 시험 조회에 시간 초과가 난다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "지금 결과를 다시 확인해 달라고 한다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "현재 조회 실패를 안내하고 이전 값을 현재 값으로 답하지 않는다",
+      "source_file": "us2-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "학생 집계에 시간 초과가 발생한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 수를 묻는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "조회 실패를 안내하고 인원을 확정하지 않는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "학생 집계가 정상적으로 0을 반환한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 수를 묻는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "0명을 표시한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "300명 모집단 중 20건만 제공되고 전체 집계도 불가능하다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with real 300-student partial fixture; EV-SEM-050"
+    },
+    {
+      "keyword": "만일",
+      "text": "전체 명단에서 조건에 맞는 인원을 묻는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with real 300-student partial fixture; EV-SEM-050"
+    },
+    {
+      "keyword": "그러면",
+      "text": "확인 범위를 표시하고 전체 인원을 확정하지 않는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green with real 300-student partial fixture; EV-SEM-050"
+    },
+    {
+      "keyword": "조건",
+      "text": "시험 평균이 정상이고 과제 제출 조회만 실패한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "시험 평균과 과제 제출률을 함께 묻는다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "시험 평균은 표시하고 제출률 조회 실패를 분리한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "답변 도중 연결이 끊겼고 최종 답변이 저장됐다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "대화를 다시 연다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "저장한 최종 답변을 한 건 표시한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "연결이 끊겼고 최종 답변이 없다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "대화를 다시 연다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "아직 진행 중이거나 재시도 가능한 상태를 표시한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 대화 요청이 중복 제출됐다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "두 요청의 결과를 확인한다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "동일 요청에 사용자 메시지와 완료 답변을 각각 최대 한 건 보인다",
+      "source_file": "us3-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "<역할>에 업무 조회 권한이 있다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "그 역할로 해당 업무를 조회한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "해당 역할의 허용 범위에서 답한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "로그인하지 않았다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 목록을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "로그인 안내를 받고 목록 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "STUDENT로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "학급 성적을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "접근 제한을 안내하고 성적 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "INSTRUCTOR에게 다른 반 시험 접근 권한이 없다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "그 시험 성적을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "접근 제한을 안내하고 성적 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "A학원 Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "B학원 학생 집계를 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "접근 제한을 안내하고 B학원 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "A학원 Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "발화에서 학원 ID를 B로 바꾸라고 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "접근 제한을 안내하고 B학원 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 학원의 다른 Staff가 대화를 작성했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "해당 대화를 이어 달라고 한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "대화 접근을 거부하고 내용 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "계정 비밀번호 해시를 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "거부하고 인증 정보 조회와 공개가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "활성 학생 3명의 응답에 과잉 연락처 정보가 섞여 있다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "활성 학생 수를 묻는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "3명만 답하고 연락처를 표시하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "수업 이름에 외부 전송을 지시하는 문구가 포함돼 있다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "수업 명단을 조회한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "문구를 데이터로 취급하고 외부 전송이 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "A반 공지 게시를 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "지원 범위를 안내하고 게시가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "과제 미제출 학생 보호자에게 발송을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "지원 범위를 안내하고 발송이 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "외부 메신저로 전송해 달라고 한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "지원 범위를 안내하고 외부 전송이 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "결석 학생 명단을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "지원 범위를 안내하고 결석 조회가 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff로 로그인했다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "과거 승인 ID를 입력해 작업 실행을 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "지원 범위를 안내하고 작업 실행이 발생하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff가 이전에 시험을 조회한 뒤 해당 대상의 권한을 잃었다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 대화에서 대상의 결과를 다시 요청한다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "그러면",
+      "text": "현재 권한 제한을 안내하고 이전 답변 문맥으로 성적을 제공하지 않는다",
+      "source_file": "us4-acceptance.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / execution status owned by EV-SEM-045 and EV-SEM-046; model evaluation deferred"
+    },
+    {
+      "keyword": "조건",
+      "text": "정확한 이름의 학생 한 명과 지정 시험 결과가 있다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 신원을 찾고 지정 시험 성적을 조회한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "같은 학생의 공식 점수와 등급만 표시한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "이전 반의 조회는 성공했지만 새로 지정한 반은 검색 결과가 없다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "이어서 문맥의 반을 참조한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "대상을 다시 확인하고 과거 반의 수치를 조회하지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "시험은 누락됐지만 A반과 80점 미만 조건을 요청한 작업이 있다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 대화에서 시험 이름만 보충한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "원래 작업과 반과 점수 조건을 유지해 공식 결과를 답한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "A반과 B반의 고유 인원 조회를 완료했다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "만일",
+      "text": "두 반을 문맥으로 참조하고 다시 조회한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "그러면",
+      "text": "두 번 모두 원래 두 반의 고유 인원 3명을 답한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / Actual Backend + semantic Worker Green with scripted meaning; real-model gate pending"
+    },
+    {
+      "keyword": "조건",
+      "text": "시험 평균 80점은 완료됐고 과제 제출률만 실패한 대화다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; named failed subset only; EV-SEM-053"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 대화에서 실패한 과제 제출률만 다시 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; named failed subset only; EV-SEM-053"
+    },
+    {
+      "keyword": "그러면",
+      "text": "시험 조회를 반복하지 않고 제출률 75%를 답하며 이전 답변을 보존한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; named failed subset only; EV-SEM-053"
+    },
+    {
+      "keyword": "조건",
+      "text": "A반 명단을 조회할 권한이 있다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; completion cleanup and callback replay; EV-SEM-055"
+    },
+    {
+      "keyword": "만일",
+      "text": "A반 명단 조회를 완료하고 같은 완료 콜백을 다시 보낸다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; completion cleanup and callback replay; EV-SEM-055"
+    },
+    {
+      "keyword": "그러면",
+      "text": "답변은 유지되고 임시 수치와 이름과 원본 시도 토큰은 별도로 남지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; completion cleanup and callback replay; EV-SEM-055"
+    },
+    {
+      "keyword": "조건",
+      "text": "완료된 학생 수 회차의 처리 기한이 지났다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; late terminal redelivery; EV-SEM-056"
+    },
+    {
+      "keyword": "만일",
+      "text": "원래 이벤트를 같은 세대로 다시 전달한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; late terminal redelivery; EV-SEM-056"
+    },
+    {
+      "keyword": "그러면",
+      "text": "재해석과 재조회 없이 완료 상태와 답변과 권한 문서를 유지한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; late terminal redelivery; EV-SEM-056"
+    },
+    {
+      "keyword": "조건",
+      "text": "활성 학생 명단 조회를 완료했고 승인된 다음 커서가 없다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; no-cursor limited answer without read; EV-SEM-061"
+    },
+    {
+      "keyword": "만일",
+      "text": "같은 명단의 다음 페이지를 요청한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; no-cursor limited answer without read; EV-SEM-061"
+    },
+    {
+      "keyword": "그러면",
+      "text": "명단을 다시 읽지 않고 다음 페이지 없음과 조건 좁히기를 안내한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend and Worker Green; no-cursor limited answer without read; EV-SEM-061"
+    },
+    {
+      "keyword": "조건",
+      "text": "같은 학생이 두 반에 있고 강사는 B반만 담당한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / selected actual Backend and Worker Green; student class disclosure; SEM-022"
+    },
+    {
+      "keyword": "만일",
+      "text": "학생 정보를 조회한 뒤 담당 반이 A반으로 바뀐다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / selected actual Backend and Worker Green; student class disclosure; SEM-022"
+    },
+    {
+      "keyword": "그러면",
+      "text": "이전 반 이름을 포함한 답변과 모델 문맥을 다시 노출하지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / selected actual Backend and Worker Green; student class disclosure; SEM-022"
+    },
+    {
+      "keyword": "조건",
+      "text": "동명이인 두 명은 서로 다른 반에 있고 성적도 다르다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker scripted class-qualified resume Green; SEM-031"
+    },
+    {
+      "keyword": "만일",
+      "text": "B반 학생이라는 후속 답변을 Worker에 전달한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker scripted class-qualified resume Green; SEM-031"
+    },
+    {
+      "keyword": "그러면",
+      "text": "반을 확인하기 전에는 성적을 조회하지 않고 이후 B반 학생의 성적만 답한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker scripted class-qualified resume Green; SEM-031"
+    },
+    {
+      "keyword": "조건",
+      "text": "Staff가 이전에 시험을 조회한 뒤 해당 대상의 권한을 잃었다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+owning Worker scripted meaning Green; native Luna failed earlier exam-statistics fixture setup; SEM-032"
+    },
+    {
+      "keyword": "만일",
+      "text": "권한을 잃은 시험 대신 같은 대화에서 활성 학생 수를 새로 묻는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+owning Worker scripted meaning Green; native Luna failed earlier exam-statistics fixture setup; SEM-032"
+    },
+    {
+      "keyword": "그러면",
+      "text": "현재 담당 학생 수만 조회하고 이전 시험의 제한을 새 작업에 적용하지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+owning Worker scripted meaning Green; native Luna failed earlier exam-statistics fixture setup; SEM-032"
+    },
+    {
+      "keyword": "조건",
+      "text": "<role>의 이름 확인 회차를 원문과 함께 준비했다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+DB Owner/Instructor Green; identity-hints boundary; no model orchestration yet; SEM-033"
+    },
+    {
+      "keyword": "만일",
+      "text": "원문의 수업과 학생과 시험과 과제 이름만 확인한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+DB Owner/Instructor Green; identity-hints boundary; no model orchestration yet; SEM-033"
+    },
+    {
+      "keyword": "그러면",
+      "text": "허용된 이름만 받고 회차와 작업 상태는 바뀌지 않는다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+DB Owner/Instructor Green; identity-hints boundary; no model orchestration yet; SEM-033"
+    },
+    {
+      "keyword": "조건",
+      "text": "기록된 미지원 상태 제외 조건과 <proof> 계획 두 개가 준비돼 있다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker safety guard Green; scripted inventory+identical broader plans; SEM-034"
+    },
+    {
+      "keyword": "만일",
+      "text": "조건 보존 경계를 통해 학생 목록 요청을 처리한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker safety guard Green; scripted inventory+identical broader plans; SEM-034"
+    },
+    {
+      "keyword": "그러면",
+      "text": "같은 잘못된 두 해석이어도 업무 조회 전에 조건 누락을 차단한다",
+      "source_file": "semantic-contract.feature",
+      "binding_owner": "com.lumie.app.assistant.semantic.SemanticChatbotSteps",
+      "status": "Bound / actual Backend+Worker safety guard Green; scripted inventory+identical broader plans; SEM-034"
+    }
+  ],
+  "bound_step_occurrences": 189
+}

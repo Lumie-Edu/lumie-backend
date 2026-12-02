@@ -34,23 +34,23 @@ public interface StudentPersistencePort {
 
     Page<Student> findByIsActive(Boolean isActive, Pageable pageable);
 
-    List<ActiveStudentIdentity> findActiveAssistantIdentities(Pageable pageable);
+    List<ActiveStudentIdentity> findActiveChatbotIdentities(Pageable pageable);
 
-    Page<ActiveStudentIdentity> pageActiveAssistantIdentities(Pageable pageable);
+    Page<ActiveStudentIdentity> pageActiveChatbotIdentities(Pageable pageable);
 
     List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds);
 
     List<Long> findRegisteredAccountIds(List<Long> accountIds);
     List<Long> findStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
 
-    List<ActiveStudentIdentity> findActiveAssistantIdentitiesByStudentIds(List<Long> studentIds);
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds);
 
     List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
 
-    List<ActiveStudentIdentity> findActiveAssistantIdentitiesByAccountIds(
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
             List<Long> accountIds, List<Long> allowedStudentIds, Pageable pageable);
 
-    Optional<ActiveStudentIdentity> findActiveAssistantIdentity(Long studentId);
+    Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId);
 
     boolean lockActiveStudentAccountLink(long studentId, long accountId);
 

@@ -14,8 +14,8 @@ import java.util.Optional;
 public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
 
     private final ExamResultJpaRepository jpaRepository;
-    @Override public org.springframework.data.domain.Page<ExamResult> findAssistantHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable) {
-        return jpaRepository.findAssistantHistory(studentId,examId,pageable);
+    @Override public org.springframework.data.domain.Page<ExamResult> findChatbotHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable) {
+        return jpaRepository.findChatbotHistory(studentId,examId,pageable);
     }
 
     @Override public Optional<ExamResult> findByExamIdAndStudentId(Long examId, Long studentId) {
@@ -36,13 +36,13 @@ public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
     @Override public List<ExamResult> findByExamId(Long examId) { return jpaRepository.findByExamId(examId); }
 
     @Override
-    public List<AssistantScoreRow> findAssistantScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow) {
+    public List<ChatbotScoreRow> findChatbotScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow) {
         if (cohortStudentIds == null) {
-            return jpaRepository.findAssistantScores(examId, scoreBelow);
+            return jpaRepository.findChatbotScores(examId, scoreBelow);
         }
         return cohortStudentIds.isEmpty()
                 ? List.of()
-                : jpaRepository.findAssistantCohortScores(examId, cohortStudentIds, scoreBelow);
+                : jpaRepository.findChatbotCohortScores(examId, cohortStudentIds, scoreBelow);
     }
     @Override public List<ExamResult> findByOmrGradingJobId(Long jobId) {
         return jpaRepository.findByOmrGradingJobId(jobId);
@@ -65,7 +65,7 @@ public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
     @Override public List<Long> findReportStudentIds(Long examId, List<Long> studentIds) {
         return jpaRepository.findReportStudentIds(examId, studentIds);
     }
-    @Override public boolean existsVisibleAssistantResult(Long examId,List<Long> studentIds) {
+    @Override public boolean existsVisibleChatbotResult(Long examId,List<Long> studentIds) {
         return !studentIds.isEmpty() && jpaRepository.existsByExamIdAndStudentIdInAndStudentDeletedFalse(examId,studentIds);
     }
     @Override public List<ExamResult> findByPhoneNumberAndStudentIdIsNullAndStudentDeletedFalse(String phone) {

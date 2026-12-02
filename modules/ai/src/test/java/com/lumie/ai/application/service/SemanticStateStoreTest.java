@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.response.SemanticConversationState.*;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
+import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -18,8 +18,8 @@ class SemanticStateStoreTest {
     private final SemanticStateStore store = new SemanticStateStore(mapper);
     private final Instant now = Instant.parse("2026-11-26T00:00:00Z");
 
-    private AcademyAssistantConversation conversation() {
-        return new AcademyAssistantConversation(42L,"fixture-creation",now.plusSeconds(3600));
+    private ChatbotConversation conversation() {
+        return new ChatbotConversation(42L,"fixture-creation",now.plusSeconds(3600));
     }
 
     @Test void newConversationStartsWithoutTargetsOrWorkFromOtherConversations() {

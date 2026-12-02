@@ -3,7 +3,7 @@ package com.lumie.ai.application.service;
 import static org.assertj.core.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.lumie.ai.adapter.in.web.InternalAcademyAssistantController.ReadRequest;
+import com.lumie.ai.adapter.in.web.InternalChatbotController.ReadRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

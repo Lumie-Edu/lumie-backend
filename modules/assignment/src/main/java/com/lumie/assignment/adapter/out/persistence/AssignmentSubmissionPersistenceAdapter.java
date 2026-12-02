@@ -32,8 +32,8 @@ public class AssignmentSubmissionPersistenceAdapter implements AssignmentSubmiss
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<SubmissionScore> findAssistantSubmissionScore(Long assignmentId, Long studentId) {
-        return repository.findAssistantSubmissionScore(assignmentId, studentId)
+    public Optional<SubmissionScore> findChatbotSubmissionScore(Long assignmentId, Long studentId) {
+        return repository.findChatbotSubmissionScore(assignmentId, studentId)
                 .map(score -> new SubmissionScore(score.getScore(), score.getExamResultId()));
     }
 

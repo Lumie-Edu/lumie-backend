@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class SemanticContextNegotiationTest {
-    private static final String HEADER="X-Academy-Assistant-Context-Version";
+    private static final String HEADER="X-Chatbot-Context-Version";
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
     private final SemanticExecutionService execution=mock(SemanticExecutionService.class);
     private final SemanticClaimService claims=mock(SemanticClaimService.class);
@@ -45,7 +45,7 @@ class SemanticContextNegotiationTest {
         var converter=new MappingJackson2HttpMessageConverter(mapper);
         List<HttpMessageConverter<?>> converters=new java.util.ArrayList<>();converters.add(converter);
         new SemanticWebConfiguration().extendMessageConverters(converters);
-        mvc=MockMvcBuilders.standaloneSetup(new SemanticAssistantController(execution,claims,mock(IdentityHintsService.class)))
+        mvc=MockMvcBuilders.standaloneSetup(new SemanticChatbotController(execution,claims,mock(IdentityHintsService.class)))
                 .setMessageConverters(converter).build();
     }
     @ParameterizedTest @CsvSource({"claim,default","claim,2","selection,default","selection,2"})
@@ -92,7 +92,7 @@ class SemanticContextNegotiationTest {
     void invalidProjectionVersionIsRejectedBeforeAnyServiceOrStateCall(String operation,String version) throws Exception {
         clearInvocations(execution,claims);
         var body=operation.equals("claim")?"{\"eventId\":\"00000000-0000-0000-0000-000000000001\",\"generation\":1}":"{\"generation\":1,\"attemptToken\":\"token\",\"contextVersion\":4,\"handle\":\"opaque\"}";
-        var response=mvc.perform(post("/internal/academy-assistant/v2/turns/12/"+operation).header(HEADER,version).contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse();
+        var response=mvc.perform(post("/internal/chatbot/v2/turns/12/"+operation).header(HEADER,version).contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(400);
         verifyNoInteractions(execution,claims);
     }
@@ -103,7 +103,7 @@ class SemanticContextNegotiationTest {
 
     private JsonNode call(String operation,String version) throws Exception {
         var body=operation.equals("claim")?"{\"eventId\":\"00000000-0000-0000-0000-000000000001\",\"generation\":1}":"{\"generation\":1,\"attemptToken\":\"token\",\"contextVersion\":4,\"handle\":\"opaque\"}";
-        var request=post("/internal/academy-assistant/v2/turns/12/"+operation).contentType(MediaType.APPLICATION_JSON).content(body);
+        var request=post("/internal/chatbot/v2/turns/12/"+operation).contentType(MediaType.APPLICATION_JSON).content(body);
         if (!version.equals("default")) request.header(HEADER,version);
         var response=mvc.perform(request).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(200);

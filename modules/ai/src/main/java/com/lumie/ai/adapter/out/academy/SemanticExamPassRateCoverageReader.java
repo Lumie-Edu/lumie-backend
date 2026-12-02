@@ -14,8 +14,8 @@ import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -29,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticExamPassRateCoverageReader implements SemanticDomainReader {
     private static final String POPULATION = "exam_pass_rate_coverage";
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AuthService accounts;
 
     @Override

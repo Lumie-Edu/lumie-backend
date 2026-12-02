@@ -49,15 +49,15 @@ public class StudentPersistenceAdapter implements StudentPersistencePort {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentities(Pageable pageable) {
-        return repository.findActiveAssistantIdentities(pageable).stream()
+    public List<ActiveStudentIdentity> findActiveChatbotIdentities(Pageable pageable) {
+        return repository.findActiveChatbotIdentities(pageable).stream()
                 .map(StudentPersistenceAdapter::toActiveIdentity)
                 .toList();
     }
 
     @Override
-    public Page<ActiveStudentIdentity> pageActiveAssistantIdentities(Pageable pageable) {
-        return repository.pageActiveAssistantIdentities(pageable).map(StudentPersistenceAdapter::toActiveIdentity);
+    public Page<ActiveStudentIdentity> pageActiveChatbotIdentities(Pageable pageable) {
+        return repository.pageActiveChatbotIdentities(pageable).map(StudentPersistenceAdapter::toActiveIdentity);
     }
 
     @Override
@@ -66,8 +66,8 @@ public class StudentPersistenceAdapter implements StudentPersistencePort {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByStudentIds(List<Long> studentIds) {
-        return repository.findActiveAssistantIdentitiesByStudentIds(studentIds).stream()
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds) {
+        return repository.findActiveChatbotIdentitiesByStudentIds(studentIds).stream()
                 .map(StudentPersistenceAdapter::toActiveIdentity)
                 .toList();
     }
@@ -97,17 +97,17 @@ public class StudentPersistenceAdapter implements StudentPersistencePort {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByAccountIds(
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
             List<Long> accountIds, List<Long> allowedStudentIds, Pageable pageable) {
-        return repository.findActiveAssistantIdentitiesByAccountIds(accountIds, allowedStudentIds != null,
+        return repository.findActiveChatbotIdentitiesByAccountIds(accountIds, allowedStudentIds != null,
                         allowedStudentIds == null ? List.of() : allowedStudentIds, pageable).stream()
                 .map(StudentPersistenceAdapter::toActiveIdentity)
                 .toList();
     }
 
     @Override
-    public Optional<ActiveStudentIdentity> findActiveAssistantIdentity(Long studentId) {
-        return repository.findActiveAssistantIdentity(studentId)
+    public Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId) {
+        return repository.findActiveChatbotIdentity(studentId)
                 .map(StudentPersistenceAdapter::toActiveIdentity);
     }
 

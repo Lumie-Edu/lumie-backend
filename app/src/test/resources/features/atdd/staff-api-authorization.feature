@@ -45,10 +45,9 @@ Feature: Staff access boundary acceptance
     And the error code is "COMMON_007"
 
   @ATDD-US3-002 @FR-009 @EC-006
-  Scenario: An internal service keeps access to an HMAC-protected schema route
-    When an internal HMAC caller requests the schema for "test-tenant"
-    Then the response status is 200
-    And the schema service is called
+  Scenario: An internal service keeps access to the HMAC-protected chatbot route
+    When an internal HMAC caller sends a malformed chatbot claim for "test-tenant"
+    Then the response status is 400
 
   @ATDD-US3-001 @FR-009 @EC-006
   Scenario: A student keeps access to the current-student class route

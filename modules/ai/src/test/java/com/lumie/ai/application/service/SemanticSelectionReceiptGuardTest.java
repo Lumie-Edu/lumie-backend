@@ -13,8 +13,8 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -39,19 +39,19 @@ class SemanticSelectionReceiptGuardTest {
     private final PendingSlot slot=new PendingSlot(0,Slot.STUDENT,0);
     private final Resource student=new Resource(Kind.STUDENT,221,"서지안",List.of("은하반"));
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
-    private AcademyAssistantConversation conversation;
-    private AcademyAssistantTurn turn;
+    private ChatbotConversation conversation;
+    private ChatbotTurn turn;
     private String token;
 
     @BeforeEach void initialize() {
-        conversation=new AcademyAssistantConversation(41L,"independent-selection",Instant.now().plusSeconds(3600));
+        conversation=new ChatbotConversation(41L,"independent-selection",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
         var pending=SemanticContextTransitions.begin(states.load(conversation).state(),List.of(query));
         pending=SemanticContextTransitions.waitForSelection(pending,3,slot,
                 List.of(new Choice("offered-a",student),new Choice("offered-b",
                         new Resource(Kind.STUDENT,222,"서지안",List.of("바다반")))),Instant.now().plusSeconds(120));
         states.write(conversation,0,pending);
-        turn=new AcademyAssistantTurn(conversation,41L,"key","fingerprint","은하반 학생",null,
+        turn=new ChatbotTurn(conversation,41L,"key","fingerprint","은하반 학생",null,
                 Instant.now().plusSeconds(120));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(60));

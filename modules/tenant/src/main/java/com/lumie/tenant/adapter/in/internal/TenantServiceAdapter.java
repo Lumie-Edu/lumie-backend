@@ -31,18 +31,18 @@ public class TenantServiceAdapter implements TenantService {
     private final TenantPersistencePort tenantPersistencePort;
 
     @Override
-    public Optional<String> getCurrentAssistantIdentity() {
-        return tenantQueryService.getCurrentAssistantIdentity();
+    public Optional<String> getCurrentChatbotIdentity() {
+        return tenantQueryService.getCurrentChatbotIdentity();
     }
 
     @Override
-    public Optional<AssistantBranding> getCurrentAssistantBranding() {
-        return tenantQueryService.getCurrentAssistantBranding();
+    public Optional<ChatbotBranding> getCurrentChatbotBranding() {
+        return tenantQueryService.getCurrentChatbotBranding();
     }
 
     @Override
-    public Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested) {
-        return tenantQueryService.getCurrentAssistantBranding(requested);
+    public Optional<ChatbotBranding> getCurrentChatbotBranding(BrandingField requested) {
+        return tenantQueryService.getCurrentChatbotBranding(requested);
     }
 
     @Override

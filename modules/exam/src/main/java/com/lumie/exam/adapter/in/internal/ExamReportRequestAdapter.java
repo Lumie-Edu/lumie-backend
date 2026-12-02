@@ -2,7 +2,7 @@ package com.lumie.exam.adapter.in.internal;
 
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.api.ExamReportRequestService;
-import com.lumie.exam.application.port.out.ExamAssistantDetailsPort;
+import com.lumie.exam.application.port.out.ExamChatbotDetailsPort;
 import com.lumie.exam.application.service.ReportJobService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class ExamReportRequestAdapter implements ExamReportRequestService {
-    private final ExamAssistantDetailsPort results;
+    private final ExamChatbotDetailsPort results;
     private final ReportJobService reports;
 
     @Override

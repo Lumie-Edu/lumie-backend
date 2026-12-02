@@ -35,10 +35,10 @@ class InternalHmacAuthFilterTest {
     }
 
     @Test
-    void dedicatedAssistantSignatureAuthorizesOnlyItsServiceAndExactRoute() throws Exception {
+    void dedicatedChatbotSignatureAuthorizesOnlyItsServiceAndExactRoute() throws Exception {
         String shared = "shared-hmac-fixture-that-is-long-enough";
         String dedicated = "assistant-hmac-fixture-that-is-distinct";
-        String route = "/internal/academy-assistant/v2/turns/4/claim";
+        String route = "/internal/chatbot/v2/turns/4/claim";
         TenantService tenants = mock(TenantService.class);
         when(tenants.getTenantBySlug("fixture")).thenReturn(Optional.of(
                 new TenantData(7L, "fixture", "Fixture", TenantStatus.ACTIVE, null, null, null)));
@@ -46,14 +46,14 @@ class InternalHmacAuthFilterTest {
         scoped.init();
 
         long timestamp = Instant.now().getEpochSecond();
-        String scope = "academy-assistant-v1\nPOST\n" + route + "\n";
+        String scope = "chatbot-v1\nPOST\n" + route + "\n";
         String suffix = timestamp + "\nfixture\n{}";
         String assistantSignature = hmac(dedicated, scope + suffix);
         String legacySignature = hmac(shared, suffix);
 
         scoped.doFilter(request("POST", route, timestamp, assistantSignature), new MockHttpServletResponse(),
                 (request, response) -> assertThat(SecurityContextHolder.getContext().getAuthentication().getAuthorities())
-                        .extracting("authority").containsExactly("ROLE_INTERNAL_ASSISTANT"));
+                        .extracting("authority").containsExactly("ROLE_INTERNAL_CHATBOT"));
         scoped.doFilter(request("POST", "/internal/v1/jobs/complete", timestamp, legacySignature),
                 new MockHttpServletResponse(),
                 (request, response) -> assertThat(SecurityContextHolder.getContext().getAuthentication().getAuthorities())

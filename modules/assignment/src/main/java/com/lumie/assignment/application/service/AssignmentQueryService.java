@@ -59,7 +59,7 @@ public class AssignmentQueryService {
     private final ExamService examService;
     private final AssignmentLifecycleService lifecycleService;
 
-    public boolean existsAssistantAssignment(long id) {
+    public boolean existsChatbotAssignment(long id) {
         TenantContextHolder.getRequiredTenantId();
         return assignmentRepository.existsById(id);
     }

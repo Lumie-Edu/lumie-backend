@@ -1,6 +1,6 @@
 package com.lumie.ai.adapter.in.scheduling;
 
-import com.lumie.ai.application.service.AcademyAssistantRetentionService;
+import com.lumie.ai.application.service.ChatbotRetentionService;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.tenant.api.TenantService;
 import java.time.Instant;
@@ -12,9 +12,9 @@ import org.slf4j.MDC;
 @Slf4j
 final class RetentionSweepRunner {
     private final TenantService tenants;
-    private final AcademyAssistantRetentionService retention;
+    private final ChatbotRetentionService retention;
     private final LongSupplier nanoTime;
-    RetentionSweepRunner(TenantService tenants,AcademyAssistantRetentionService retention,LongSupplier nanoTime) {
+    RetentionSweepRunner(TenantService tenants,ChatbotRetentionService retention,LongSupplier nanoTime) {
         this.tenants=tenants;this.retention=retention;this.nanoTime=java.util.Objects.requireNonNull(nanoTime);
     }
     void run() {
@@ -29,7 +29,7 @@ final class RetentionSweepRunner {
                     try {
                         var batch=retention.sweepBatch(Instant.now(),100);
                         if (batch.deleted()+batch.compacted()+batch.discarded()>0) {
-                            log.info("Academy assistant retention deleted={} compacted={} discarded={}",batch.deleted(),batch.compacted(),batch.discarded());
+                            log.info("Chatbot retention deleted={} compacted={} discarded={}",batch.deleted(),batch.compacted(),batch.discarded());
                         }
                         return batch.more();
                     } finally {
@@ -40,9 +40,9 @@ final class RetentionSweepRunner {
                 if (more) remaining.addLast(tenant);
             } catch (RuntimeException exception) {
                 // Database/parser exception details can contain document values; emit fixed diagnostics.
-                log.error("Academy assistant retention failed tenantId={} code=RETENTION_FAILED",tenant.id());
+                log.error("Chatbot retention failed tenantId={} code=RETENTION_FAILED",tenant.id());
             }
         }
-        if (!remaining.isEmpty()) log.info("Academy assistant retention budget reached remainingTenants={}",remaining.size());
+        if (!remaining.isEmpty()) log.info("Chatbot retention budget reached remainingTenants={}",remaining.size());
     }
 }

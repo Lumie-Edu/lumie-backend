@@ -6,9 +6,9 @@ import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
 import com.lumie.assignment.api.AssignmentService;
 import com.lumie.assignment.api.AssignmentService.SubmissionCounts;
 import com.lumie.auth.api.AuthService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
-import com.lumie.exam.api.ExamAssistantService.ExamReference;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService.ExamReference;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class SemanticAssignmentSubmissionRateReaderTest {
-    private final ExamAssistantService exams = mock(ExamAssistantService.class);
+    private final ExamChatbotService exams = mock(ExamChatbotService.class);
     private final AssignmentService assignments = mock(AssignmentService.class);
     private final SemanticAssignmentSubmissionRateReader reader =
             new SemanticAssignmentSubmissionRateReader(exams, assignments, mock(AuthService.class),

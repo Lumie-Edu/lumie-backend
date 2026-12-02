@@ -10,8 +10,8 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -29,13 +29,13 @@ class SemanticPreparationFlowTest {
     private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private final PendingSlot slot=new PendingSlot(0,Slot.CLASS,0);
-    private AcademyAssistantTurn turn;
+    private ChatbotTurn turn;
     private String token;
 
     @BeforeEach void initialize() {
-        var conversation=new AcademyAssistantConversation(41L,"synthetic",Instant.now().plusSeconds(3600));
+        var conversation=new ChatbotConversation(41L,"synthetic",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
-        turn=new AcademyAssistantTurn(conversation,41L,"synthetic-turn","fingerprint","수업 조회",null,Instant.now().plusSeconds(120));
+        turn=new ChatbotTurn(conversation,41L,"synthetic-turn","fingerprint","수업 조회",null,Instant.now().plusSeconds(120));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(60));
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));
@@ -237,7 +237,7 @@ class SemanticPreparationFlowTest {
 
     private void nextTurn(String message) {
         var conversation=turn.getConversation();
-        turn=new AcademyAssistantTurn(conversation,41L,"next-turn","next-fingerprint",message,null,Instant.now().plusSeconds(120));
+        turn=new ChatbotTurn(conversation,41L,"next-turn","next-fingerprint",message,null,Instant.now().plusSeconds(120));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(60));
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));

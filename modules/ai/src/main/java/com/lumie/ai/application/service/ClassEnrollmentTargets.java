@@ -24,7 +24,7 @@ public class ClassEnrollmentTargets {
         if (accountIds.size() > MAX_ACCOUNTS) return unavailable(ClassEnrollmentOutcome.AMBIGUOUS);
         if (accountIds.isEmpty()) return unavailable(ClassEnrollmentOutcome.STUDENT_NOT_FOUND);
 
-        var candidates = students.findActiveAssistantIdentitiesByAccountIds(accountIds, null, 2);
+        var candidates = students.findActiveChatbotIdentitiesByAccountIds(accountIds, null, 2);
         if (candidates.isEmpty()) return unavailable(ClassEnrollmentOutcome.STUDENT_NOT_FOUND);
         if (candidates.size() != 1) return unavailable(ClassEnrollmentOutcome.AMBIGUOUS);
         var student = candidates.getFirst();

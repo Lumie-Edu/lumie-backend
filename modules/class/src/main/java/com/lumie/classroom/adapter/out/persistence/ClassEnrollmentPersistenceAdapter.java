@@ -48,8 +48,8 @@ public class ClassEnrollmentPersistenceAdapter implements ClassEnrollmentPersist
     }
 
     @Override
-    public List<EnrollmentStatus> findAssistantMembershipStatuses(long studentId, List<Long> classIds) {
-        return repository.findAssistantMembershipStatuses(studentId, classIds);
+    public List<EnrollmentStatus> findChatbotMembershipStatuses(long studentId, List<Long> classIds) {
+        return repository.findChatbotMembershipStatuses(studentId, classIds);
     }
 
     @Override

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.lumie.ai.domain.vo.WeeklyAssistantReminder;
+import com.lumie.ai.domain.vo.WeeklyChatbotReminder;
 import java.util.List;
 
 /** Unresolved, typed read semantics. No tenant, actor or canonical IDs are accepted. */
@@ -95,7 +95,7 @@ public sealed interface SemanticQuery {
                     || (hour!=null && (hour<0 || hour>23 || minute<0 || minute>59))) {
                 throw new IllegalArgumentException("Invalid partial weekly calendar");
             }
-            if (text!=null) text=new WeeklyAssistantReminder(1,0,0,text).text();
+            if (text!=null) text=new WeeklyChatbotReminder(1,0,0,text).text();
         }
 
         public SemanticPendingField missingField() {
@@ -114,7 +114,7 @@ public sealed interface SemanticQuery {
                 if (dayOfWeek == null || hour == null || minute == null) {
                     throw new IllegalArgumentException("Incomplete weekly reminder time");
                 }
-                text = new WeeklyAssistantReminder(dayOfWeek, hour, minute, text).text();
+                text = new WeeklyChatbotReminder(dayOfWeek, hour, minute, text).text();
             }
         }
         @Override public String metric() { return "ai.schedule_preview"; }

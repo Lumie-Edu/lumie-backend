@@ -14,8 +14,8 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -34,17 +34,17 @@ class SemanticDurableSelectionTest {
     private final PendingSlot slot=new PendingSlot(0,Slot.STUDENT,0);
     private final Resource resource=new Resource(Kind.STUDENT,112,"김민준",List.of("B반"));
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
-    private AcademyAssistantConversation conversation;
-    private AcademyAssistantTurn turn;
+    private ChatbotConversation conversation;
+    private ChatbotTurn turn;
     private String token;
 
     @BeforeEach void initialize() {
-        conversation=new AcademyAssistantConversation(41L,"fixture",Instant.now().plusSeconds(3600));
+        conversation=new ChatbotConversation(41L,"fixture",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
         var pending=SemanticContextTransitions.begin(states.load(conversation).state(),List.of(query));
         pending=SemanticContextTransitions.waitForSelection(pending,3,slot,List.of(new Choice("choice-b",resource)),Instant.now().plusSeconds(120));
         states.write(conversation,0,pending);
-        turn=new AcademyAssistantTurn(conversation,41L,"request-key","original-fingerprint","B반 학생 말하는 거야.",null,Instant.now().plusSeconds(45));
+        turn=new ChatbotTurn(conversation,41L,"request-key","original-fingerprint","B반 학생 말하는 거야.",null,Instant.now().plusSeconds(45));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(15));
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));

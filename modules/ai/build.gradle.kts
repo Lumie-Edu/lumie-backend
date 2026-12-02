@@ -15,9 +15,6 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-amqp")
 
-    // HTTP Client — used by ChatbotClient (BE→chatbot-svc SSE proxy)
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
-
     // Jackson
     implementation("com.fasterxml.jackson.core:jackson-databind")
 

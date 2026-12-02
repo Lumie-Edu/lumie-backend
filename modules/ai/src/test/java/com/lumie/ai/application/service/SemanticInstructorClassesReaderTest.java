@@ -43,7 +43,7 @@ class SemanticInstructorClassesReaderTest {
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
         when(accounts.findActiveAccountIdsByDisplayName("최강사", 21)).thenReturn(accountsWithName);
         when(staff.findActiveStaffIdsByUserIds(accountsWithName)).thenReturn(List.of(702L));
-        when(classes.findAssistantClassesByTeacherId(702L, 3)).thenReturn(
+        when(classes.findChatbotClassesByTeacherId(702L, 3)).thenReturn(
                 List.of(new AssignedClass(201L, "대수"), new AssignedClass(202L, "기하")));
 
         var result = reader.read(plan(owner), owner);
@@ -55,7 +55,7 @@ class SemanticInstructorClassesReaderTest {
         var chain = inOrder(accounts, staff, classes);
         chain.verify(accounts).findActiveAccountIdsByDisplayName("최강사", 21);
         chain.verify(staff).findActiveStaffIdsByUserIds(accountsWithName);
-        chain.verify(classes).findAssistantClassesByTeacherId(702L, 3);
+        chain.verify(classes).findChatbotClassesByTeacherId(702L, 3);
     }
 
     @Test

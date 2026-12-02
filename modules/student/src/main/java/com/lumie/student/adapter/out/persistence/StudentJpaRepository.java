@@ -33,19 +33,19 @@ interface StudentJpaRepository extends JpaRepository<Student, Long>, JpaSpecific
     List<StudentAccountLink> findAccountLinksByStudentIds(@Param("studentIds") List<Long> studentIds);
 
     @Query("SELECT s.id AS studentId, s.userId AS userId FROM Student s WHERE s.isActive = true ORDER BY s.id")
-    List<ActiveIdentityRow> findActiveAssistantIdentities(Pageable pageable);
+    List<ActiveIdentityRow> findActiveChatbotIdentities(Pageable pageable);
 
     @Query(value = """
             SELECT s.id AS studentId, s.userId AS userId FROM Student s
             WHERE s.isActive = true ORDER BY s.id
             """, countQuery = "SELECT count(s.id) FROM Student s WHERE s.isActive = true")
-    Page<ActiveIdentityRow> pageActiveAssistantIdentities(Pageable pageable);
+    Page<ActiveIdentityRow> pageActiveChatbotIdentities(Pageable pageable);
 
     @Query("""
             SELECT s.id AS studentId, s.userId AS userId FROM Student s
             WHERE s.isActive = true AND s.id IN :studentIds ORDER BY s.id
             """)
-    List<ActiveIdentityRow> findActiveAssistantIdentitiesByStudentIds(@Param("studentIds") List<Long> studentIds);
+    List<ActiveIdentityRow> findActiveChatbotIdentitiesByStudentIds(@Param("studentIds") List<Long> studentIds);
 
     @Query("SELECT s.id FROM Student s WHERE s.userId IN :accountIds ORDER BY s.id")
     List<Long> findStudentIdsByAccountIds(@Param("accountIds") List<Long> accountIds, Pageable pageable);
@@ -67,7 +67,7 @@ interface StudentJpaRepository extends JpaRepository<Student, Long>, JpaSpecific
               AND (:restricted = false OR s.id IN :studentIds)
             ORDER BY s.id
             """)
-    List<ActiveIdentityRow> findActiveAssistantIdentitiesByAccountIds(
+    List<ActiveIdentityRow> findActiveChatbotIdentitiesByAccountIds(
             @Param("accountIds") List<Long> accountIds, @Param("restricted") boolean restricted,
             @Param("studentIds") List<Long> studentIds, Pageable pageable);
 
@@ -75,7 +75,7 @@ interface StudentJpaRepository extends JpaRepository<Student, Long>, JpaSpecific
             SELECT s.id AS studentId, s.userId AS userId FROM Student s
             WHERE s.id = :studentId AND s.isActive = true
             """)
-    Optional<ActiveIdentityRow> findActiveAssistantIdentity(@Param("studentId") Long studentId);
+    Optional<ActiveIdentityRow> findActiveChatbotIdentity(@Param("studentId") Long studentId);
 
     interface ActiveIdentityRow {
         Long getStudentId();

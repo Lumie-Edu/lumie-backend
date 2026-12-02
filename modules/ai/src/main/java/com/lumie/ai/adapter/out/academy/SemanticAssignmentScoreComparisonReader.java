@@ -16,8 +16,8 @@ import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.assignment.api.AssignmentService;
 import com.lumie.student.api.StudentService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -31,7 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticAssignmentScoreComparisonReader implements SemanticDomainReader {
     private static final String POPULATION = "assignment_score_comparison";
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AuthService accounts;
     private final AssignmentService assignments;
     private final StudentService students;

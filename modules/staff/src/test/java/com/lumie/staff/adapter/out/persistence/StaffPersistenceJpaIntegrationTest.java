@@ -173,7 +173,7 @@ class StaffPersistenceJpaIntegrationTest {
     }
 
     @Test
-    void activeAssistantLookupsUseOnlyStaffColumnsAndRespectTenantIsolation() {
+    void activeChatbotLookupsUseOnlyStaffColumnsAndRespectTenantIsolation() {
         Staff active = staff.save(Staff.create(901L, "staff_901", "Teacher",
                 "01087654321", "teacher@example.com", null));
         Staff inactive = Staff.create(902L, "staff_902", "Second",

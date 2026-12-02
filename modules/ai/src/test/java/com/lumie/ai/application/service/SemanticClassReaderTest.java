@@ -38,8 +38,8 @@ class SemanticClassReaderTest {
         TenantContextHolder.setTenant("synthetic-a"); TenantContextHolder.setTenantId(7L);
         var scope=new AccessScope(7,41,"INSTRUCTOR",List.of(301L),List.of(1L),true);
         var query=new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반",false),0);
-        when(classes.findExactAssistantClasses("synthetic-a","A반",List.of(301L))).thenReturn(new ClassService.AssistantClassMatches(
-                List.of(new ClassService.AssistantClassMatch(301L,"A반","가상 강사",null)),1));
+        when(classes.findExactChatbotClasses("synthetic-a","A반",List.of(301L))).thenReturn(new ClassService.ChatbotClassMatches(
+                List.of(new ClassService.ChatbotClassMatch(301L,"A반","가상 강사",null)),1));
         var material=reader.prepare(query,0,scope,SemanticContextTransitions.begin(SemanticConversationState.empty(0),List.of(query)));
         assertThat(material.resolution()).isEqualTo(Resolution.READY);
         assertThat(material.resources()).extracting(ref -> ref.resource().id()).containsExactly(301L);
@@ -49,16 +49,16 @@ class SemanticClassReaderTest {
         var missing=new SemanticQuery.ClassMembers(null,0);
         assertThat(reader.prepare(missing,0,owner,SemanticContextTransitions.begin(SemanticConversationState.empty(0),List.of(missing))).resolution()).isEqualTo(Resolution.MISSING);
         var unknown=new SemanticQuery.ClassMembers(new SemanticQuery.Target("없는 반",false),0);
-        when(classes.findExactAssistantClasses("synthetic-a","없는 반",null)).thenReturn(new ClassService.AssistantClassMatches(List.of(),0));
+        when(classes.findExactChatbotClasses("synthetic-a","없는 반",null)).thenReturn(new ClassService.ChatbotClassMatches(List.of(),0));
         assertThat(reader.prepare(unknown,0,owner,SemanticContextTransitions.begin(SemanticConversationState.empty(0),List.of(unknown))).resolution()).isEqualTo(Resolution.NOT_FOUND);
-        verify(classes,never()).getAssistantCurrentCohort(anyString(),anyList(),any());
+        verify(classes,never()).getChatbotCurrentCohort(anyString(),anyList(),any());
     }
     @Test void classUnionUsesTheOfficialDistinctCohortInsteadOfSummingClassSizes() {
         var query=new SemanticQuery.DistinctStudents(List.of(new SemanticQuery.Target("A반",false),new SemanticQuery.Target("B반",false)));
         var plan=plan(query,List.of(binding(0,301,"A반"),binding(1,302,"B반")),"class_union");
-        when(classes.getAssistantClass("synthetic-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)));
-        when(classes.getAssistantClass("synthetic-a",302L)).thenReturn(Optional.of(new ClassService.ClassData(302L,"B반",7L,403L,null,null)));
-        when(classes.getAssistantCurrentCohort("synthetic-a",List.of(301L,302L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(1L,2L,3L),3));
+        when(classes.getChatbotClass("synthetic-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)));
+        when(classes.getChatbotClass("synthetic-a",302L)).thenReturn(Optional.of(new ClassService.ClassData(302L,"B반",7L,403L,null,null)));
+        when(classes.getChatbotCurrentCohort("synthetic-a",List.of(301L,302L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(1L,2L,3L),3));
         var result=reader.read(plan,owner);
         assertThat(result.values()).isEqualTo(new Count(3));
         assertThat(result.authorization().classIds()).containsExactly(301L,302L);
@@ -68,8 +68,8 @@ class SemanticClassReaderTest {
     @Test void existingEmptyClassHasARealZeroCohort() {
         var query=new SemanticQuery.DistinctStudents(List.of(new SemanticQuery.Target("C반",false)));
         var plan=plan(query,List.of(binding(0,303,"C반")),"class_union");
-        when(classes.getAssistantClass("synthetic-a",303L)).thenReturn(Optional.of(new ClassService.ClassData(303L,"C반",7L,403L,null,null)));
-        when(classes.getAssistantCurrentCohort("synthetic-a",List.of(303L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(),0));
+        when(classes.getChatbotClass("synthetic-a",303L)).thenReturn(Optional.of(new ClassService.ClassData(303L,"C반",7L,403L,null,null)));
+        when(classes.getChatbotCurrentCohort("synthetic-a",List.of(303L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(),0));
         var result=reader.read(plan,owner);
         assertThat(result.values()).isEqualTo(new Count(0));
         assertThat(reader.render(result)).contains("C반","0명");
@@ -79,9 +79,9 @@ class SemanticClassReaderTest {
         var reference = new Binding(new PendingSlot(0, Slot.CLASS, 0),
                 new Resource(Kind.CLASS, 303, "C반", List.of()));
         var plan = plan(query, List.of(reference), "current_class_members");
-        when(classes.getAssistantClass("synthetic-a", 303L))
+        when(classes.getChatbotClass("synthetic-a", 303L))
                 .thenReturn(Optional.of(new ClassService.ClassData(303L, "C반", 7L, null, null, null)));
-        when(classes.countAssistantCurrentStudents("synthetic-a", List.of(303L))).thenReturn(2L);
+        when(classes.countChatbotCurrentStudents("synthetic-a", List.of(303L))).thenReturn(2L);
 
         var result = reader.read(plan, owner);
 
@@ -89,7 +89,7 @@ class SemanticClassReaderTest {
         assertThat(result.authorization().studentIds()).isEmpty();
         assertThat(reader.render(result)).contains("C반", "2명");
         verifyNoInteractions(students);
-        verify(classes, never()).getAssistantCurrentCohort(anyString(), anyList(), any());
+        verify(classes, never()).getChatbotCurrentCohort(anyString(), anyList(), any());
     }
 
     @Test void classRosterReadsTheClassCohortThenStudentAccountLinksThenAuthNames() {
@@ -97,10 +97,10 @@ class SemanticClassReaderTest {
         var reference = new Binding(new PendingSlot(0, Slot.CLASS, 0),
                 new Resource(Kind.CLASS, 301, "A반", List.of()));
         var plan = plan(query, List.of(reference), "current_class_members");
-        when(classes.getAssistantClass("synthetic-a", 301L))
+        when(classes.getChatbotClass("synthetic-a", 301L))
                 .thenReturn(Optional.of(new ClassService.ClassData(301L, "A반", 7L, null, null, null)));
         var ids = List.of(7L, 8L);
-        when(classes.getAssistantCurrentCohort("synthetic-a", List.of(301L), null))
+        when(classes.getChatbotCurrentCohort("synthetic-a", List.of(301L), null))
                 .thenReturn(new ClassService.CurrentStudentCohort(ids, 2));
         when(students.findAccountLinksByStudentIds(ids)).thenReturn(List.of(
                 new StudentService.StudentAccountLink(8L, 18L), new StudentService.StudentAccountLink(7L, 17L)));
@@ -109,7 +109,7 @@ class SemanticClassReaderTest {
         var result = reader.read(plan, owner);
 
         var ordered = inOrder(classes, students, accounts);
-        ordered.verify(classes).getAssistantCurrentCohort("synthetic-a", List.of(301L), null);
+        ordered.verify(classes).getChatbotCurrentCohort("synthetic-a", List.of(301L), null);
         ordered.verify(students).findAccountLinksByStudentIds(ids);
         ordered.verify(accounts).getUserDisplayNames(argThat(accountIds -> Set.copyOf(accountIds).equals(Set.of(17L, 18L))));
         assertThat(((Students) result.values()).students()).containsExactly(

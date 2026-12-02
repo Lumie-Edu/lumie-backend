@@ -40,15 +40,15 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
-    public List<AssistantClassName> assistantClassNames(List<Long> classIds) {
+    public List<ChatbotClassName> assistantClassNames(List<Long> classIds) {
         TenantContextHolder.getRequiredTenantId();
         return classQueryService.assistantClassNames(classIds);
     }
 
     @Override
-    public List<Long> findAssistantAssignedClassIds(long teacherId, int limit) {
+    public List<Long> findChatbotAssignedClassIds(long teacherId, int limit) {
         TenantContextHolder.getRequiredTenantId();
-        return classQueryService.findAssistantAssignedClassIds(teacherId, limit);
+        return classQueryService.findChatbotAssignedClassIds(teacherId, limit);
     }
 
     @Override
@@ -58,12 +58,12 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
-    public List<AssignedClass> findAssistantClassesByTeacherId(long teacherId, int limit) {
+    public List<AssignedClass> findChatbotClassesByTeacherId(long teacherId, int limit) {
         TenantContextHolder.getRequiredTenantId();
         if (teacherId < 1 || limit < 1 || limit > 201) {
             throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
         }
-        return classQueryService.findAssistantClassesByTeacherId(teacherId, PageRequest.of(0, limit));
+        return classQueryService.findChatbotClassesByTeacherId(teacherId, PageRequest.of(0, limit));
     }
 
     @Override
@@ -106,33 +106,33 @@ public class ClassServiceAdapter implements ClassService {
     }
 
     @Override
-    public AssistantClassMatches findExactAssistantClasses(String tenantSlug,String name,List<Long> allowedClassIds) {
+    public ChatbotClassMatches findExactChatbotClasses(String tenantSlug,String name,List<Long> allowedClassIds) {
         return TenantContextHolder.withinContext(tenantSlug,() -> {
-            var found=classQueryService.findExactAssistantClasses(name,allowedClassIds,
+            var found=classQueryService.findExactChatbotClasses(name,allowedClassIds,
                     PageRequest.of(0,21,org.springframework.data.domain.Sort.by("id")));
-            return new AssistantClassMatches(found.getContent().stream().map(row -> new AssistantClassMatch(
+            return new ChatbotClassMatches(found.getContent().stream().map(row -> new ChatbotClassMatch(
                     row.id(),row.name(),null,row.createdAt()==null?null:row.createdAt().toString())).toList(),found.getTotalElements());
         });
     }
 
     @Override
-    public Optional<ClassData> getAssistantClass(String tenantSlug, Long classId) {
+    public Optional<ClassData> getChatbotClass(String tenantSlug, Long classId) {
         return TenantContextHolder.withinContext(tenantSlug, () ->
-                classQueryService.getAssistantClass(classId).map(row -> new ClassData(
+                classQueryService.getChatbotClass(classId).map(row -> new ClassData(
                         row.id(), row.name(), TenantContextHolder.getTenantId(), null,
                         row.createdAt() == null ? null : row.createdAt().toString(), null)));
     }
 
     @Override
-    public long countAssistantCurrentStudents(String tenantSlug, List<Long> classIds) {
+    public long countChatbotCurrentStudents(String tenantSlug, List<Long> classIds) {
         return TenantContextHolder.withinContext(tenantSlug,
-                () -> classQueryService.countAssistantCurrentStudents(classIds));
+                () -> classQueryService.countChatbotCurrentStudents(classIds));
     }
 
     @Override
-    public CurrentStudentCohort getAssistantCurrentCohort(String tenantSlug,List<Long> classIds,List<Long> visibleStudentIds) {
+    public CurrentStudentCohort getChatbotCurrentCohort(String tenantSlug,List<Long> classIds,List<Long> visibleStudentIds) {
         return TenantContextHolder.withinContext(tenantSlug,() -> {
-            var ids=classQueryService.getAssistantCurrentCohort(classIds,visibleStudentIds);
+            var ids=classQueryService.getChatbotCurrentCohort(classIds,visibleStudentIds);
             return new CurrentStudentCohort(ids,ids.size());
         });
     }

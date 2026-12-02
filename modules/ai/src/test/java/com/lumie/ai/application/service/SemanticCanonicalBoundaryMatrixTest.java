@@ -56,10 +56,10 @@ class SemanticCanonicalBoundaryMatrixTest {
             new SemanticClassReader(classes,students,mock(AuthService.class),targets,50),new SemanticStudentReader(students,mock(SemanticStudentIdentityLookup.class),classes,exams,resolver,50),
             new SemanticExamReader(exams,classes,targets,resolver),new SemanticAssignmentReader(assignments,students,resolver));
         var metric=example.metric();var reader=readers.stream().filter(r -> r.supports(metric.query())).findFirst().orElseThrow();
-        when(classes.getAssistantClass("matrix-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)));
-        when(students.findActiveAssistantIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)));
-        when(exams.getAssistantExam(eq("matrix-a"),eq(501L),any())).thenReturn(Optional.of(new ExamService.AssistantExamDescriptor(501L,"가상 시험",null,null)));
-        when(assignments.getAssistantAssignment(eq("matrix-a"),eq(601L),any(),any())).thenReturn(Optional.of(new AssignmentService.AssistantAssignmentDescriptor(601L,"가상 과제",List.of(301L),null,null)));
+        when(classes.getChatbotClass("matrix-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)));
+        when(students.findActiveChatbotIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)));
+        when(exams.getChatbotExam(eq("matrix-a"),eq(501L),any())).thenReturn(Optional.of(new ExamService.ChatbotExamDescriptor(501L,"가상 시험",null,null)));
+        when(assignments.getChatbotAssignment(eq("matrix-a"),eq(601L),any(),any())).thenReturn(Optional.of(new AssignmentService.ChatbotAssignmentDescriptor(601L,"가상 과제",List.of(301L),null,null)));
         String role=switch(example.boundary()) {
             case "visible_owner" -> "OWNER";case "visible_manager" -> "MANAGER";case "invalid_role" -> "STUDENT";default -> "INSTRUCTOR";
         };
@@ -70,23 +70,23 @@ class SemanticCanonicalBoundaryMatrixTest {
             refs=List.of(new CanonicalReference(metric.kind()==Kind.STUDENT?Kind.CLASS:Kind.STUDENT,999));
         }
         if (example.boundary().equals("revoked_resource")) {
-            when(classes.getAssistantClass("matrix-a",301L)).thenReturn(Optional.empty());
-            when(students.findActiveAssistantIdentity(111L)).thenReturn(Optional.empty());
-            when(exams.getAssistantExam(eq("matrix-a"),eq(501L),any())).thenReturn(Optional.empty());
-            when(assignments.getAssistantAssignment(eq("matrix-a"),eq(601L),any(),any())).thenReturn(Optional.empty());
+            when(classes.getChatbotClass("matrix-a",301L)).thenReturn(Optional.empty());
+            when(students.findActiveChatbotIdentity(111L)).thenReturn(Optional.empty());
+            when(exams.getChatbotExam(eq("matrix-a"),eq(501L),any())).thenReturn(Optional.empty());
+            when(assignments.getChatbotAssignment(eq("matrix-a"),eq(601L),any(),any())).thenReturn(Optional.empty());
         }
         SemanticQuery query=example.boundary().equals("unsupported_query")
             ?metric.query() instanceof SemanticQuery.ActiveCount?new SemanticQuery.FindExam(null):new SemanticQuery.ActiveCount(true):metric.query();
         assertThat(reader.authorizeCanonical(query,example.boundary().equals("wrong_population")?"unrelated_population":metric.population(),refs,scope))
             .as("%s / %s",metric.query().metric(),example.boundary()).isEqualTo(example.allowed());
-        verify(exams,never()).summarizeAssistantExam(anyString(),anyLong(),any(),any());
-        verify(exams,never()).getAssistantStudentHistory(anyString(),anyLong(),any(),anyInt(),anyInt());
-        verify(assignments,never()).getAssistantSubmissionSummary(anyString(),anyLong(),any());
+        verify(exams,never()).summarizeChatbotExam(anyString(),anyLong(),any(),any());
+        verify(exams,never()).getChatbotStudentHistory(anyString(),anyLong(),any(),anyInt(),anyInt());
+        verify(assignments,never()).getChatbotSubmissionSummary(anyString(),anyLong(),any());
         verify(students,never()).countActiveStudents(anyString());
         if (example.boundary().startsWith("visible")) {
             var permitted=role.equals("INSTRUCTOR")?List.of(111L):null;
-            if (metric.kind()==Kind.EXAM) verify(exams).getAssistantExam("matrix-a",501L,permitted);
-            if (metric.kind()==Kind.ASSIGNMENT) verify(assignments).getAssistantAssignment("matrix-a",601L,
+            if (metric.kind()==Kind.EXAM) verify(exams).getChatbotExam("matrix-a",501L,permitted);
+            if (metric.kind()==Kind.ASSIGNMENT) verify(assignments).getChatbotAssignment("matrix-a",601L,
                     role.equals("INSTRUCTOR")?List.of(301L):null,permitted);
         }
     }
@@ -100,7 +100,7 @@ class SemanticCanonicalBoundaryMatrixTest {
     @ParameterizedTest @MethodSource("classCases")
     void classAuthorityRequiresBothCurrentAssignmentAndTenantIdentity(ClassCase example) {
         TenantContextHolder.setTenant("matrix-a");TenantContextHolder.setTenantId(7L);var classes=mock(ClassService.class);
-        when(classes.getAssistantClass("matrix-a",301L)).thenReturn(example.found()?Optional.of(new ClassService.ClassData(301L,"A반",example.tenant(),403L,null,null)):Optional.empty());
+        when(classes.getChatbotClass("matrix-a",301L)).thenReturn(example.found()?Optional.of(new ClassService.ClassData(301L,"A반",example.tenant(),403L,null,null)):Optional.empty());
         var target=new SemanticClassTargets(classes,new SemanticReferenceResolver());
         assertThat(target.authorizeClassId(301,new AccessScope(7,41,example.role(),example.assigned(),List.of(),true))).isEqualTo(example.allowed());
         if (example.role().equals("STUDENT") || example.role().equals("INSTRUCTOR") && example.assigned().isEmpty()) verifyNoInteractions(classes);
@@ -113,19 +113,19 @@ class SemanticCanonicalBoundaryMatrixTest {
         var resolver=new SemanticReferenceResolver();var scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
         boolean allowed=switch(kind) {
             case "class" -> {
-                when(classes.getAssistantClass("matrix-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(999L,"unrelated",7L,403L,null,null)));
+                when(classes.getChatbotClass("matrix-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(999L,"unrelated",7L,403L,null,null)));
                 yield new SemanticClassTargets(classes,resolver).authorizeClassId(301,scope);
             }
             case "student" -> {
-                when(students.findActiveAssistantIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(999L,1999L)));
+                when(students.findActiveChatbotIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(999L,1999L)));
                 yield new SemanticStudentReader(students,mock(SemanticStudentIdentityLookup.class),classes,exams,resolver,50).authorizeReference(new SemanticQuery.FindStudent(null),new CanonicalReference(Kind.STUDENT,111),scope);
             }
             case "exam" -> {
-                when(exams.getAssistantExam("matrix-a",501L,null)).thenReturn(Optional.of(new ExamService.AssistantExamDescriptor(999L,"unrelated",null,null)));
+                when(exams.getChatbotExam("matrix-a",501L,null)).thenReturn(Optional.of(new ExamService.ChatbotExamDescriptor(999L,"unrelated",null,null)));
                 yield new SemanticExamReader(exams,classes,new SemanticClassTargets(classes,resolver),resolver).authorizeReference(new SemanticQuery.FindExam(null),new CanonicalReference(Kind.EXAM,501),scope);
             }
             case "assignment" -> {
-                when(assignments.getAssistantAssignment("matrix-a",601L,null,null)).thenReturn(Optional.of(new AssignmentService.AssistantAssignmentDescriptor(999L,"unrelated",List.of(),null,null)));
+                when(assignments.getChatbotAssignment("matrix-a",601L,null,null)).thenReturn(Optional.of(new AssignmentService.ChatbotAssignmentDescriptor(999L,"unrelated",List.of(),null,null)));
                 yield new SemanticAssignmentReader(assignments,students,resolver).authorizeReference(new SemanticQuery.FindAssignment(null),new CanonicalReference(Kind.ASSIGNMENT,601),scope);
             }
             default -> throw new IllegalArgumentException("Unknown fixture");
@@ -136,7 +136,7 @@ class SemanticCanonicalBoundaryMatrixTest {
     @org.junit.jupiter.api.Test void anotherStudentsClassMembershipCannotSatisfyTheRequestedStudentQualifier() {
         TenantContextHolder.setTenant("matrix-a");TenantContextHolder.setTenantId(7L);
         var students=mock(StudentService.class);var classes=mock(ClassService.class);
-        when(students.findActiveAssistantIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)));
+        when(students.findActiveChatbotIdentity(111L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)));
         when(classes.getEnrolledClassesForStudents("matrix-a",List.of(111L))).thenReturn(List.of(new ClassService.EnrolledClassData(301L,"A반",999L)));
         var reader=new SemanticStudentReader(students,mock(SemanticStudentIdentityLookup.class),classes,mock(ExamService.class),new SemanticReferenceResolver(),50);
         var query=new SemanticQuery.FindStudent(new SemanticQuery.StudentTarget(null,true,"A반"));
@@ -154,7 +154,7 @@ class SemanticCanonicalBoundaryMatrixTest {
     void classQualifiedStudentRequiresAnActiveCurrentStudentAndAnAssignedMatchingMembership(StudentCase example) {
         TenantContextHolder.setTenant("matrix-a");TenantContextHolder.setTenantId(7L);
         var students=mock(StudentService.class);var classes=mock(ClassService.class);
-        when(students.findActiveAssistantIdentity(111L)).thenReturn(example.exists() && example.active()?Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)):Optional.empty());
+        when(students.findActiveChatbotIdentity(111L)).thenReturn(example.exists() && example.active()?Optional.of(new StudentService.ActiveStudentIdentity(111L,1111L)):Optional.empty());
         when(classes.getEnrolledClassesForStudents("matrix-a",List.of(111L))).thenReturn(List.of(new ClassService.EnrolledClassData(example.classId(),example.className(),111L)));
         var reader=new SemanticStudentReader(students,mock(SemanticStudentIdentityLookup.class),classes,mock(ExamService.class),new SemanticReferenceResolver(),50);
         var query=new SemanticQuery.FindStudent(new SemanticQuery.StudentTarget(null,true,"A반"));
@@ -182,8 +182,8 @@ class SemanticCanonicalBoundaryMatrixTest {
         TenantContextHolder.setTenant("matrix-a");TenantContextHolder.setTenantId(7L);
         var students=mock(StudentService.class);var classes=mock(ClassService.class);var exams=mock(ExamService.class);var assignments=mock(AssignmentService.class);
         var resolver=new SemanticReferenceResolver();var targets=new SemanticClassTargets(classes,resolver);
-        when(classes.getAssistantClass("matrix-a",301L)).thenReturn(example.found()?Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)):Optional.empty());
-        when(exams.getAssistantExam("matrix-a",501L,null)).thenReturn(example.found()?Optional.of(new ExamService.AssistantExamDescriptor(501L,"exam",null,null)):Optional.empty());
+        when(classes.getChatbotClass("matrix-a",301L)).thenReturn(example.found()?Optional.of(new ClassService.ClassData(301L,"A반",7L,403L,null,null)):Optional.empty());
+        when(exams.getChatbotExam("matrix-a",501L,null)).thenReturn(example.found()?Optional.of(new ExamService.ChatbotExamDescriptor(501L,"exam",null,null)):Optional.empty());
         SemanticDomainReader reader=switch(example.adapter()) {
             case "student" -> new SemanticStudentReader(students,mock(SemanticStudentIdentityLookup.class),classes,exams,resolver,50);
             case "class" -> new SemanticClassReader(classes,students,mock(AuthService.class),targets,50);
@@ -193,8 +193,8 @@ class SemanticCanonicalBoundaryMatrixTest {
         };
         assertThat(reader.authorizeReference(example.query(),new CanonicalReference(example.kind(),example.id()),new AccessScope(7,41,"OWNER",List.of(),List.of(),true)))
             .isEqualTo(example.allowed());
-        verify(exams,never()).summarizeAssistantExam(anyString(),anyLong(),any(),any());
-        verify(assignments,never()).getAssistantSubmissionSummary(anyString(),anyLong(),any());
+        verify(exams,never()).summarizeChatbotExam(anyString(),anyLong(),any(),any());
+        verify(assignments,never()).getChatbotSubmissionSummary(anyString(),anyLong(),any());
     }
     @org.junit.jupiter.api.Test void missingStudentCannotAuthorizeAPlanOrProduceAHint() {
         TenantContextHolder.setTenant("matrix-a");TenantContextHolder.setTenantId(7L);

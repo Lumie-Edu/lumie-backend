@@ -15,7 +15,7 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.api.ContentChatbotService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -31,7 +31,7 @@ import java.util.List;
 public class SemanticAnnouncementTargetNamesReader implements SemanticDomainReader {
     private static final String POPULATION = "announcement_target_names";
     private final ClassService classes;
-    private final ContentAssistantService content;
+    private final ContentChatbotService content;
     private final AuthService accounts;
 
     @Override
@@ -91,7 +91,7 @@ public class SemanticAnnouncementTargetNamesReader implements SemanticDomainRead
             return new AnnouncementTargetNamesEvidence(AnnouncementTargetsOutcome.ALL, notice.title(), 0, List.of(), 0);
         }
         var ids = content.announcementTargetClassIds(notice.id(), 50);
-        var names = classes.assistantClassNames(ids).stream().map(ClassService.AssistantClassName::name).toList();
+        var names = classes.assistantClassNames(ids).stream().map(ClassService.ChatbotClassName::name).toList();
         return new AnnouncementTargetNamesEvidence(AnnouncementTargetsOutcome.TARGETED, notice.title(),
                 audience.targetCount(), names, audience.targetCount() - names.size());
     }

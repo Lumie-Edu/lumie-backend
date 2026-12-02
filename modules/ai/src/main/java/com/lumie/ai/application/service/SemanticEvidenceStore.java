@@ -8,7 +8,7 @@ import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,14 +18,14 @@ import org.springframework.stereotype.Component;
 public final class SemanticEvidenceStore {
     private final ObjectMapper mapper;
     public SemanticEvidenceStore(ObjectMapper mapper) { this.mapper=SemanticJson.strictCopy(mapper); }
-    public Optional<Document> load(AcademyAssistantTurn turn) {
+    public Optional<Document> load(ChatbotTurn turn) {
         if (turn.getEvidenceJson()==null || turn.getEvidenceJson().isNull()) return Optional.empty();
         if ("output_authorization".equals(turn.getEvidenceJson().path("documentType").asText())) return Optional.empty();
         var document=decode(turn.getEvidenceJson(),Document.class);
         if (document.semanticVersion()!=2) throw new AiException(AiErrorCode.INVALID_TOOL);
         return Optional.of(document);
     }
-    public Optional<OutputDocument> loadOutput(AcademyAssistantTurn turn) {
+    public Optional<OutputDocument> loadOutput(ChatbotTurn turn) {
         var json=turn.getEvidenceJson();
         if (json==null || !"output_authorization".equals(json.path("documentType").asText())) return Optional.empty();
         return Optional.of(decode(json,OutputDocument.class));
@@ -37,8 +37,8 @@ public final class SemanticEvidenceStore {
             throw new AiException(AiErrorCode.INVALID_TOOL);
         }
     }
-    public void write(AcademyAssistantTurn turn,Document document) { turn.replaceEvidence(mapper.valueToTree(document)); }
-    public void compactCompleted(AcademyAssistantTurn turn) {
+    public void write(ChatbotTurn turn,Document document) { turn.replaceEvidence(mapper.valueToTree(document)); }
+    public void compactCompleted(ChatbotTurn turn) {
         try {
             if (loadOutput(turn).isPresent()) {
                 turn.completeWithAuthorization(turn.getResponseJson(),turn.getEvidenceJson(),turn.getFinishedAt());
@@ -51,7 +51,7 @@ public final class SemanticEvidenceStore {
             throw new AiException(AiErrorCode.INVALID_TOOL);
         }
     }
-    public void complete(AcademyAssistantTurn turn,Document document,CompletionKind kind,JsonNode response,Instant finishedAt) {
+    public void complete(ChatbotTurn turn,Document document,CompletionKind kind,JsonNode response,Instant finishedAt) {
         if (document.prepareFingerprint()==null || document.prepareFingerprint().isBlank()
                 || document.prepareFingerprint().startsWith("no_read:")!=(kind==CompletionKind.NO_READ)
                 || (kind==CompletionKind.NO_READ && (!document.planIds().isEmpty() || !document.evidence().isEmpty() || !document.notices().isEmpty()))) {

@@ -1,7 +1,7 @@
 package com.lumie.ai.application.service;
 
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import java.time.Instant;
@@ -11,7 +11,7 @@ import java.util.Objects;
 final class SemanticAttemptFence {
     private final SemanticTurnPersistencePort persistence;
     SemanticAttemptFence(SemanticTurnPersistencePort persistence) { this.persistence=Objects.requireNonNull(persistence); }
-    AcademyAssistantTurn lock(Long turnId) {
+    ChatbotTurn lock(Long turnId) {
         var identity=persistence.findIdentity(turnId).orElseThrow(() -> new AiException(AiErrorCode.CONVERSATION_NOT_FOUND));
         var conversation=persistence.lockConversation(identity.conversationId(),identity.ownerId()).orElseThrow(SemanticAttemptFence::denied);
         if (!conversation.getId().equals(identity.conversationId()) || !conversation.getOwnerId().equals(identity.ownerId())
@@ -21,7 +21,7 @@ final class SemanticAttemptFence {
                 || !turn.getConversation().getOwnerId().equals(turn.getOwnerId())) throw denied();
         return turn;
     }
-    void requireAttempt(AcademyAssistantTurn turn,int generation,String token) {
+    void requireAttempt(ChatbotTurn turn,int generation,String token) {
         if (!turn.ownsAttempt(generation,token,Instant.now())) throw new AiException(AiErrorCode.STALE_ASSISTANT_ATTEMPT);
     }
     private static AiException denied() { return new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED); }

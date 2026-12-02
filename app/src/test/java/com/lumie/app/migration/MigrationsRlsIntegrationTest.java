@@ -261,7 +261,7 @@ class MigrationsRlsIntegrationTest {
     }
 
     @Test
-    void academyAssistantRowsAreWrittenAndForcedRlsBlocksCrossTenantReadAndUpdate() throws Exception {
+    void chatbotRowsAreWrittenAndForcedRlsBlocksCrossTenantReadAndUpdate() throws Exception {
         long tenantA;
         long tenantB;
         try (Connection admin = adminConnection(); Statement st = admin.createStatement()) {
@@ -281,12 +281,12 @@ class MigrationsRlsIntegrationTest {
                 assertThat(rows.next()).isTrue();
                 tenantB = rows.getLong(1);
             }
-            st.execute("GRANT SELECT, INSERT, UPDATE ON academy_assistant_conversations, "
-                    + "academy_assistant_turns, academy_assistant_outbox TO " + APP_ROLE);
-            st.execute("GRANT USAGE, SELECT ON SEQUENCE academy_assistant_conversations_id_seq, "
-                    + "academy_assistant_turns_id_seq, academy_assistant_outbox_id_seq, "
-                    + "academy_assistant_turns_user_message_id_seq, "
-                    + "academy_assistant_turns_assistant_message_id_seq TO " + APP_ROLE);
+            st.execute("GRANT SELECT, INSERT, UPDATE ON chatbot_conversations, "
+                    + "chatbot_turns, chatbot_outbox TO " + APP_ROLE);
+            st.execute("GRANT USAGE, SELECT ON SEQUENCE chatbot_conversations_id_seq, "
+                    + "chatbot_turns_id_seq, chatbot_outbox_id_seq, "
+                    + "chatbot_turns_user_message_id_seq, "
+                    + "chatbot_turns_assistant_message_id_seq TO " + APP_ROLE);
         }
 
         long conversationId;
@@ -296,7 +296,7 @@ class MigrationsRlsIntegrationTest {
             tenantAConnection.setAutoCommit(true);
             setTenant(tenantAConnection, String.valueOf(tenantA));
             try (PreparedStatement insert = tenantAConnection.prepareStatement("""
-                    INSERT INTO academy_assistant_conversations
+                    INSERT INTO chatbot_conversations
                         (tenant_id, owner_id, creation_key, expires_at)
                     VALUES (?, 701, 'tenant-a-conversation', now() + interval '30 days')
                     RETURNING id
@@ -308,7 +308,7 @@ class MigrationsRlsIntegrationTest {
                 }
             }
             try (PreparedStatement insert = tenantAConnection.prepareStatement("""
-                    INSERT INTO academy_assistant_turns
+                    INSERT INTO chatbot_turns
                         (tenant_id, conversation_id, owner_id, idempotency_key, request_fingerprint,
                          request_text, status, deadline_at)
                     VALUES (?, ?, 701, 'tenant-a-request', repeat('a', 64), '학생 수는?', 'PENDING', now() + interval '30 seconds')
@@ -322,7 +322,7 @@ class MigrationsRlsIntegrationTest {
                 }
             }
             try (PreparedStatement insert = tenantAConnection.prepareStatement("""
-                    INSERT INTO academy_assistant_outbox (tenant_id, turn_id, generation, event_id, payload)
+                    INSERT INTO chatbot_outbox (tenant_id, turn_id, generation, event_id, payload)
                     VALUES (?, ?, 1, gen_random_uuid(), '{"version":1}'::jsonb)
                     RETURNING id
                     """)) {
@@ -333,25 +333,25 @@ class MigrationsRlsIntegrationTest {
                     outboxId = rows.getLong(1);
                 }
             }
-            assertAssistantRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
+            assertChatbotRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
         }
 
         try (Connection tenantBConnection = appRoleConnection()) {
             tenantBConnection.setAutoCommit(true);
             setTenant(tenantBConnection, String.valueOf(tenantB));
-            assertAssistantRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
-            assertThat(updateAssistantRows(tenantBConnection, conversationId, turnId, outboxId))
+            assertChatbotRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
+            assertThat(updateChatbotRows(tenantBConnection, conversationId, turnId, outboxId))
                     .as("a different tenant cannot update assistant conversation, turn, or outbox rows")
                     .containsExactly(0, 0, 0);
-            assertAssistantRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
+            assertChatbotRowCounts(tenantBConnection, conversationId, turnId, outboxId, 0);
         }
 
         try (Connection tenantAConnection = appRoleConnection()) {
             tenantAConnection.setAutoCommit(true);
             setTenant(tenantAConnection, String.valueOf(tenantA));
-            assertAssistantRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
+            assertChatbotRowCounts(tenantAConnection, conversationId, turnId, outboxId, 1);
             try (PreparedStatement statement = tenantAConnection.prepareStatement(
-                    "SELECT status, response_json FROM academy_assistant_turns WHERE id = ?")) {
+                    "SELECT status, response_json FROM chatbot_turns WHERE id = ?")) {
                 statement.setLong(1, turnId);
                 try (ResultSet row = statement.executeQuery()) {
                     assertThat(row.next()).isTrue();
@@ -372,8 +372,8 @@ class MigrationsRlsIntegrationTest {
                        FROM pg_class c
                        JOIN pg_namespace n ON n.oid = c.relnamespace
                       WHERE n.nspname = 'public'
-                        AND c.relname IN ('academy_assistant_conversations', 'academy_assistant_turns',
-                                          'academy_assistant_outbox')
+                        AND c.relname IN ('chatbot_conversations', 'chatbot_turns',
+                                          'chatbot_outbox')
                      """)) {
             int checked = 0;
             while (rows.next()) {
@@ -382,7 +382,7 @@ class MigrationsRlsIntegrationTest {
                 assertThat(rows.getBoolean("relforcerowsecurity")).as(rows.getString("relname") + " RLS forced").isTrue();
                 assertThat(rows.getBoolean("tenant_policy")).as(rows.getString("relname") + " tenant policy").isTrue();
             }
-            assertThat(checked).as("all academy-assistant storage tables are checked").isEqualTo(3);
+            assertThat(checked).as("all chatbot storage tables are checked").isEqualTo(3);
         }
     }
 
@@ -1455,20 +1455,20 @@ class MigrationsRlsIntegrationTest {
         }
     }
 
-    private static void assertAssistantRowCounts(Connection conn, long conversationId, long turnId,
+    private static void assertChatbotRowCounts(Connection conn, long conversationId, long turnId,
                                                   long outboxId, int expected) throws Exception {
-        assertThat(countAssistantRow(conn, "academy_assistant_conversations", conversationId))
+        assertThat(countChatbotRow(conn, "chatbot_conversations", conversationId))
                 .as("conversation row is visible only to its tenant")
                 .isEqualTo(expected);
-        assertThat(countAssistantRow(conn, "academy_assistant_turns", turnId))
+        assertThat(countChatbotRow(conn, "chatbot_turns", turnId))
                 .as("turn row is visible only to its tenant")
                 .isEqualTo(expected);
-        assertThat(countAssistantRow(conn, "academy_assistant_outbox", outboxId))
+        assertThat(countChatbotRow(conn, "chatbot_outbox", outboxId))
                 .as("outbox row is visible only to its tenant")
                 .isEqualTo(expected);
     }
 
-    private static int countAssistantRow(Connection conn, String table, long id) throws Exception {
+    private static int countChatbotRow(Connection conn, String table, long id) throws Exception {
         // Table names are fixed call-site constants from this test, never caller input.
         try (PreparedStatement statement = conn.prepareStatement(
                 "SELECT count(*) FROM " + table + " WHERE id = ?")) {
@@ -1480,23 +1480,23 @@ class MigrationsRlsIntegrationTest {
         }
     }
 
-    private static int[] updateAssistantRows(Connection conn, long conversationId, long turnId,
+    private static int[] updateChatbotRows(Connection conn, long conversationId, long turnId,
                                               long outboxId) throws Exception {
         int conversationUpdates;
         int turnUpdates;
         int outboxUpdates;
         try (PreparedStatement statement = conn.prepareStatement(
-                "UPDATE academy_assistant_conversations SET context_version = context_version + 1 WHERE id = ?")) {
+                "UPDATE chatbot_conversations SET context_version = context_version + 1 WHERE id = ?")) {
             statement.setLong(1, conversationId);
             conversationUpdates = statement.executeUpdate();
         }
         try (PreparedStatement statement = conn.prepareStatement(
-                "UPDATE academy_assistant_turns SET generation = generation + 1 WHERE id = ?")) {
+                "UPDATE chatbot_turns SET generation = generation + 1 WHERE id = ?")) {
             statement.setLong(1, turnId);
             turnUpdates = statement.executeUpdate();
         }
         try (PreparedStatement statement = conn.prepareStatement(
-                "UPDATE academy_assistant_outbox SET available_at = available_at + interval '1 second' WHERE id = ?")) {
+                "UPDATE chatbot_outbox SET available_at = available_at + interval '1 second' WHERE id = ?")) {
             statement.setLong(1, outboxId);
             outboxUpdates = statement.executeUpdate();
         }

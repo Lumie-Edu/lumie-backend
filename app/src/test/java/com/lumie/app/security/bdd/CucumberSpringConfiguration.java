@@ -6,7 +6,6 @@ import com.lumie.auth.application.service.AuthQueryService;
 import com.lumie.file.application.service.FileCommandService;
 import com.lumie.student.application.service.StudentQueryService;
 import com.lumie.classroom.application.service.ClassQueryService;
-import com.lumie.ai.application.service.SchemaDiscoveryService;
 import com.lumie.tenant.api.TenantService;
 import com.lumie.content.application.port.out.AnnouncementPersistencePort;
 import com.lumie.content.application.port.out.AnnouncementClassTargetPersistencePort;
@@ -34,8 +33,6 @@ public class CucumberSpringConfiguration extends FullContextTestBase {
     @MockitoBean(reset = MockReset.NONE)
     ClassQueryService classQueryService;
 
-    @MockitoBean(reset = MockReset.NONE)
-    SchemaDiscoveryService schemaDiscoveryService;
 
     @MockitoBean(reset = MockReset.NONE)
     TenantService tenantService;

@@ -12,7 +12,7 @@ import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
 import com.lumie.exam.application.service.ResultCommandService;
 import com.lumie.exam.application.service.StudentGradeQueryService;
-import com.lumie.exam.application.service.AssistantExamQueryService;
+import com.lumie.exam.application.service.ChatbotExamQueryService;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.ExamSource;
@@ -48,28 +48,28 @@ public class ExamServiceAdapter implements ExamService {
     private final GradeCalculator gradeCalculator;
     private final StudentGradeQueryService studentGradeQueryService;
     private final ExamQuestionTypeService examQuestionTypeService;
-    private final AssistantExamQueryService assistantQueries;
-    @Override public AssistantScoreHistory getAssistantStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size) {
+    private final ChatbotExamQueryService assistantQueries;
+    @Override public ChatbotScoreHistory getChatbotStudentHistory(String tenantSlug,Long studentId,Long examId,int page,int size) {
         return withinTenant(tenantSlug,() -> assistantQueries.studentHistory(studentId,examId,page,size));
     }
 
-    @Override public AssistantExamMatches findExactAssistantExams(String tenantSlug,String name,List<Long> permissionStudentIds) {
+    @Override public ChatbotExamMatches findExactChatbotExams(String tenantSlug,String name,List<Long> permissionStudentIds) {
         return withinTenant(tenantSlug,() -> assistantQueries.findExact(name,permissionStudentIds));
     }
-    @Override public Optional<AssistantExamDescriptor> getAssistantExam(String tenantSlug,Long examId,List<Long> permissionStudentIds) {
+    @Override public Optional<ChatbotExamDescriptor> getChatbotExam(String tenantSlug,Long examId,List<Long> permissionStudentIds) {
         return withinTenant(tenantSlug,() -> assistantQueries.get(examId,permissionStudentIds));
     }
     @Override
-    public AssistantExamMatches findExactAssistantAssignmentExams(String tenantSlug, String name) {
+    public ChatbotExamMatches findExactChatbotAssignmentExams(String tenantSlug, String name) {
         return withinTenant(tenantSlug, () -> assistantQueries.findExactAssignmentExam(name));
     }
 
     @Override
-    public Optional<AssistantExamDescriptor> getAssistantAssignmentExam(String tenantSlug, Long examId) {
+    public Optional<ChatbotExamDescriptor> getChatbotAssignmentExam(String tenantSlug, Long examId) {
         return withinTenant(tenantSlug, () -> assistantQueries.getAssignmentExam(examId));
     }
 
-    @Override public AssistantExamAggregate summarizeAssistantExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow) {
+    @Override public ChatbotExamAggregate summarizeChatbotExam(String tenantSlug,Long examId,List<Long> cohortStudentIds,Integer scoreBelow) {
         return withinTenant(tenantSlug,() -> assistantQueries.summarize(examId,cohortStudentIds,scoreBelow));
     }
 
@@ -113,14 +113,14 @@ public class ExamServiceAdapter implements ExamService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<AssistantExamData> searchAssistantExams(String tenantSlug, String keyword) {
+    public List<ChatbotExamData> searchChatbotExams(String tenantSlug, String keyword) {
         String normalized = keyword == null ? "" : keyword.strip().toLowerCase(java.util.Locale.ROOT);
         return withinTenant(tenantSlug, () -> java.util.Arrays.stream(ExamSource.values())
                 .flatMap(source -> examRepository.findBySource(source).stream())
                 .filter(exam -> exam.getName().toLowerCase(java.util.Locale.ROOT).contains(normalized))
                 .sorted(Comparator.comparing(Exam::getName).thenComparing(Exam::getId))
                 .limit(50)
-                .map(exam -> new AssistantExamData(
+                .map(exam -> new ChatbotExamData(
                         exam.getId(), exam.getName(), exam.getCategory().name(),
                         exam.getGradingType() == null ? null : exam.getGradingType().name(),
                         exam.getGradeScale() == null ? null : exam.getGradeScale().name(),
@@ -130,25 +130,25 @@ public class ExamServiceAdapter implements ExamService {
 
     @Override
     @Transactional(readOnly = true)
-    public AssistantExamStatisticsData getAssistantExamStatistics(String tenantSlug, Long examId) {
+    public ChatbotExamStatisticsData getChatbotExamStatistics(String tenantSlug, Long examId) {
         return withinTenant(tenantSlug, () -> {
             List<StudentGradeData> grades = getStudentGradesForAssignment(tenantSlug, examId);
             TreeMap<Integer, Long> distribution = new TreeMap<>();
             grades.forEach(grade -> distribution.merge(grade.score(), 1L, Long::sum));
             Double average = grades.isEmpty() ? null
                     : grades.stream().mapToInt(StudentGradeData::score).average().orElseThrow();
-            return new AssistantExamStatisticsData(grades.size(), average, distribution, Instant.now().toString());
+            return new ChatbotExamStatisticsData(grades.size(), average, distribution, Instant.now().toString());
         });
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<AssistantStudentScoreData> getAssistantStudentScores(String tenantSlug, Long examId, Long studentId) {
+    public List<ChatbotStudentScoreData> getChatbotStudentScores(String tenantSlug, Long examId, Long studentId) {
         return withinTenant(tenantSlug, () -> {
             String examName = examRepository.findById(examId).map(Exam::getName).orElse(null);
             return getStudentGradesForAssignment(tenantSlug, examId).stream()
                     .filter(grade -> studentId.equals(grade.studentId()))
-                    .map(grade -> new AssistantStudentScoreData(
+                    .map(grade -> new ChatbotStudentScoreData(
                             grade.studentId(), grade.score(), grade.grade(), grade.isPassed(),
                             examName, grade.submittedAt()))
                     .toList();

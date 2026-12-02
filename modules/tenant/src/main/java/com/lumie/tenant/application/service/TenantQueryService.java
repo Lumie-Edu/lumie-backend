@@ -2,7 +2,7 @@ package com.lumie.tenant.application.service;
 
 import com.lumie.common.exception.ResourceNotFoundException;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.tenant.api.TenantService.AssistantBranding;
+import com.lumie.tenant.api.TenantService.ChatbotBranding;
 import com.lumie.tenant.api.TenantService.BrandingField;
 import com.lumie.tenant.application.dto.response.PublicTenantResponse;
 import com.lumie.tenant.application.dto.response.TenantResponse;
@@ -25,18 +25,18 @@ public class TenantQueryService {
     private final TenantPersistencePort tenantPersistencePort;
     private final HostTenantResolver hostTenantResolver;
 
-    public Optional<String> getCurrentAssistantIdentity() {
-        return tenantPersistencePort.findAssistantIdentity(
+    public Optional<String> getCurrentChatbotIdentity() {
+        return tenantPersistencePort.findChatbotIdentity(
                 TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant());
     }
 
-    public Optional<AssistantBranding> getCurrentAssistantBranding() {
-        return tenantPersistencePort.findAssistantBranding(
+    public Optional<ChatbotBranding> getCurrentChatbotBranding() {
+        return tenantPersistencePort.findChatbotBranding(
                 TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant());
     }
 
-    public Optional<AssistantBranding> getCurrentAssistantBranding(BrandingField requested) {
-        return tenantPersistencePort.findAssistantBranding(
+    public Optional<ChatbotBranding> getCurrentChatbotBranding(BrandingField requested) {
+        return tenantPersistencePort.findChatbotBranding(
                 TenantContextHolder.getRequiredTenantId(), TenantContextHolder.getRequiredTenant(), requested);
     }
 

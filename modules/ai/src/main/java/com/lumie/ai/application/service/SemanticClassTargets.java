@@ -20,7 +20,7 @@ public class SemanticClassTargets {
     public SemanticReferenceResolver.Resolved resolve(SemanticQuery.Target mention,PendingSlot slot,boolean group,SemanticConversationState state,AccessScope scope) {
         String slug=TenantContextHolder.getRequiredTenant();
         return resolver.resolve(mention,slot,Kind.CLASS,group,state,name -> {
-            var matches=classes.findExactAssistantClasses(slug,name,scope.role().equals("INSTRUCTOR")?scope.classIds():null);
+            var matches=classes.findExactChatbotClasses(slug,name,scope.role().equals("INSTRUCTOR")?scope.classIds():null);
             var resources=matches.classes().stream().map(row -> {
                 var info=new ArrayList<String>();
                 if (row.teacherName()!=null && !row.teacherName().isBlank()) info.add("담당: "+row.teacherName());
@@ -37,7 +37,7 @@ public class SemanticClassTargets {
     }
     private Optional<ClassService.ClassData> currentClass(long classId,AccessScope scope) {
         if (!allowed(scope,classId)) return Optional.empty();
-        return classes.getAssistantClass(TenantContextHolder.getRequiredTenant(),classId)
+        return classes.getChatbotClass(TenantContextHolder.getRequiredTenant(),classId)
                 .filter(row -> Long.valueOf(classId).equals(row.id()) && Long.valueOf(scope.tenantId()).equals(row.tenantId()));
     }
     private boolean allowed(AccessScope scope,long classId) {

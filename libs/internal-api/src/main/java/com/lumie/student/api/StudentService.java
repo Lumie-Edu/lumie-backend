@@ -25,25 +25,25 @@ public interface StudentService {
     long countActiveStudents(String tenantSlug);
 
     /** Ordered bounded projection of active Student identities in the current tenant. */
-    List<ActiveStudentIdentity> findActiveAssistantIdentities(int limit);
+    List<ActiveStudentIdentity> findActiveChatbotIdentities(int limit);
 
     /** Ordered active student IDs linked to the supplied account IDs in the current tenant. */
     List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, int limit);
 
     /** Active students linked to the supplied account IDs. A null student scope permits all tenant students. */
-    List<ActiveStudentIdentity> findActiveAssistantIdentitiesByAccountIds(
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
             List<Long> accountIds, List<Long> allowedStudentIds, int limit);
 
-    Optional<ActiveStudentIdentity> findActiveAssistantIdentity(Long studentId);
+    Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId);
 
     /** Keep the approved student/account link active until the caller's write transaction ends. */
     boolean lockActiveStudentAccountLink(long studentId, long accountId);
 
     /** Paginated roster of active Student identities in the current tenant, ordered by student ID. */
-    ActiveStudentIdentityPage pageActiveAssistantIdentities(int page, int size);
+    ActiveStudentIdentityPage pageActiveChatbotIdentities(int page, int size);
 
     /** Active identities limited to the supplied Student IDs in the current tenant. */
-    List<ActiveStudentIdentity> findActiveAssistantIdentitiesByStudentIds(List<Long> studentIds);
+    List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds);
 
     /** Account links for the supplied Student IDs. The caller owns cohort selection. */
     List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds);
@@ -64,14 +64,14 @@ public interface StudentService {
     }
 
     /** Confirmed withdrawal transitions from the capture start, ordered by event time and ID. */
-    WithdrawalHistory findAssistantWithdrawals(Instant from, Instant through, int limit);
+    WithdrawalHistory findChatbotWithdrawals(Instant from, Instant through, int limit);
 
     record Withdrawal(Long studentId, Long userId, Instant withdrawnAt) {}
 
     record WithdrawalHistory(Instant coveredFrom, List<Withdrawal> events) {
         public WithdrawalHistory { events = List.copyOf(events); }
     }
-    AssistantStudentListData listActiveStudents(String tenantSlug, int page, int size);
+    ChatbotStudentListData listActiveStudents(String tenantSlug, int page, int size);
 
     record StudentData(
             Long id,
@@ -102,9 +102,9 @@ public interface StudentService {
             Long studentId
     ) {}
 
-    record AssistantStudentData(Long id, String studentName, boolean isActive) {}
+    record ChatbotStudentData(Long id, String studentName, boolean isActive) {}
 
-    record AssistantStudentListData(List<AssistantStudentData> students, long totalCount,
+    record ChatbotStudentListData(List<ChatbotStudentData> students, long totalCount,
                                     int page, int size, boolean hasMore) {}
 
 }

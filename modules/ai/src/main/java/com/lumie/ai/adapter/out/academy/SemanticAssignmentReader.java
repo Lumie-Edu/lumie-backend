@@ -32,16 +32,16 @@ public class SemanticAssignmentReader implements SemanticDomainReader {
         var slot=new PendingSlot(index,Slot.ASSIGNMENT,0);
         String slug=TenantContextHolder.getRequiredTenant();
         var found=resolver.resolve(mention,slot,Kind.ASSIGNMENT,false,state,name -> {
-            var matches=assignments.findExactAssistantAssignments(slug,name,classScope(scope),studentScope(scope));
+            var matches=assignments.findExactChatbotAssignments(slug,name,classScope(scope),studentScope(scope));
             return new SemanticReferenceResolver.Matches(matches.assignments().stream().map(this::resource).toList(),
                     matches.complete() && matches.totalCount()<=20 && matches.totalCount()==matches.assignments().size());
-        },ref -> assignments.getAssistantAssignment(slug,ref.id(),classScope(scope),studentScope(scope)).map(this::resource));
+        },ref -> assignments.getChatbotAssignment(slug,ref.id(),classScope(scope),studentScope(scope)).map(this::resource));
         return found.unresolved()!=null?found.unresolved():Material.ready(query instanceof SemanticQuery.FindAssignment?"assignment_identity":"assignment_recipients",
                 found.resources().stream().map(ref -> new Binding(slot,ref)).toList());
     }
     private List<Long> classScope(AccessScope scope) { return scope.role().equals("INSTRUCTOR")?scope.classIds():null; }
     private List<Long> studentScope(AccessScope scope) { return scope.role().equals("INSTRUCTOR")?scope.studentIds():null; }
-    private Resource resource(AssignmentService.AssistantAssignmentDescriptor descriptor) {
+    private Resource resource(AssignmentService.ChatbotAssignmentDescriptor descriptor) {
         var labels=new ArrayList<String>();
         if (descriptor.dueDate()!=null) labels.add("마감: "+descriptor.dueDate());
         if (descriptor.createdAt()!=null) labels.add("등록: "+descriptor.createdAt());
@@ -55,8 +55,8 @@ public class SemanticAssignmentReader implements SemanticDomainReader {
     @Override public boolean authorizeReference(SemanticQuery query,CanonicalReference target,AccessScope scope) {
         return supports(query) && target.kind()==Kind.ASSIGNMENT && currentAssignment(target.id(),scope).isPresent();
     }
-    private java.util.Optional<AssignmentService.AssistantAssignmentDescriptor> currentAssignment(long id,AccessScope scope) {
-        return assignments.getAssistantAssignment(TenantContextHolder.getRequiredTenant(),id,classScope(scope),studentScope(scope))
+    private java.util.Optional<AssignmentService.ChatbotAssignmentDescriptor> currentAssignment(long id,AccessScope scope) {
+        return assignments.getChatbotAssignment(TenantContextHolder.getRequiredTenant(),id,classScope(scope),studentScope(scope))
                 .filter(assignment -> Long.valueOf(id).equals(assignment.id()));
     }
     @Override public Result read(ResolvedPlan plan,AccessScope scope) {
@@ -69,7 +69,7 @@ public class SemanticAssignmentReader implements SemanticDomainReader {
                     new AccessScope(scope.tenantId(),scope.actorId(),scope.role(),List.of(),List.of(),true),Instant.now(),true);
         }
         var query=(SemanticQuery.SubmissionStatistics)plan.query();
-        var summary=assignments.getAssistantSubmissionSummary(slug,id,studentScope(scope));
+        var summary=assignments.getChatbotSubmissionSummary(slug,id,studentScope(scope));
         if (summary.recipientCount()!=summary.recipientStudentIds().size() || summary.recipientStudentIds().stream().distinct().count()!=summary.recipientCount()
                 || !summary.recipientStudentIds().containsAll(summary.unsubmittedStudentIds())
                 || summary.unsubmittedStudentIds().stream().distinct().count()!=summary.recipientCount()-summary.submittedCount()

@@ -10,8 +10,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.PageRequest;
 
 class SemanticTurnPersistenceAdapterTest {
-    private final AcademyAssistantTurnJpaRepository turns=mock(AcademyAssistantTurnJpaRepository.class);
-    private final AcademyAssistantConversationJpaRepository conversations=mock(AcademyAssistantConversationJpaRepository.class);
+    private final ChatbotTurnJpaRepository turns=mock(ChatbotTurnJpaRepository.class);
+    private final ChatbotConversationJpaRepository conversations=mock(ChatbotConversationJpaRepository.class);
     private final SemanticTurnPersistenceAdapter adapter=new SemanticTurnPersistenceAdapter(turns,conversations);
     private final Instant now=Instant.parse("2026-11-27T00:00:00Z");
 

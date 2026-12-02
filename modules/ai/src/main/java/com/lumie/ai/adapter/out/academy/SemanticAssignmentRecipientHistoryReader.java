@@ -18,8 +18,8 @@ import com.lumie.assignment.api.AssignmentService;
 import com.lumie.classroom.api.ClassService;
 import com.lumie.classroom.api.ClassService.MembershipState;
 import com.lumie.student.api.StudentService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -33,7 +33,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticAssignmentRecipientHistoryReader implements SemanticDomainReader {
     private static final String POPULATION = "assignment_recipient_history";
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AuthService accounts;
     private final AssignmentService assignments;
     private final ClassService classes;

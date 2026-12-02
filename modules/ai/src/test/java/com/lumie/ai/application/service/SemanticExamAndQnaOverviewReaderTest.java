@@ -7,9 +7,9 @@ import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
 import com.lumie.ai.application.dto.response.SemanticExecution.ExamOverviewOutcome;
 import com.lumie.ai.application.dto.response.SemanticExecution.ExamQnaOverviewEvidence;
 import com.lumie.auth.api.AuthService;
-import com.lumie.content.api.ContentAssistantService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.content.api.ContentChatbotService;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,8 +23,8 @@ import static org.mockito.Mockito.when;
 class SemanticExamAndQnaOverviewReaderTest {
     @Test
     void anUnknownExamDoesNotDiscardTheUnansweredQuestionCount() {
-        var exams = mock(ExamAssistantService.class);
-        var content = mock(ContentAssistantService.class);
+        var exams = mock(ExamChatbotService.class);
+        var content = mock(ContentChatbotService.class);
         var accounts = mock(AuthService.class);
         var reader = new SemanticExamAndQnaOverviewReader(exams, content, accounts);
         var scope = new AccessScope(7L, 41L, "OWNER", List.of(), List.of(), true);

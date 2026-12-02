@@ -54,15 +54,15 @@ class SemanticAuthorizationTest {
     @Test void instructorUsesStaffIdentityAndDistinctActiveCurrentStudentsOnly() {
         role("INSTRUCTOR");
         when(staff.findActiveStaffIdByUserId("synthetic-a",41L)).thenReturn(Optional.of(403L));
-        when(classes.findAssistantAssignedClassIds(403L,1001)).thenReturn(List.of(21L,22L));
-        when(classes.getAssistantCurrentCohort("synthetic-a",List.of(21L,22L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(111L,112L,113L),3));
-        when(students.findActiveAssistantIdentitiesByStudentIds(List.of(111L,112L,113L))).thenReturn(List.of(
+        when(classes.findChatbotAssignedClassIds(403L,1001)).thenReturn(List.of(21L,22L));
+        when(classes.getChatbotCurrentCohort("synthetic-a",List.of(21L,22L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(111L,112L,113L),3));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(111L,112L,113L))).thenReturn(List.of(
                 new StudentService.ActiveStudentIdentity(111L,211L),new StudentService.ActiveStudentIdentity(112L,212L)));
         var scope=policy.current(41L);
         assertThat(scope.classIds()).containsExactly(21L,22L);
         assertThat(scope.studentIds()).containsExactly(111L,112L);
         assertThat(scope.complete()).isTrue();
-        verify(classes,never()).findAssistantAssignedClassIds(41L,1001);
+        verify(classes,never()).findChatbotAssignedClassIds(41L,1001);
         verify(students,never()).countActiveStudents(anyString());
     }
 
@@ -71,17 +71,17 @@ class SemanticAuthorizationTest {
         when(staff.findActiveStaffIdByUserId("synthetic-a",41L)).thenReturn(Optional.of(403L));
         var ids=java.util.stream.LongStream.rangeClosed(1,1000).boxed().toList();
         var confirmed=java.util.stream.LongStream.rangeClosed(111,130).boxed().toList();
-        when(classes.findAssistantAssignedClassIds(403L,1001)).thenReturn(
+        when(classes.findChatbotAssignedClassIds(403L,1001)).thenReturn(
                 java.util.stream.LongStream.rangeClosed(1,1001).boxed().toList());
-        when(classes.getAssistantCurrentCohort("synthetic-a",ids,null)).thenReturn(new ClassService.CurrentStudentCohort(confirmed,20));
-        when(students.findActiveAssistantIdentitiesByStudentIds(confirmed)).thenReturn(confirmed.stream()
+        when(classes.getChatbotCurrentCohort("synthetic-a",ids,null)).thenReturn(new ClassService.CurrentStudentCohort(confirmed,20));
+        when(students.findActiveChatbotIdentitiesByStudentIds(confirmed)).thenReturn(confirmed.stream()
                 .map(id -> new StudentService.ActiveStudentIdentity(id,id)).toList());
         var scope=policy.current(41L);
         assertThat(scope.classIds()).containsExactlyElementsOf(ids);
         assertThat(scope.studentIds()).containsExactlyElementsOf(confirmed);
         assertThat(scope.complete()).isFalse();
-        verify(classes).findAssistantAssignedClassIds(403L,1001);
-        verify(classes).getAssistantCurrentCohort("synthetic-a",ids,null);
+        verify(classes).findChatbotAssignedClassIds(403L,1001);
+        verify(classes).getChatbotCurrentCohort("synthetic-a",ids,null);
         verify(classes,never()).getEnrolledStudentIds(anyString(),anyLong(),anyLong());
         verify(students,never()).countActiveStudents(anyString());
     }
@@ -113,16 +113,16 @@ class SemanticAuthorizationTest {
     @Test void instructorWithoutAssignedClassesHasAnEmptyCompleteScope() {
         role("INSTRUCTOR");
         when(staff.findActiveStaffIdByUserId("synthetic-a",41L)).thenReturn(Optional.of(403L));
-        when(classes.findAssistantAssignedClassIds(403L,1001)).thenReturn(List.of());
+        when(classes.findChatbotAssignedClassIds(403L,1001)).thenReturn(List.of());
         var scope=policy.current(41L);
         assertThat(scope.classIds()).isEmpty();assertThat(scope.studentIds()).isEmpty();assertThat(scope.complete()).isTrue();
-        verify(classes,never()).getAssistantCurrentCohort(anyString(),anyList(),any());verifyNoInteractions(students);
+        verify(classes,never()).getChatbotCurrentCohort(anyString(),anyList(),any());verifyNoInteractions(students);
     }
     @Test void anAssignedEmptyClassDoesNotBecomeAnUnrestrictedStudentRead() {
         role("INSTRUCTOR");
         when(staff.findActiveStaffIdByUserId("synthetic-a",41L)).thenReturn(Optional.of(403L));
-        when(classes.findAssistantAssignedClassIds(403L,1001)).thenReturn(List.of(21L));
-        when(classes.getAssistantCurrentCohort("synthetic-a",List.of(21L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(),0));
+        when(classes.findChatbotAssignedClassIds(403L,1001)).thenReturn(List.of(21L));
+        when(classes.getChatbotCurrentCohort("synthetic-a",List.of(21L),null)).thenReturn(new ClassService.CurrentStudentCohort(List.of(),0));
         var scope=policy.current(41L);
         assertThat(scope.classIds()).containsExactly(21L);assertThat(scope.studentIds()).isEmpty();assertThat(scope.complete()).isTrue();
         verifyNoInteractions(students);

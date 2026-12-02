@@ -11,8 +11,8 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,9 +29,9 @@ class SemanticOutputProofBoundaryTest {
         return mapper.valueToTree(new OutputDocument(2,"output_authorization",1,"0".repeat(64),CompletionKind.READ,
                 "completion","1".repeat(64),List.of(section()),List.of()));
     }
-    private AcademyAssistantTurn completed(ObjectNode proof) {
-        var conversation=new AcademyAssistantConversation(41L,"proof-fixture",now.plusSeconds(3600));
-        var turn=new AcademyAssistantTurn(conversation,41L,"proof-fixture","fingerprint","question",null,now.plusSeconds(45));
+    private ChatbotTurn completed(ObjectNode proof) {
+        var conversation=new ChatbotConversation(41L,"proof-fixture",now.plusSeconds(3600));
+        var turn=new ChatbotTurn(conversation,41L,"proof-fixture","fingerprint","question",null,now.plusSeconds(45));
         turn.completeWithAuthorization(mapper.createObjectNode().put("text","stored answer"),proof,now);return turn;
     }
     private SemanticExecutionService service(SemanticDomainReader reader) {

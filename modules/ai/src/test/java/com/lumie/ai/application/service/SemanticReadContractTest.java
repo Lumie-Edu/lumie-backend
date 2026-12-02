@@ -12,8 +12,8 @@ import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -34,14 +34,14 @@ class SemanticReadContractTest {
     private final SemanticQuery query=new SemanticQuery.ActiveCount(true);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private SemanticExecutionService service;
-    private AcademyAssistantTurn turn;
+    private ChatbotTurn turn;
     private String token;
 
     @BeforeEach void initialize() {
         service=new SemanticExecutionService(persistence,new SemanticStateStore(mapper),documents,authorization,List.of(reader),mapper);
-        var conversation=new AcademyAssistantConversation(41L,"synthetic-conversation",Instant.now().plusSeconds(3600));
+        var conversation=new ChatbotConversation(41L,"synthetic-conversation",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
-        turn=new AcademyAssistantTurn(conversation,41L,"synthetic-turn","fingerprint","학원 현황",null,Instant.now().plusSeconds(120));
+        turn=new ChatbotTurn(conversation,41L,"synthetic-turn","fingerprint","학원 현황",null,Instant.now().plusSeconds(120));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(60));
     }

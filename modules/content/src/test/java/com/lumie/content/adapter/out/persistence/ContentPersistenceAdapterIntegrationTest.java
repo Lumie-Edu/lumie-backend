@@ -1,8 +1,8 @@
 package com.lumie.content.adapter.out.persistence;
 
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.content.adapter.in.internal.ContentAssistantServiceAdapter;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.adapter.in.internal.ContentChatbotServiceAdapter;
+import com.lumie.content.api.ContentChatbotService;
 import com.lumie.content.application.port.out.*;
 import com.lumie.content.domain.entity.*;
 import com.lumie.content.domain.vo.AnnouncementAudienceScope;
@@ -46,8 +46,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         QnaCommentPersistenceAdapter.class,
         ReviewPopupSettingPersistenceAdapter.class,
         ReviewPersistenceAdapter.class,
-        ContentAssistantServiceAdapter.class,
-        ContentAssistantPersistenceAdapter.class
+        ContentChatbotServiceAdapter.class,
+        ContentChatbotPersistenceAdapter.class
 })
 class ContentPersistenceAdapterIntegrationTest {
 
@@ -70,7 +70,7 @@ class ContentPersistenceAdapterIntegrationTest {
     @Autowired ReviewPopupSettingPersistencePort popupSettings;
     @Autowired ReviewPersistencePort reviews;
     @Autowired JdbcTemplate jdbc;
-    @Autowired ContentAssistantService assistant;
+    @Autowired ContentChatbotService assistant;
 
     @BeforeEach
     void enableTenantPolicies() {
@@ -253,20 +253,20 @@ class ContentPersistenceAdapterIntegrationTest {
         jdbc.execute("GRANT SELECT (is_review_popup_on) ON toggles TO lumie_content_test");
         jdbc.execute("SET LOCAL ROLE lumie_content_test");
 
-        assertThat(assistant.findAnnouncements("N1")).containsExactly(new ContentAssistantService.Reference(local.getId(), "N1"));
+        assertThat(assistant.findAnnouncements("N1")).containsExactly(new ContentChatbotService.Reference(local.getId(), "N1"));
         assertThat(assistant.announcement(foreign.getId())).isEmpty();
-        assertThat(assistant.announcementAudience(local.getId())).contains(new ContentAssistantService.Audience("TARGETED", 0));
+        assertThat(assistant.announcementAudience(local.getId())).contains(new ContentChatbotService.Audience("TARGETED", 0));
         assertThat(assistant.announcementReaderCount(local.getId())).hasValue(1);
         assertThat(assistant.announcementReaderCount(foreign.getId())).isEmpty();
         var threshold = Instant.parse("2026-11-27T00:00:00Z");
         assertThat(assistant.unansweredCount(threshold)).isEqualTo(1);
-        assertThat(assistant.unanswered(threshold, 20).questions()).extracting(ContentAssistantService.Reference::title).containsExactly("Old question");
-        assertThat(assistant.questionStatus(recent.getId())).contains(new ContentAssistantService.QuestionStatus(true, 0, 1));
+        assertThat(assistant.unanswered(threshold, 20).questions()).extracting(ContentChatbotService.Reference::title).containsExactly("Old question");
+        assertThat(assistant.questionStatus(recent.getId())).contains(new ContentChatbotService.QuestionStatus(true, 0, 1));
         assertThat(assistant.questionDiscussion(recent.getId()).orElseThrow().answers()).containsExactly("Answer body");
         assertThat(assistant.hasLegacyQuestionCategory("문법/기초")).isTrue();
         assertThat(assistant.hasLegacyQuestionCategory("공식 미존재")).isFalse();
         assertThat(assistant.recentReviews(Instant.now().minusSeconds(86400), 5))
-                .containsExactly(new ContentAssistantService.Text("Local review", "Local review body", false));
+                .containsExactly(new ContentChatbotService.Text("Local review", "Local review body", false));
         assertThat(assistant.reviewPopup()).isEmpty();
     }
 

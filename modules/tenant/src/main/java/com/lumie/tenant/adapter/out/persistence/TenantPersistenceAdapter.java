@@ -2,7 +2,7 @@ package com.lumie.tenant.adapter.out.persistence;
 
 import com.lumie.tenant.application.port.out.TenantPersistencePort;
 import com.lumie.tenant.domain.entity.Tenant;
-import com.lumie.tenant.api.TenantService.AssistantBranding;
+import com.lumie.tenant.api.TenantService.ChatbotBranding;
 import com.lumie.tenant.api.TenantService.BrandingField;
 import com.lumie.tenant.api.TenantStatus;
 import lombok.RequiredArgsConstructor;
@@ -18,23 +18,23 @@ public class TenantPersistenceAdapter implements TenantPersistencePort {
     private final TenantJpaRepository tenantJpaRepository;
 
     @Override
-    public Optional<String> findAssistantIdentity(long tenantId, String slug) {
-        return tenantJpaRepository.findAssistantIdentity(tenantId, slug, TenantStatus.ACTIVE);
+    public Optional<String> findChatbotIdentity(long tenantId, String slug) {
+        return tenantJpaRepository.findChatbotIdentity(tenantId, slug, TenantStatus.ACTIVE);
     }
 
     @Override
-    public Optional<AssistantBranding> findAssistantBranding(long tenantId, String slug) {
-        return tenantJpaRepository.findAssistantBranding(tenantId, slug, TenantStatus.ACTIVE)
-                .map(row -> new AssistantBranding(row.getDisplayName(), row.getHasLogo()));
+    public Optional<ChatbotBranding> findChatbotBranding(long tenantId, String slug) {
+        return tenantJpaRepository.findChatbotBranding(tenantId, slug, TenantStatus.ACTIVE)
+                .map(row -> new ChatbotBranding(row.getDisplayName(), row.getHasLogo()));
     }
 
     @Override
-    public Optional<AssistantBranding> findAssistantBranding(long tenantId, String slug, BrandingField requested) {
+    public Optional<ChatbotBranding> findChatbotBranding(long tenantId, String slug, BrandingField requested) {
         return switch (requested) {
-            case DISPLAY_NAME -> tenantJpaRepository.findAssistantDisplayName(tenantId, slug, TenantStatus.ACTIVE)
-                    .map(row -> new AssistantBranding(row.getDisplayName(), false));
-            case LOGO -> tenantJpaRepository.findAssistantLogoPresence(tenantId, slug, TenantStatus.ACTIVE)
-                    .map(hasLogo -> new AssistantBranding(null, hasLogo));
+            case DISPLAY_NAME -> tenantJpaRepository.findChatbotDisplayName(tenantId, slug, TenantStatus.ACTIVE)
+                    .map(row -> new ChatbotBranding(row.getDisplayName(), false));
+            case LOGO -> tenantJpaRepository.findChatbotLogoPresence(tenantId, slug, TenantStatus.ACTIVE)
+                    .map(hasLogo -> new ChatbotBranding(null, hasLogo));
         };
     }
 

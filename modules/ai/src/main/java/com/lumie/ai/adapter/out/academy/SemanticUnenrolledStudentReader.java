@@ -38,7 +38,7 @@ public class SemanticUnenrolledStudentReader implements SemanticDomainReader {
     private final int pageSize;
 
     public SemanticUnenrolledStudentReader(StudentService students, ClassService classes, AuthService accounts,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize < 1 || pageSize > 50) {
             throw new IllegalArgumentException("Assistant page size must be between 1 and 50");
         }
@@ -84,7 +84,7 @@ public class SemanticUnenrolledStudentReader implements SemanticDomainReader {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);
         }
         var asOf = Instant.now();
-        var identities = students.findActiveAssistantIdentities(MAX_CANDIDATES + 1);
+        var identities = students.findActiveChatbotIdentities(MAX_CANDIDATES + 1);
         if (identities.size() > MAX_CANDIDATES) {
             throw new AiException(AiErrorCode.SEMANTIC_RESULT_MISMATCH);
         }

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lumie.ai.application.dto.SemanticJson;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.CandidateSet;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
+import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import org.springframework.stereotype.Component;
@@ -20,7 +20,7 @@ public final class SemanticStateStore {
 
     public SemanticStateStore(ObjectMapper mapper) { this.mapper = SemanticJson.strictCopy(mapper); }
 
-    public Loaded load(AcademyAssistantConversation conversation) {
+    public Loaded load(ChatbotConversation conversation) {
         var root = conversation.getContextJson();
         long version = conversation.getContextVersion();
         if (root==null || root.isNull() || (root.isObject() && root.isEmpty())) {
@@ -37,7 +37,7 @@ public final class SemanticStateStore {
         }
         return new Loaded(SemanticConversationState.empty(version),LoadStatus.RECONFIRM);
     }
-    public SemanticConversationState write(AcademyAssistantConversation conversation,long expectedVersion,SemanticConversationState state) {
+    public SemanticConversationState write(ChatbotConversation conversation,long expectedVersion,SemanticConversationState state) {
         if (conversation.getContextVersion()!=expectedVersion) throw new AiException(AiErrorCode.CONVERSATION_STATE_CONFLICT);
         long nextVersion = expectedVersion+1;
         var candidateSet = state.candidateSet();

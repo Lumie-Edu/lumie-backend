@@ -29,14 +29,14 @@ class SemanticCanonicalAuthorizationTest {
         var query=new SemanticQuery.FindExam(null);
         var scope=new AccessScope(7,41,"INSTRUCTOR",List.of(301L),List.of(111L),true);
         var refs=List.of(new CanonicalReference(Kind.EXAM,501));
-        var descriptor=new ExamService.AssistantExamDescriptor(501L,"display name never needed by proof","GRADED",null);
-        when(exams.getAssistantExam("synthetic-a",501L,List.of(111L))).thenReturn(Optional.of(descriptor));
+        var descriptor=new ExamService.ChatbotExamDescriptor(501L,"display name never needed by proof","GRADED",null);
+        when(exams.getChatbotExam("synthetic-a",501L,List.of(111L))).thenReturn(Optional.of(descriptor));
         assertThat(reader.authorizeCanonical(query,"exam_identity",refs,scope)).isTrue();
         assertThat(reader.authorizeCanonical(query,"wrong_population",refs,scope)).isFalse();
         assertThat(reader.authorizeCanonical(query,"exam_identity",List.of(),scope)).isFalse();
-        when(exams.getAssistantExam("synthetic-a",501L,List.of(111L))).thenReturn(Optional.empty());
+        when(exams.getChatbotExam("synthetic-a",501L,List.of(111L))).thenReturn(Optional.empty());
         assertThat(reader.authorizeCanonical(query,"exam_identity",refs,scope)).isFalse();
-        verify(exams,never()).summarizeAssistantExam(anyString(),anyLong(),any(),any());
+        verify(exams,never()).summarizeChatbotExam(anyString(),anyLong(),any(),any());
     }
 
     @Test void anAggregateCannotAcquireAnUnrelatedResourceThroughItsOutputProof() {

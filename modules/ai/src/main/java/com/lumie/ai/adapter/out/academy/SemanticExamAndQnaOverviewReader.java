@@ -14,9 +14,9 @@ import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
-import com.lumie.content.api.ContentAssistantService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.content.api.ContentChatbotService;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -30,8 +30,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticExamAndQnaOverviewReader implements SemanticDomainReader {
     private static final String POPULATION = "exam_qna_overview";
-    private final ExamAssistantService exams;
-    private final ContentAssistantService content;
+    private final ExamChatbotService exams;
+    private final ContentChatbotService content;
     private final AuthService accounts;
 
     @Override

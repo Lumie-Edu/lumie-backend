@@ -15,7 +15,7 @@ public interface TenantJpaRepository extends JpaRepository<Tenant, Long> {
             SELECT t.name FROM Tenant t
             WHERE t.id = :tenantId AND t.slug.value = :slug AND t.status = :status
             """)
-    Optional<String> findAssistantIdentity(@Param("tenantId") long tenantId, @Param("slug") String slug,
+    Optional<String> findChatbotIdentity(@Param("tenantId") long tenantId, @Param("slug") String slug,
                                            @Param("status") TenantStatus status);
 
     @Query("""
@@ -24,29 +24,29 @@ public interface TenantJpaRepository extends JpaRepository<Tenant, Long> {
             FROM Tenant t
             WHERE t.id = :tenantId AND t.slug.value = :slug AND t.status = :status
             """)
-    Optional<AssistantBrandingRow> findAssistantBranding(@Param("tenantId") long tenantId,
+    Optional<ChatbotBrandingRow> findChatbotBranding(@Param("tenantId") long tenantId,
             @Param("slug") String slug, @Param("status") TenantStatus status);
 
     @Query("""
             SELECT t.id AS tenantId, t.displayName AS displayName FROM Tenant t
             WHERE t.id = :tenantId AND t.slug.value = :slug AND t.status = :status
             """)
-    Optional<AssistantDisplayNameRow> findAssistantDisplayName(@Param("tenantId") long tenantId,
+    Optional<ChatbotDisplayNameRow> findChatbotDisplayName(@Param("tenantId") long tenantId,
             @Param("slug") String slug, @Param("status") TenantStatus status);
 
     @Query("""
             SELECT CASE WHEN t.logoObjectKey IS NULL OR TRIM(t.logoObjectKey) = '' THEN false ELSE true END
             FROM Tenant t WHERE t.id = :tenantId AND t.slug.value = :slug AND t.status = :status
             """)
-    Optional<Boolean> findAssistantLogoPresence(@Param("tenantId") long tenantId,
+    Optional<Boolean> findChatbotLogoPresence(@Param("tenantId") long tenantId,
             @Param("slug") String slug, @Param("status") TenantStatus status);
 
-    interface AssistantDisplayNameRow {
+    interface ChatbotDisplayNameRow {
         Long getTenantId();
         String getDisplayName();
     }
 
-    interface AssistantBrandingRow {
+    interface ChatbotBrandingRow {
         String getDisplayName();
         boolean getHasLogo();
     }

@@ -2,7 +2,7 @@ package com.lumie.tenant.application.service;
 
 import com.lumie.common.exception.ResourceNotFoundException;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.tenant.api.TenantService.AssistantBranding;
+import com.lumie.tenant.api.TenantService.ChatbotBranding;
 import com.lumie.tenant.application.dto.response.PublicTenantResponse;
 import com.lumie.tenant.application.dto.response.TenantResponse;
 import com.lumie.tenant.application.port.out.TenantPersistencePort;
@@ -158,25 +158,25 @@ class TenantQueryServiceTest {
     }
 
     @Test
-    void usesCurrentTenantIdentityForBothAssistantProjections() {
-        when(tenantPersistencePort.findAssistantIdentity(17L, "test-academy"))
+    void usesCurrentTenantIdentityForBothChatbotProjections() {
+        when(tenantPersistencePort.findChatbotIdentity(17L, "test-academy"))
                 .thenReturn(Optional.of("Legal Academy"));
-        when(tenantPersistencePort.findAssistantBranding(17L, "test-academy"))
-                .thenReturn(Optional.of(new AssistantBranding("표시 학원", true)));
+        when(tenantPersistencePort.findChatbotBranding(17L, "test-academy"))
+                .thenReturn(Optional.of(new ChatbotBranding("표시 학원", true)));
 
         TenantContextHolder.withinContext("test-academy", 17L, () -> {
-            assertThat(tenantQueryService.getCurrentAssistantIdentity()).contains("Legal Academy");
-            assertThat(tenantQueryService.getCurrentAssistantBranding())
-                    .contains(new AssistantBranding("표시 학원", true));
+            assertThat(tenantQueryService.getCurrentChatbotIdentity()).contains("Legal Academy");
+            assertThat(tenantQueryService.getCurrentChatbotBranding())
+                    .contains(new ChatbotBranding("표시 학원", true));
         });
         verifyNoMoreInteractions(tenantPersistencePort);
     }
 
     @Test
-    void rejectsUnboundAssistantTenantContextBeforeReadingGlobalRegistry() {
-        assertThatThrownBy(tenantQueryService::getCurrentAssistantIdentity)
+    void rejectsUnboundChatbotTenantContextBeforeReadingGlobalRegistry() {
+        assertThatThrownBy(tenantQueryService::getCurrentChatbotIdentity)
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(tenantQueryService::getCurrentAssistantBranding)
+        assertThatThrownBy(tenantQueryService::getCurrentChatbotBranding)
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(tenantPersistencePort);
     }

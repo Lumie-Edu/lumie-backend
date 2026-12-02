@@ -64,15 +64,15 @@ public class ClassQueryService {
         );
     }
 
-    public List<com.lumie.classroom.api.ClassService.AssistantClassName> assistantClassNames(List<Long> classIds) {
+    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(List<Long> classIds) {
         return classIds.isEmpty() ? List.of() : classRepository.assistantClassNames(classIds);
     }
 
-    public List<Long> findAssistantAssignedClassIds(long teacherId, int limit) {
+    public List<Long> findChatbotAssignedClassIds(long teacherId, int limit) {
         if (teacherId < 1 || limit < 1 || limit > 1001) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
-        return classRepository.findAssistantAssignedClassIds(teacherId, PageRequest.ofSize(limit));
+        return classRepository.findChatbotAssignedClassIds(teacherId, PageRequest.ofSize(limit));
     }
 
     public List<Long> findCurrentTeacherIdsByExactClassName(String name) {
@@ -82,7 +82,7 @@ public class ClassQueryService {
         return classRepository.findCurrentTeacherIdsByExactClassName(name.strip(), PageRequest.ofSize(2));
     }
 
-    public Page<ClassPersistencePort.AssistantClassRow> findExactAssistantClasses(String name,List<Long> allowedClassIds,Pageable pageable) {
+    public Page<ClassPersistencePort.ChatbotClassRow> findExactChatbotClasses(String name,List<Long> allowedClassIds,Pageable pageable) {
         if (name==null || name.isBlank() || name.length()>200 || (allowedClassIds!=null && allowedClassIds.size()>1000)) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
@@ -90,20 +90,20 @@ public class ClassQueryService {
         return classRepository.findExactName(name.strip(), allowedClassIds, pageable);
     }
 
-    public Optional<ClassPersistencePort.AssistantClassRow> getAssistantClass(Long id) {
-        return classRepository.findAssistantClassById(id);
+    public Optional<ClassPersistencePort.ChatbotClassRow> getChatbotClass(Long id) {
+        return classRepository.findChatbotClassById(id);
     }
 
-    public long countAssistantCurrentStudents(List<Long> classIds) {
+    public long countChatbotCurrentStudents(List<Long> classIds) {
         if (classIds == null || classIds.size() > 1000) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
         return classIds.isEmpty() ? 0 : enrollmentRepository.countCurrentStudents(classIds);
     }
 
-    public List<com.lumie.classroom.api.ClassService.AssignedClass> findAssistantClassesByTeacherId(
+    public List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(
             long teacherId, Pageable pageable) {
-        return classRepository.findAssistantClassesByTeacherId(teacherId, pageable);
+        return classRepository.findChatbotClassesByTeacherId(teacherId, pageable);
     }
 
     public Page<ClassResponse> getClassesByTeacher(Long teacherId, Pageable pageable) {
@@ -178,7 +178,7 @@ public class ClassQueryService {
             .toList();
     }
 
-    public List<Long> getAssistantCurrentCohort(List<Long> classIds,List<Long> visibleStudentIds) {
+    public List<Long> getChatbotCurrentCohort(List<Long> classIds,List<Long> visibleStudentIds) {
         if (classIds==null || classIds.size()>1000) throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         if (classIds.isEmpty() || (visibleStudentIds!=null && visibleStudentIds.isEmpty())) return List.of();
         return enrollmentRepository.findCurrentStudentIds(classIds.stream().distinct().sorted().toList(),
@@ -198,7 +198,7 @@ public class ClassQueryService {
 
     public com.lumie.classroom.api.ClassService.MembershipState assistantMembershipState(long studentId, List<Long> classIds) {
         var statuses = classIds.isEmpty() ? List.<EnrollmentStatus>of()
-                : enrollmentRepository.findAssistantMembershipStatuses(studentId, classIds);
+                : enrollmentRepository.findChatbotMembershipStatuses(studentId, classIds);
         if (statuses.contains(EnrollmentStatus.ENROLLED)) {
             return com.lumie.classroom.api.ClassService.MembershipState.CURRENT;
         }

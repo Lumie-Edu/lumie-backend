@@ -91,10 +91,10 @@ public interface AssignmentRecipientJpaRepository extends JpaRepository<Assignme
             """;
 
     @Query(ASSISTANT_SUBMISSION_STATUSES)
-    List<AssistantRecipientStatus> findAssistantSubmissionStatuses(@Param("assignmentId") Long assignmentId);
+    List<ChatbotRecipientStatus> findChatbotSubmissionStatuses(@Param("assignmentId") Long assignmentId);
 
     @Query(ASSISTANT_SUBMISSION_STATUSES + " and recipient.studentId in :visibleStudentIds")
-    List<AssistantRecipientStatus> findScopedAssistantSubmissionStatuses(@Param("assignmentId") Long assignmentId,
+    List<ChatbotRecipientStatus> findScopedChatbotSubmissionStatuses(@Param("assignmentId") Long assignmentId,
                                                                          @Param("visibleStudentIds") Collection<Long> visibleStudentIds);
 
     // Use each transaction's final recorded change as the effective instant for its assignment.
@@ -137,17 +137,17 @@ public interface AssignmentRecipientJpaRepository extends JpaRepository<Assignme
             """;
 
     @Query(value = ASSISTANT_HISTORY_START + ASSISTANT_HISTORY_END, nativeQuery = true)
-    List<AssistantRecipientStatus> findAssistantSubmissionHistory(@Param("assignmentId") Long assignmentId,
+    List<ChatbotRecipientStatus> findChatbotSubmissionHistory(@Param("assignmentId") Long assignmentId,
                                                                   @Param("asOf") Instant asOf);
 
     @Query(value = ASSISTANT_HISTORY_START + " and student_id in (:visibleStudentIds)\n" + ASSISTANT_HISTORY_END,
             nativeQuery = true)
-    List<AssistantRecipientStatus> findScopedAssistantSubmissionHistory(@Param("assignmentId") Long assignmentId,
+    List<ChatbotRecipientStatus> findScopedChatbotSubmissionHistory(@Param("assignmentId") Long assignmentId,
                                                                         @Param("asOf") Instant asOf,
                                                                         @Param("visibleStudentIds") Collection<Long> visibleStudentIds);
 
     @Query(value = ASSISTANT_HISTORY_START + " and false\n" + ASSISTANT_HISTORY_END, nativeQuery = true)
-    List<AssistantRecipientStatus> findAssistantHistoryCoverage(@Param("assignmentId") Long assignmentId,
+    List<ChatbotRecipientStatus> findChatbotHistoryCoverage(@Param("assignmentId") Long assignmentId,
                                                                 @Param("asOf") Instant asOf);
 
     @Query(value = "select id from assignments where linked_exam_id = :examId", nativeQuery = true)
@@ -167,7 +167,7 @@ public interface AssignmentRecipientJpaRepository extends JpaRepository<Assignme
         boolean getCovered();
     }
 
-    interface AssistantRecipientStatus {
+    interface ChatbotRecipientStatus {
         Long getStudentId();
         boolean getSubmitted();
     }

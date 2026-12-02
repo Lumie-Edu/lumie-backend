@@ -23,9 +23,9 @@ public interface AssignmentRecipientPersistencePort {
 
     List<Long> unsubmittedStudentIdsForExam(long examId, List<Long> visibleStudentIds, int limit);
 
-    List<RecipientSubmissionStatus> findAssistantSubmissionStatuses(Long assignmentId, Collection<Long> visibleStudentIds);
+    List<RecipientSubmissionStatus> findChatbotSubmissionStatuses(Long assignmentId, Collection<Long> visibleStudentIds);
 
-    Optional<List<RecipientSubmissionStatus>> findAssistantSubmissionHistory(
+    Optional<List<RecipientSubmissionStatus>> findChatbotSubmissionHistory(
             Long assignmentId, Instant asOf, Collection<Long> visibleStudentIds);
 
     record RecipientSubmissionStatus(Long studentId, boolean submitted) {}

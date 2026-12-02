@@ -9,10 +9,10 @@ import com.lumie.ai.application.dto.response.SemanticExecution.ExamRegistrationO
 import com.lumie.auth.api.AuthService;
 import com.lumie.auth.api.AuthService.AccountPhoneLink;
 import com.lumie.common.exception.BusinessException;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
-import com.lumie.exam.api.ExamAssistantService.ExamReference;
-import com.lumie.exam.api.ExamAssistantService.UnlinkedResultIdentity;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService.ExamReference;
+import com.lumie.exam.api.ExamChatbotService.UnlinkedResultIdentity;
 import com.lumie.student.api.StudentService;
 import java.util.Collections;
 import java.util.List;
@@ -29,7 +29,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class SemanticExamRegistrationCheckReaderTest {
-    private final ExamAssistantService exams = mock(ExamAssistantService.class);
+    private final ExamChatbotService exams = mock(ExamChatbotService.class);
     private final StudentService students = mock(StudentService.class);
     private final AuthService accounts = mock(AuthService.class);
     private final SemanticExamRegistrationCheckReader reader = new SemanticExamRegistrationCheckReader(exams, students, accounts);

@@ -15,7 +15,7 @@ public interface AssignmentSubmissionPersistencePort {
     Page<AssignmentSubmission> findByStudentId(Long studentId, Pageable pageable);
     Page<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, Pageable pageable);
     Optional<AssignmentSubmission> findFirstByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
-    Optional<SubmissionScore> findAssistantSubmissionScore(Long assignmentId, Long studentId);
+    Optional<SubmissionScore> findChatbotSubmissionScore(Long assignmentId, Long studentId);
     Optional<SubmissionScore> submissionScoreForExam(long examId, long studentId);
     record SubmissionScore(Integer score, Long examResultId) {}
 

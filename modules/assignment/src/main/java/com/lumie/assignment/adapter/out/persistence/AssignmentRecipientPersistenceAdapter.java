@@ -59,10 +59,10 @@ public class AssignmentRecipientPersistenceAdapter implements AssignmentRecipien
 
     @Override
     @Transactional(readOnly = true)
-    public List<RecipientSubmissionStatus> findAssistantSubmissionStatuses(Long assignmentId, Collection<Long> visibleStudentIds) {
+    public List<RecipientSubmissionStatus> findChatbotSubmissionStatuses(Long assignmentId, Collection<Long> visibleStudentIds) {
         var statuses = visibleStudentIds == null
-                ? repository.findAssistantSubmissionStatuses(assignmentId)
-                : repository.findScopedAssistantSubmissionStatuses(assignmentId, visibleStudentIds);
+                ? repository.findChatbotSubmissionStatuses(assignmentId)
+                : repository.findScopedChatbotSubmissionStatuses(assignmentId, visibleStudentIds);
         return statuses.stream()
                 .map(status -> new RecipientSubmissionStatus(status.getStudentId(), status.getSubmitted()))
                 .toList();
@@ -70,15 +70,15 @@ public class AssignmentRecipientPersistenceAdapter implements AssignmentRecipien
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<List<RecipientSubmissionStatus>> findAssistantSubmissionHistory(
+    public Optional<List<RecipientSubmissionStatus>> findChatbotSubmissionHistory(
             Long assignmentId, Instant asOf, Collection<Long> visibleStudentIds) {
-        List<AssignmentRecipientJpaRepository.AssistantRecipientStatus> rows;
+        List<AssignmentRecipientJpaRepository.ChatbotRecipientStatus> rows;
         if (visibleStudentIds == null) {
-            rows = repository.findAssistantSubmissionHistory(assignmentId, asOf);
+            rows = repository.findChatbotSubmissionHistory(assignmentId, asOf);
         } else if (visibleStudentIds.isEmpty()) {
-            rows = repository.findAssistantHistoryCoverage(assignmentId, asOf);
+            rows = repository.findChatbotHistoryCoverage(assignmentId, asOf);
         } else {
-            rows = repository.findScopedAssistantSubmissionHistory(assignmentId, asOf, visibleStudentIds);
+            rows = repository.findScopedChatbotSubmissionHistory(assignmentId, asOf, visibleStudentIds);
         }
         if (rows.isEmpty()) {
             return Optional.empty();

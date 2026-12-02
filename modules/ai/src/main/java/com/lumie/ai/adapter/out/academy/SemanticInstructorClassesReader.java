@@ -37,7 +37,7 @@ public class SemanticInstructorClassesReader implements SemanticDomainReader {
     private final int pageSize;
 
     public SemanticInstructorClassesReader(AuthService accounts, StaffService staff, ClassService classes,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize < 1 || pageSize > 50) throw new IllegalArgumentException("Invalid assistant page size");
         this.accounts = accounts;
         this.staff = staff;
@@ -107,7 +107,7 @@ public class SemanticInstructorClassesReader implements SemanticDomainReader {
         if (staffIds.size() != 1) {
             return new InstructorClassList(InstructorClassOutcome.AMBIGUOUS, List.of(), false);
         }
-        var assigned = classes.findAssistantClassesByTeacherId(staffIds.getFirst(), pageSize + 1);
+        var assigned = classes.findChatbotClassesByTeacherId(staffIds.getFirst(), pageSize + 1);
         var names = assigned.stream().limit(pageSize).map(AssignedClass::name).toList();
         return new InstructorClassList(InstructorClassOutcome.FOUND, names, assigned.size() > pageSize);
     }

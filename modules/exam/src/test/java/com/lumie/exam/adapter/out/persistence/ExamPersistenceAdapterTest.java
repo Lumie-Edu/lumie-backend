@@ -49,7 +49,7 @@ class ExamPersistenceAdapterTest {
         verify(jpaRepository).findByIdForUpdate(2L);
     }
 
-    @Test void exactAssistantLookupPreservesUnrestrictedAndStudentRestrictedBranches() {
+    @Test void exactChatbotLookupPreservesUnrestrictedAndStudentRestrictedBranches() {
         var page=PageRequest.of(0,21);
         when(jpaRepository.findExactNameBySource("시험",com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT,page)).thenReturn(Page.empty(page));
         when(jpaRepository.findExactVisibleName("시험",List.of(11L),page)).thenReturn(Page.empty(page));

@@ -9,7 +9,7 @@ NAMESPACE = 'lumie-dev'
 # Environment variables
 COMMON_ENV = {
     'SPRING_PROFILES_ACTIVE': 'dev',
-    'LUMIE_AI_ACADEMY_ASSISTANT_ENABLED': 'true',
+    'LUMIE_AI_CHATBOT_ENABLED': 'true',
     # Database via CNPG native Pooler
     'DB_HOST': 'lumie-dev-pooler.lumie-dev.svc.cluster.local',
     'DB_PORT': '5432',
@@ -162,11 +162,6 @@ spec:
             secretKeyRef:
               name: lumie-dev-ai-token-secrets
               key: OPENAI_API_KEY
-        # Phase 4 cutover (dev only): route chat to the LangGraph chatbot-svc.
-        - name: LUMIE_AI_LANGGRAPH_ENABLED
-          value: "true"
-        - name: CHATBOT_SVC_URL
-          value: "http://chatbot-svc.lumie-dev.svc:8000"
         # Toss Payments — platform billing. Sandbox keys from Vault
         # via VSO (see lumie-infra applications/lumie/develop/common-values.yaml
         # `lumie-dev-toss-vss`). The TOSS_SANDBOX flag flips the BE to the

@@ -72,13 +72,13 @@ class ReportBatchAccess {
         }
 
         long staffId = staff.findActiveStaffIdByUserId(tenantSlug, actorId).orElseThrow(ReportBatchAccess::denied);
-        var assigned = classes.findAssistantAssignedClassIds(staffId, MAX_INSTRUCTOR_CLASSES + 1);
+        var assigned = classes.findChatbotAssignedClassIds(staffId, MAX_INSTRUCTOR_CLASSES + 1);
         if (assigned.isEmpty() || assigned.size() > MAX_INSTRUCTOR_CLASSES
-                || !new HashSet<>(classes.getAssistantCurrentCohort(tenantSlug, assigned, targets).studentIds())
+                || !new HashSet<>(classes.getChatbotCurrentCohort(tenantSlug, assigned, targets).studentIds())
                         .containsAll(targets)) {
             throw denied();
         }
-        var active = students.findActiveAssistantIdentitiesByStudentIds(targets).stream()
+        var active = students.findActiveChatbotIdentitiesByStudentIds(targets).stream()
                 .map(StudentService.ActiveStudentIdentity::studentId).collect(Collectors.toSet());
         if (!active.containsAll(targets)) throw denied();
     }

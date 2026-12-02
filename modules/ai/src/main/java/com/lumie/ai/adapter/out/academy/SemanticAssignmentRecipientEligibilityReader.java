@@ -19,8 +19,8 @@ import com.lumie.classroom.api.ClassService;
 import com.lumie.classroom.api.ClassService.MembershipState;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.student.api.StudentService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -34,7 +34,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticAssignmentRecipientEligibilityReader implements SemanticDomainReader {
     private static final String POPULATION = "assignment_recipient_eligibility";
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AuthService accounts;
     private final AssignmentService assignments;
     private final ClassService classes;
@@ -89,7 +89,7 @@ public class SemanticAssignmentRecipientEligibilityReader implements SemanticDom
         var examMatches = exams.findPurposeExams(query.assignmentName(), ExamPurpose.ASSIGNMENT);
         if (examMatches.size() != 1) return unavailable(query, examMatches.isEmpty()
                 ? AssignmentEligibilityOutcome.NOT_FOUND : AssignmentEligibilityOutcome.AMBIGUOUS);
-        var matches = classes.findExactAssistantClasses(TenantContextHolder.getRequiredTenant(), query.className(), null);
+        var matches = classes.findExactChatbotClasses(TenantContextHolder.getRequiredTenant(), query.className(), null);
         if (matches.totalCount() == 0) return unavailable(query, AssignmentEligibilityOutcome.NOT_FOUND);
         if (matches.totalCount() != 1 || matches.classes().size() != 1) return unavailable(query, AssignmentEligibilityOutcome.AMBIGUOUS);
         var accountIds = accounts.findAccountIdsByDisplayName(query.studentName(), 1001);

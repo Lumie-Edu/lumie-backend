@@ -1,200 +1,66 @@
 package com.lumie.ai.adapter.in.web;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lumie.ai.application.service.ChatService;
-import com.lumie.ai.application.service.SchemaDiscoveryService;
-import com.lumie.ai.application.tool.Tool;
-import com.lumie.ai.application.tool.ToolRegistry;
-import com.lumie.ai.application.tool.ToolResult;
-import com.lumie.ai.application.tool.impl.GeneralQueryTool;
-import com.lumie.ai.domain.entity.ChatMessage;
-import com.lumie.ai.domain.exception.AiErrorCode;
-import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.MessageRole;
-import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.common.tenant.UserContextHolder;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
+import com.lumie.ai.application.service.ChatbotTurnService;
+import com.lumie.ai.application.dto.request.LegacyReadArguments;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Internal callback surface for the LangGraph chatbot worker (chatbot-svc).
- *
- * <p>The Python service generates SQL / decides tool calls, but ALL execution and
- * persistence happens here so that the battle-tested controls stay in the monolith:
- * SqlValidator+RLS for reads, the existing {@link Tool} implementations for writes,
- * and RLS tenant isolation for every DB touch. The Python worker never connects to
- * tenant data tables.
- *
- * <p>Secured by {@code InternalHmacAuthFilter} → {@code ROLE_INTERNAL} (SecurityConfig
- * maps {@code /internal/**}). Each method re-establishes the tenant/user context
- * explicitly via {@link TenantContextHolder#withinContext} from the request body, so
- * RLS fires correctly regardless of header propagation.
- */
-@Slf4j
 @RestController
-@RequestMapping("/internal/chatbot")
 @RequiredArgsConstructor
+@RequestMapping("/internal/chatbot")
 public class InternalChatbotController {
 
-    /** Write tools the worker is allowed to invoke after user confirmation. */
-    private static final Set<String> ALLOWED_TOOLS = Set.of(
-            "create_announcement", "send_sms", "send_telegram");
+    private final ChatbotTurnService turns;
 
-    private final GeneralQueryTool generalQueryTool;
-    private final ToolRegistry toolRegistry;
-    private final SchemaDiscoveryService schemaDiscoveryService;
-    private final ChatService chatService;
-    private final ObjectMapper objectMapper;
-
-    /** Execute a read-only SQL query (SqlValidator + RLS + read-only pool). */
-    @PostMapping("/query")
-    public ResponseEntity<ToolResultResponse> query(@RequestBody QueryRequest req) {
-        ToolResult result = TenantContextHolder.withinContext(
-                req.tenantSlug(), req.tenantId(),
-                () -> generalQueryTool.execute(req.tenantSlug(), Map.of("sql", req.sql())));
-        return ResponseEntity.ok(ToolResultResponse.from(result));
+    @PostMapping("/turns/{turnId}/claim")
+    public ChatbotTurnService.ClaimResponse claim(
+            @PathVariable Long turnId, @Valid @RequestBody ClaimRequest request) {
+        return turns.claim(turnId, UUID.fromString(request.eventId()), request.generation());
     }
 
-    /** Execute a confirmed write tool by name (allowlisted). */
-    @PostMapping("/tools/{toolName}")
-    public ResponseEntity<ToolResultResponse> executeTool(
-            @PathVariable String toolName, @RequestBody ToolExecuteRequest req) {
-        if (!ALLOWED_TOOLS.contains(toolName)) {
-            throw new AiException(AiErrorCode.INVALID_TOOL, "Tool not permitted: " + toolName);
-        }
-        Tool tool = toolRegistry.getTool(toolName)
-                .orElseThrow(() -> new AiException(AiErrorCode.INVALID_TOOL, "Unknown tool: " + toolName));
-
-        ToolResult result = TenantContextHolder.withinContext(
-                req.tenantSlug(), req.tenantId(),
-                () -> {
-                    // Save/restore userId explicitly — withinContext only manages the
-                    // tenant ThreadLocals, not UserContextHolder.
-                    Long previousUserId = UserContextHolder.getUserId();
-                    UserContextHolder.setUserId(req.userId());
-                    try {
-                        return tool.execute(req.tenantSlug(), toArgumentsMap(req.arguments()));
-                    } finally {
-                        UserContextHolder.setUserId(previousUserId);
-                    }
-                });
-        return ResponseEntity.ok(ToolResultResponse.from(result));
+    @PostMapping("/turns/{turnId}/read")
+    public ChatbotTurnService.EvidenceResponse read(
+            @PathVariable Long turnId, @Valid @RequestBody ReadRequest request) {
+        return turns.read(turnId, request.generation(), request.attemptToken(),
+                new ChatbotTurnService.ReadRequest(request.generation(), request.attemptToken(),
+                        request.operation(), request.arguments().toServiceArguments(), request.lookupId()));
     }
 
-    /** Tenant DB schema description injected into the agent's planning context. */
-    @GetMapping("/schema")
-    public ResponseEntity<SchemaResponse> schema(@RequestParam String tenantSlug) {
-        return ResponseEntity.ok(new SchemaResponse(schemaDiscoveryService.getSchemaDescription(tenantSlug)));
+    @PostMapping("/callback")
+    public ChatbotTurnService.CompletionResponse complete(
+            @Valid @RequestBody CompletionRequest request) {
+        return turns.complete(request.turnId(), new ChatbotTurnService.CompletionRequest(
+                request.generation(), request.attemptToken(), request.completionId(), request.outcome(),
+                request.evidenceIds(), request.templateCode(), request.message()));
     }
 
-    /** Windowed conversation history (last {@code limit} messages). */
-    @GetMapping("/history")
-    public ResponseEntity<HistoryResponse> history(
-            @RequestParam String tenantSlug,
-            @RequestParam Long tenantId,
-            @RequestParam Long conversationId,
-            @RequestParam(defaultValue = "20") int limit) {
-        List<MessageDto> messages = TenantContextHolder.withinContext(
-                tenantSlug,
-                tenantId,
-                () -> chatService.getRecentMessages(conversationId, limit).stream()
-                        .map(MessageDto::from)
-                        .toList());
-        return ResponseEntity.ok(new HistoryResponse(messages));
+    @PostMapping("/turns/{turnId}/failure")
+    public ChatbotTurnService.CompletionResponse fail(
+            @PathVariable Long turnId, @Valid @RequestBody FailureRequest request) {
+        return turns.fail(turnId, UUID.fromString(request.eventId()), request.generation());
     }
 
-    /** Persist a pending write action (LangGraph interrupt) and return its message id. */
-    @PostMapping("/pending-action")
-    public ResponseEntity<MessageIdResponse> savePendingAction(@RequestBody SavePendingActionRequest req) {
-        Long messageId = TenantContextHolder.withinContext(
-                req.tenantSlug(),
-                req.tenantId(),
-                () -> chatService.savePendingAction(
-                        req.conversationId(), req.toolName(), req.description(), toArgumentsMap(req.arguments())));
-        return ResponseEntity.ok(new MessageIdResponse(messageId));
-    }
+    public record ClaimRequest(@NotBlank String eventId, @NotNull Integer generation) {}
 
-    /** Persist a completed assistant/tool message and return its id. */
-    @PostMapping("/save-message")
-    public ResponseEntity<MessageIdResponse> saveMessage(@RequestBody SaveMessageRequest req) {
-        MessageRole role = parseRole(req.role());
-        Long messageId = TenantContextHolder.withinContext(
-                req.tenantSlug(),
-                req.tenantId(),
-                () -> chatService.saveInternalMessage(
-                        req.conversationId(), role, req.content(), req.toolCallId()));
-        return ResponseEntity.ok(new MessageIdResponse(messageId));
-    }
+    public record ReadRequest(@NotNull Integer generation, @NotBlank String attemptToken,
+                              @NotBlank String operation, @NotNull @Valid LegacyReadArguments arguments,
+                              @NotBlank @Size(max = 128) String lookupId) {}
 
-    /** Create a new conversation and return its id. */
-    @PostMapping("/conversations")
-    public ResponseEntity<ConversationIdResponse> createConversation(@RequestBody CreateConversationRequest req) {
-        Long conversationId = TenantContextHolder.withinContext(
-                req.tenantSlug(),
-                req.tenantId(),
-                () -> chatService.createConversation(req.userId(), req.title()));
-        return ResponseEntity.ok(new ConversationIdResponse(conversationId));
-    }
+    public record CompletionRequest(@NotNull Long turnId, @NotNull Integer generation,
+                                   @NotBlank String attemptToken, @NotBlank String completionId,
+                                   @NotBlank String outcome, List<String> evidenceIds,
+                                   @NotBlank String templateCode, @Size(max = 300) String message) {}
 
-    private MessageRole parseRole(String role) {
-        try {
-            return MessageRole.valueOf(role);
-        } catch (IllegalArgumentException e) {
-            throw new AiException(AiErrorCode.INVALID_TOOL, "Unknown message role: " + role);
-        }
-    }
-
-    @SuppressWarnings("rawtypes")
-    private Map toArgumentsMap(JsonNode arguments) {
-        return objectMapper.convertValue(arguments, Map.class);
-    }
-
-    // ── DTOs ──────────────────────────────────────────────────────────────
-
-    public record QueryRequest(String tenantSlug, Long tenantId, Long userId, String sql) {}
-
-    public record ToolExecuteRequest(
-            String tenantSlug, Long tenantId, Long userId, JsonNode arguments) {}
-
-    public record ToolResultResponse(boolean success, String data, String error) {
-        static ToolResultResponse from(ToolResult r) {
-            return new ToolResultResponse(r.success(), r.data(), r.error());
-        }
-    }
-
-    public record SchemaResponse(String description) {}
-
-    public record HistoryResponse(List<MessageDto> messages) {}
-
-    public record MessageDto(
-            Long id, String role, String content, String toolCallId,
-            String toolCalls, String pendingAction) {
-        static MessageDto from(ChatMessage m) {
-            return new MessageDto(
-                    m.getId(), m.getRole().name(), m.getContent(),
-                    m.getToolCallId(), m.getToolCalls(), m.getPendingAction());
-        }
-    }
-
-    public record SavePendingActionRequest(
-            String tenantSlug, Long tenantId, Long userId, Long conversationId,
-            String toolName, String description, JsonNode arguments) {}
-
-    public record SaveMessageRequest(
-            String tenantSlug, Long tenantId, Long conversationId,
-            String role, String content, String toolCallId) {}
-
-    public record CreateConversationRequest(
-            String tenantSlug, Long tenantId, Long userId, String title) {}
-
-    public record MessageIdResponse(Long messageId) {}
-
-    public record ConversationIdResponse(Long conversationId) {}
+    public record FailureRequest(@NotBlank String eventId, @NotNull Integer generation,
+                                 @NotBlank String errorCode) {}
 }

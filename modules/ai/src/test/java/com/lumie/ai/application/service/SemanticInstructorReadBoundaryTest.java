@@ -56,23 +56,23 @@ class SemanticInstructorReadBoundaryTest {
     }
     @BeforeEach void setup() {
         TenantContextHolder.setTenant("instructor-a");TenantContextHolder.setTenantId(7L);
-        when(classes.getAssistantClass("instructor-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"class",7L,403L,null,null)));
-        when(classes.getAssistantCurrentCohort("instructor-a",List.of(301L),scope.studentIds())).thenReturn(new ClassService.CurrentStudentCohort(List.of(42L),1));
-        when(students.findActiveAssistantIdentity(42L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(42L,1042L)));
+        when(classes.getChatbotClass("instructor-a",301L)).thenReturn(Optional.of(new ClassService.ClassData(301L,"class",7L,403L,null,null)));
+        when(classes.getChatbotCurrentCohort("instructor-a",List.of(301L),scope.studentIds())).thenReturn(new ClassService.CurrentStudentCohort(List.of(42L),1));
+        when(students.findActiveChatbotIdentity(42L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(42L,1042L)));
         when(students.getStudentsByIds("instructor-a",List.of(42L))).thenReturn(rows(42L));
         when(students.findAccountLinksByStudentIds(List.of(42L))).thenReturn(List.of(new StudentService.StudentAccountLink(42L,1042L)));
         when(accounts.getUserDisplayNames(List.of(1042L))).thenReturn(java.util.Map.of(1042L,"student42"));
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
-        when(students.findActiveAssistantIdentitiesByStudentIds(List.of(42L,43L))).thenReturn(identities(42L,43L));
-        when(exams.getAssistantExam("instructor-a",501L,scope.studentIds())).thenReturn(Optional.of(new ExamService.AssistantExamDescriptor(501L,"exam","GRADED",null)));
-        when(exams.getAssistantStudentHistory("instructor-a",42L,501L,0,2)).thenReturn(new ExamService.AssistantScoreHistory(List.of(new ExamService.AssistantHistoryScore(42L,501L,"exam",60,2,true,"GRADED",null)),1,0,2,false));
-        when(exams.summarizeAssistantExam("instructor-a",501L,List.of(42L),80)).thenReturn(aggregate(42));
-        when(assignments.getAssistantAssignment("instructor-a",601L,scope.classIds(),scope.studentIds())).thenReturn(Optional.of(new AssignmentService.AssistantAssignmentDescriptor(601L,"assignment",List.of(301L),null,null)));
-        when(assignments.getAssistantSubmissionSummary("instructor-a",601L,scope.studentIds())).thenReturn(new AssignmentService.AssistantSubmissionSummary(1,0,0.0,List.of(42L),List.of(42L)));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(42L,43L))).thenReturn(identities(42L,43L));
+        when(exams.getChatbotExam("instructor-a",501L,scope.studentIds())).thenReturn(Optional.of(new ExamService.ChatbotExamDescriptor(501L,"exam","GRADED",null)));
+        when(exams.getChatbotStudentHistory("instructor-a",42L,501L,0,2)).thenReturn(new ExamService.ChatbotScoreHistory(List.of(new ExamService.ChatbotHistoryScore(42L,501L,"exam",60,2,true,"GRADED",null)),1,0,2,false));
+        when(exams.summarizeChatbotExam("instructor-a",501L,List.of(42L),80)).thenReturn(aggregate(42));
+        when(assignments.getChatbotAssignment("instructor-a",601L,scope.classIds(),scope.studentIds())).thenReturn(Optional.of(new AssignmentService.ChatbotAssignmentDescriptor(601L,"assignment",List.of(301L),null,null)));
+        when(assignments.getChatbotSubmissionSummary("instructor-a",601L,scope.studentIds())).thenReturn(new AssignmentService.ChatbotSubmissionSummary(1,0,0.0,List.of(42L),List.of(42L)));
     }
     @AfterEach void clear() { TenantContextHolder.clear(); }
-    private ExamService.AssistantExamAggregate aggregate(long subject) {
-        return new ExamService.AssistantExamAggregate(501L,1,60.0,List.of(new ExamService.AssistantScoreBand("official",1,100)),List.of(subject),"2026-11-27T00:00:00Z");
+    private ExamService.ChatbotExamAggregate aggregate(long subject) {
+        return new ExamService.ChatbotExamAggregate(501L,1,60.0,List.of(new ExamService.ChatbotScoreBand("official",1,100)),List.of(subject),"2026-11-27T00:00:00Z");
     }
     @ParameterizedTest @ValueSource(strings={"count","list","class","student","exam","assignment"})
     void instructorFactsUseTheCurrentPermittedPopulationAndKeepQueryRestrictions(String name) {
@@ -81,11 +81,11 @@ class SemanticInstructorReadBoundaryTest {
         assertThat(example.reader().render(result)).doesNotContain("private-phone");
         switch(name) {
             case "count" -> {assertThat(((Count)result.values()).count()).isEqualTo(2);verifyNoInteractions(students,classes,exams,assignments);}
-            case "list" -> {assertThat(((Students)result.values()).students()).extracting(StudentRow::id).containsExactly(42L,43L);verify(students).findActiveAssistantIdentitiesByStudentIds(scope.studentIds());verify(students,never()).pageActiveAssistantIdentities(anyInt(),anyInt());}
-            case "class" -> {assertThat(result.authorization().studentIds()).containsExactly(42L);verify(classes).getAssistantCurrentCohort("instructor-a",List.of(301L),scope.studentIds());verify(students).findAccountLinksByStudentIds(List.of(42L));}
-            case "student" -> {assertThat(((StudentScores)result.values()).studentId()).isEqualTo(42L);verify(exams).getAssistantStudentHistory("instructor-a",42L,501L,0,2);}
-            case "exam" -> {assertThat(((ExamStats)result.values()).averageScore()).isEqualTo(60.0);verify(exams).summarizeAssistantExam("instructor-a",501L,List.of(42L),80);}
-            case "assignment" -> {assertThat(((SubmissionStats)result.values()).recipientCount()).isEqualTo(1);verify(assignments).getAssistantSubmissionSummary("instructor-a",601L,scope.studentIds());verify(students).getStudentsByIds("instructor-a",List.of(42L));}
+            case "list" -> {assertThat(((Students)result.values()).students()).extracting(StudentRow::id).containsExactly(42L,43L);verify(students).findActiveChatbotIdentitiesByStudentIds(scope.studentIds());verify(students,never()).pageActiveChatbotIdentities(anyInt(),anyInt());}
+            case "class" -> {assertThat(result.authorization().studentIds()).containsExactly(42L);verify(classes).getChatbotCurrentCohort("instructor-a",List.of(301L),scope.studentIds());verify(students).findAccountLinksByStudentIds(List.of(42L));}
+            case "student" -> {assertThat(((StudentScores)result.values()).studentId()).isEqualTo(42L);verify(exams).getChatbotStudentHistory("instructor-a",42L,501L,0,2);}
+            case "exam" -> {assertThat(((ExamStats)result.values()).averageScore()).isEqualTo(60.0);verify(exams).summarizeChatbotExam("instructor-a",501L,List.of(42L),80);}
+            case "assignment" -> {assertThat(((SubmissionStats)result.values()).recipientCount()).isEqualTo(1);verify(assignments).getChatbotSubmissionSummary("instructor-a",601L,scope.studentIds());verify(students).getStudentsByIds("instructor-a",List.of(42L));}
             default -> throw new IllegalArgumentException("Unknown fixture");
         }
     }
@@ -93,22 +93,22 @@ class SemanticInstructorReadBoundaryTest {
     void rosterFetchCannotReplaceARequestedStudentWithAnotherSubject(String name) {
         var example=capability(name);
         if (name.equals("list")) {
-            when(students.findActiveAssistantIdentitiesByStudentIds(scope.studentIds())).thenReturn(identities(42L,99L));
+            when(students.findActiveChatbotIdentitiesByStudentIds(scope.studentIds())).thenReturn(identities(42L,99L));
         } else {
             when(students.findAccountLinksByStudentIds(List.of(42L))).thenReturn(List.of(new StudentService.StudentAccountLink(99L,1099L)));
         }
         assertThatThrownBy(() -> example.reader().read(example.plan(),scope)).isInstanceOf(BusinessException.class);
     }
     @Test void examResultsCannotBorrowAnotherPermittedStudentOutsideTheRequestedClass() {
-        var example=capability("exam");when(exams.summarizeAssistantExam("instructor-a",501L,List.of(42L),80)).thenReturn(aggregate(43));
+        var example=capability("exam");when(exams.summarizeChatbotExam("instructor-a",501L,List.of(42L),80)).thenReturn(aggregate(43));
         assertThatThrownBy(() -> example.reader().read(example.plan(),scope)).isInstanceOf(BusinessException.class);
     }
     @Test void assignmentRecipientsOutsideCurrentStudentScopeStopBeforeRosterFetch() {
-        var example=capability("assignment");when(assignments.getAssistantSubmissionSummary("instructor-a",601L,scope.studentIds())).thenReturn(new AssignmentService.AssistantSubmissionSummary(1,0,0.0,List.of(99L),List.of(99L)));
+        var example=capability("assignment");when(assignments.getChatbotSubmissionSummary("instructor-a",601L,scope.studentIds())).thenReturn(new AssignmentService.ChatbotSubmissionSummary(1,0,0.0,List.of(99L),List.of(99L)));
         assertThatThrownBy(() -> example.reader().read(example.plan(),scope)).isInstanceOf(BusinessException.class);verifyNoInteractions(students);
     }
     @Test void scoreHistoryCannotReplaceThePreparedExamEvenForTheSameStudent() {
-        var example=capability("student");when(exams.getAssistantStudentHistory("instructor-a",42L,501L,0,2)).thenReturn(new ExamService.AssistantScoreHistory(List.of(new ExamService.AssistantHistoryScore(42L,502L,"other-exam",60,2,true,"GRADED",null)),1,0,2,false));
+        var example=capability("student");when(exams.getChatbotStudentHistory("instructor-a",42L,501L,0,2)).thenReturn(new ExamService.ChatbotScoreHistory(List.of(new ExamService.ChatbotHistoryScore(42L,502L,"other-exam",60,2,true,"GRADED",null)),1,0,2,false));
         assertThatThrownBy(() -> example.reader().read(example.plan(),scope)).isInstanceOf(BusinessException.class);
     }
 }

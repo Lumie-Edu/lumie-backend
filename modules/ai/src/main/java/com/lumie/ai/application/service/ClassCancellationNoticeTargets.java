@@ -17,7 +17,7 @@ public class ClassCancellationNoticeTargets {
     private final ClassService classes;
 
     public ClassCancellationNoticeEvidence resolve(String className, Instant now) {
-        var matches = classes.findExactAssistantClasses(TenantContextHolder.getRequiredTenant(), className, null);
+        var matches = classes.findExactChatbotClasses(TenantContextHolder.getRequiredTenant(), className, null);
         if (matches.totalCount() != 1 || matches.classes().size() != 1) {
             return new ClassCancellationNoticeEvidence(matches.totalCount() == 0
                     ? ClassCancellationNoticeOutcome.NOT_FOUND : ClassCancellationNoticeOutcome.AMBIGUOUS,

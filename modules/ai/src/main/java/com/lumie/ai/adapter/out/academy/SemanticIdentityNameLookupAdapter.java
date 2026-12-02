@@ -34,19 +34,19 @@ public class SemanticIdentityNameLookupAdapter implements IdentityNameLookupPort
             case STUDENT -> {
                 var result=students.findExact(text,studentIds);
                 yield result==null?NameMatches.incomplete()
-                        :names(result.students(),result.students().size(),result.complete(),StudentService.AssistantStudentData::id,StudentService.AssistantStudentData::studentName,text);
+                        :names(result.students(),result.students().size(),result.complete(),StudentService.ChatbotStudentData::id,StudentService.ChatbotStudentData::studentName,text);
             }
             case CLASS -> {
-                var result=classes.findExactAssistantClasses(slug,text,classIds);
-                yield result==null?NameMatches.incomplete():names(result.classes(),result.totalCount(),result.complete(),ClassService.AssistantClassMatch::id,ClassService.AssistantClassMatch::name,text);
+                var result=classes.findExactChatbotClasses(slug,text,classIds);
+                yield result==null?NameMatches.incomplete():names(result.classes(),result.totalCount(),result.complete(),ClassService.ChatbotClassMatch::id,ClassService.ChatbotClassMatch::name,text);
             }
             case EXAM -> {
-                var result=exams.findExactAssistantExams(slug,text,studentIds);
-                yield result==null?NameMatches.incomplete():names(result.exams(),result.totalCount(),true,ExamService.AssistantExamDescriptor::id,ExamService.AssistantExamDescriptor::name,text);
+                var result=exams.findExactChatbotExams(slug,text,studentIds);
+                yield result==null?NameMatches.incomplete():names(result.exams(),result.totalCount(),true,ExamService.ChatbotExamDescriptor::id,ExamService.ChatbotExamDescriptor::name,text);
             }
             case ASSIGNMENT -> {
-                var result=assignments.findExactAssistantAssignments(slug,text,classIds,studentIds);
-                yield result==null?NameMatches.incomplete():names(result.assignments(),result.totalCount(),result.complete(),AssignmentService.AssistantAssignmentDescriptor::id,AssignmentService.AssistantAssignmentDescriptor::name,text);
+                var result=assignments.findExactChatbotAssignments(slug,text,classIds,studentIds);
+                yield result==null?NameMatches.incomplete():names(result.assignments(),result.totalCount(),result.complete(),AssignmentService.ChatbotAssignmentDescriptor::id,AssignmentService.ChatbotAssignmentDescriptor::name,text);
             }
         };
     }

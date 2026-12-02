@@ -292,7 +292,7 @@ listOf("checkLicensePreparation", "checkLicense", "generateLicenseReport").forEa
 }
 
 // Combine current owning API/maintenance execution with the affected domain unit suites.
-tasks.register<JacocoReport>("semanticAssistantCoverageReport") {
+tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
     group = "verification"
     description = "Reports assistant coverage across real API and affected domain unit tests."
     val owners = listOf(":app", ":modules:ai", ":modules:auth", ":modules:student",
@@ -300,18 +300,18 @@ tasks.register<JacocoReport>("semanticAssistantCoverageReport") {
     // Include the real app unit/contract producer tests as well as domain suites.
     val unitOwners = owners
     dependsOn(unitOwners.map { "$it:test" })
-    dependsOn(":app:semanticAssistantAcceptanceTest", ":app:semanticMaintenanceIntegrationTest", ":app:semanticHttpContractTest")
+    dependsOn(":app:semanticChatbotAcceptanceTest", ":app:semanticMaintenanceIntegrationTest", ":app:semanticHttpContractTest")
     val mainSources = owners.map { project(it).extensions.getByType<SourceSetContainer>().named("main") }
     classDirectories.from(mainSources.map { it.get().output.classesDirs })
     sourceDirectories.from(mainSources.map { it.get().allJava.srcDirs })
     executionData.from(unitOwners.map { project(it).layout.buildDirectory.file("jacoco/test.exec") })
-    executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticAssistantAcceptanceTest.exec"),
+    executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticChatbotAcceptanceTest.exec"),
         project(":app").layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"),
         project(":app").layout.buildDirectory.file("jacoco/semanticHttpContractTest.exec"))
     reports {
         xml.required.set(true)
-        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/semantic-assistant/coverage.xml"))
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/semantic-chatbot/coverage.xml"))
         html.required.set(true)
-        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/semantic-assistant/html"))
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/semantic-chatbot/html"))
     }
 }

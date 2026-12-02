@@ -30,13 +30,13 @@ public class SemanticAuthorizationService {
         var actor=activeActor(actorId);
         String role=actor.role();
         if (!"INSTRUCTOR".equals(role)) return new AccessScope(tenantId,actorId,role,List.of(),List.of(),true);
-        var assigned = classes.findAssistantAssignedClassIds(actor.staffId(), MAX_INSTRUCTOR_CLASSES + 1);
+        var assigned = classes.findChatbotAssignedClassIds(actor.staffId(), MAX_INSTRUCTOR_CLASSES + 1);
         boolean complete = assigned.size() <= MAX_INSTRUCTOR_CLASSES;
         var classIds = List.copyOf(assigned.subList(0, Math.min(assigned.size(), MAX_INSTRUCTOR_CLASSES)));
         var studentIds = classIds.isEmpty() ? List.<Long>of()
-                : classes.getAssistantCurrentCohort(slug, classIds, null).studentIds();
+                : classes.getChatbotCurrentCohort(slug, classIds, null).studentIds();
         var active = studentIds.isEmpty() ? List.<Long>of()
-                : students.findActiveAssistantIdentitiesByStudentIds(studentIds).stream()
+                : students.findActiveChatbotIdentitiesByStudentIds(studentIds).stream()
                         .map(StudentService.ActiveStudentIdentity::studentId).distinct().sorted().toList();
         return new AccessScope(tenantId, actorId, role, classIds, active, complete);
     }

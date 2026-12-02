@@ -15,9 +15,9 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
-import com.lumie.exam.api.ExamAssistantService.GradeOutcome;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService.GradeOutcome;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -33,7 +33,7 @@ import java.util.List;
 public class SemanticRelativeClassGradeProjectionReader implements SemanticDomainReader {
     private static final String POPULATION = "relative_class_grade_projection";
     private final ClassService classes;
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final AuthService accounts;
 
     @Override
@@ -82,7 +82,7 @@ public class SemanticRelativeClassGradeProjectionReader implements SemanticDomai
 
     private ClassGradeEvidence projection(RelativeClassGradeProjection query) {
         var slug = TenantContextHolder.getRequiredTenant();
-        var classesFound = classes.findExactAssistantClasses(slug, query.className(), null);
+        var classesFound = classes.findExactChatbotClasses(slug, query.className(), null);
         if (classesFound.totalCount() == 0) return unavailable(query, ClassGradeOutcome.CLASS_NOT_FOUND);
         if (classesFound.totalCount() != 1 || classesFound.classes().size() != 1) {
             return unavailable(query, ClassGradeOutcome.AMBIGUOUS);
@@ -92,7 +92,7 @@ public class SemanticRelativeClassGradeProjectionReader implements SemanticDomai
         if (examMatches.isEmpty()) return unavailable(query, ClassGradeOutcome.EXAM_NOT_FOUND);
         if (examMatches.size() != 1) return unavailable(query, ClassGradeOutcome.AMBIGUOUS);
         var exam = examMatches.getFirst();
-        var cohort = classes.getAssistantCurrentCohort(slug, List.of(classroom.id()), null);
+        var cohort = classes.getChatbotCurrentCohort(slug, List.of(classroom.id()), null);
         return exams.classRelativeGradeProjection(exam.id(), query.scale(), cohort.studentIds())
                 .map(result -> result.outcome() == GradeOutcome.AVAILABLE
                         ? new ClassGradeEvidence(ClassGradeOutcome.AVAILABLE, exam.name(), classroom.name(),

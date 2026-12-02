@@ -37,7 +37,7 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
         return jpaRepository.findBySource(source);
     }
     @Override
-    public Page<AssistantExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable) {
+    public Page<ChatbotExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable) {
         if (permissionStudentIds == null) {
             return findExactNameBySource(name, ExamSource.EXAM_MANAGEMENT, pageable);
         }
@@ -47,13 +47,13 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
     }
 
     @Override
-    public Page<AssistantExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable) {
+    public Page<ChatbotExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable) {
         return jpaRepository.findExactNameBySource(name, source, pageable);
     }
 
     @Override
-    public Optional<AssistantExamRow> findAssistantExamById(Long id, ExamSource source) {
-        return jpaRepository.findAssistantExamById(id, source);
+    public Optional<ChatbotExamRow> findChatbotExamById(Long id, ExamSource source) {
+        return jpaRepository.findChatbotExamById(id, source);
     }
 
     @Override

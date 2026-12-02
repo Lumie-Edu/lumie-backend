@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class SemanticClaimDispositionTest {
-    private final AcademyAssistantTurnService lifecycle=mock(AcademyAssistantTurnService.class);
+    private final ChatbotTurnService lifecycle=mock(ChatbotTurnService.class);
     private final SemanticExecutionService execution=mock(SemanticExecutionService.class);
     private final SemanticClaimService service=new SemanticClaimService(lifecycle,execution);
     private final ModelContext context=new ModelContext(2,4,Phase.IDLE,Scope.UNSPECIFIED,List.of(),List.of(),List.of(),List.of(),false,true);
@@ -26,7 +26,7 @@ class SemanticClaimDispositionTest {
     @ParameterizedTest @EnumSource(TaskReadDisposition.class)
     void claimedTransportHasOneProjectionAndKeepsDispositionOutsideModelContext(TaskReadDisposition disposition) {
         var event=UUID.randomUUID();
-        when(lifecycle.claim(12L,event,1)).thenReturn(new AcademyAssistantTurnService.ClaimResponse("claimed","token","question",Map.of()));
+        when(lifecycle.claim(12L,event,1)).thenReturn(new ChatbotTurnService.ClaimResponse("claimed","token","question",Map.of()));
         when(execution.claimProjection(12L,1,"token")).thenReturn(new ClaimProjection(context,disposition));
         var result=service.claim(12L,new Claim(event,1));
         assertThat(result.taskReadDisposition()).isEqualTo(disposition);
@@ -38,7 +38,7 @@ class SemanticClaimDispositionTest {
     }
     @Test void unclaimedTransportHasNoTaskDispositionOrProjection() {
         var event=UUID.randomUUID();
-        when(lifecycle.claim(12L,event,1)).thenReturn(new AcademyAssistantTurnService.ClaimResponse("completed",null,null,Map.of()));
+        when(lifecycle.claim(12L,event,1)).thenReturn(new ChatbotTurnService.ClaimResponse("completed",null,null,Map.of()));
         var result=service.claim(12L,new Claim(event,1));
         assertThat(result.taskReadDisposition()).isNull();assertThat(result.context()).isNull();
         verify(execution,never()).claimProjection(anyLong(),anyInt(),anyString());

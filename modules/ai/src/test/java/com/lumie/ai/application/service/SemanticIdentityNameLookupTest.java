@@ -38,28 +38,28 @@ class SemanticIdentityNameLookupTest {
         var scope=new AccessScope(7,41,role,List.of(301L),List.of(111L),true);
         var studentIds=role.equals("INSTRUCTOR")?scope.studentIds():null;
         var classIds=role.equals("INSTRUCTOR")?scope.classIds():null;
-        when(students.findExact("이름",studentIds)).thenReturn(new SemanticStudentIdentityLookup.Matches(List.of(new StudentService.AssistantStudentData(111L,"이름",true)),true));
-        when(classes.findExactAssistantClasses("tenant-a","이름",classIds)).thenReturn(new ClassService.AssistantClassMatches(List.of(new ClassService.AssistantClassMatch(301L,"이름","private teacher","private date")),1));
-        when(exams.findExactAssistantExams("tenant-a","이름",studentIds)).thenReturn(new ExamService.AssistantExamMatches(List.of(exam(21,"이름")),1));
-        when(assignments.findExactAssistantAssignments("tenant-a","이름",classIds,studentIds)).thenReturn(new AssignmentService.AssistantAssignmentMatches(List.of(new AssignmentService.AssistantAssignmentDescriptor(31L,"이름",List.of(301L),"private due","private date")),1,true));
+        when(students.findExact("이름",studentIds)).thenReturn(new SemanticStudentIdentityLookup.Matches(List.of(new StudentService.ChatbotStudentData(111L,"이름",true)),true));
+        when(classes.findExactChatbotClasses("tenant-a","이름",classIds)).thenReturn(new ClassService.ChatbotClassMatches(List.of(new ClassService.ChatbotClassMatch(301L,"이름","private teacher","private date")),1));
+        when(exams.findExactChatbotExams("tenant-a","이름",studentIds)).thenReturn(new ExamService.ChatbotExamMatches(List.of(exam(21,"이름")),1));
+        when(assignments.findExactChatbotAssignments("tenant-a","이름",classIds,studentIds)).thenReturn(new AssignmentService.ChatbotAssignmentMatches(List.of(new AssignmentService.ChatbotAssignmentDescriptor(31L,"이름",List.of(301L),"private due","private date")),1,true));
         for (String kind:List.of("student","class","exam","assignment")) {
             var result=lookup(kind,"이름",scope);
             assertThat(result.path("complete").asBoolean()).isTrue();assertThat(result.path("names").get(0).asText()).isEqualTo("이름");
             assertThat(result.toString()).doesNotContain("111","301","21","31","private","phone","category","id","contacts");
         }
-        verify(students).findExact("이름",studentIds);verify(classes).findExactAssistantClasses("tenant-a","이름",classIds);
-        verify(exams).findExactAssistantExams("tenant-a","이름",studentIds);verify(assignments).findExactAssistantAssignments("tenant-a","이름",classIds,studentIds);
+        verify(students).findExact("이름",studentIds);verify(classes).findExactChatbotClasses("tenant-a","이름",classIds);
+        verify(exams).findExactChatbotExams("tenant-a","이름",studentIds);verify(assignments).findExactChatbotAssignments("tenant-a","이름",classIds,studentIds);
         verifyNoMoreInteractions(students,classes,exams,assignments);
     }
-    private ExamService.AssistantExamDescriptor exam(long id,String name) { return new ExamService.AssistantExamDescriptor(id,name,"private category","private date"); }
+    private ExamService.ChatbotExamDescriptor exam(long id,String name) { return new ExamService.ChatbotExamDescriptor(id,name,"private category","private date"); }
     @Test void duplicateDisplayNamesDoNotAssertUniqueCanonicalIdentity() throws Exception {
-        when(exams.findExactAssistantExams("tenant-a","Title",instructor.studentIds())).thenReturn(new ExamService.AssistantExamMatches(List.of(exam(21,"Title"),exam(22,"Title")),2));
+        when(exams.findExactChatbotExams("tenant-a","Title",instructor.studentIds())).thenReturn(new ExamService.ChatbotExamMatches(List.of(exam(21,"Title"),exam(22,"Title")),2));
         var result=lookup("exam","Title",instructor);
         assertThat(result.path("complete").asBoolean()).isTrue();assertThat(result.path("names")).hasSize(1);
     }
     @ParameterizedTest @ValueSource(strings={"negative","truncated","oversize","wrong_name","duplicate_id","blank","too_long","null_result"})
     void inconsistentOrTruncatedResultsNeverReturnPartialNames(String problem) throws Exception {
-        List<ExamService.AssistantExamDescriptor> rows=List.of(exam(21,"Title"));long total=1;
+        List<ExamService.ChatbotExamDescriptor> rows=List.of(exam(21,"Title"));long total=1;
         switch(problem) {
             case "negative" -> total=-1;
             case "truncated" -> total=2;
@@ -71,7 +71,7 @@ class SemanticIdentityNameLookupTest {
             case "null_result" -> { }
             default -> throw new IllegalArgumentException(problem);
         }
-        when(exams.findExactAssistantExams("tenant-a","Title",instructor.studentIds())).thenReturn(problem.equals("null_result")?null:new ExamService.AssistantExamMatches(rows,total));
+        when(exams.findExactChatbotExams("tenant-a","Title",instructor.studentIds())).thenReturn(problem.equals("null_result")?null:new ExamService.ChatbotExamMatches(rows,total));
         var result=lookup("exam","Title",instructor);
         assertThat(result.path("complete").asBoolean()).isFalse();assertThat(result.path("names")).isEmpty();
     }
@@ -80,25 +80,25 @@ class SemanticIdentityNameLookupTest {
         assertThat(result.path("complete").asBoolean()).isFalse();verifyNoInteractions(students,classes,exams,assignments);
     }
     @Test void invisibleAndUnmatchedResultsShareAnEmptyCompleteResponse() throws Exception {
-        when(exams.findExactAssistantExams("tenant-a","Title",instructor.studentIds())).thenReturn(new ExamService.AssistantExamMatches(List.of(),0));
+        when(exams.findExactChatbotExams("tenant-a","Title",instructor.studentIds())).thenReturn(new ExamService.ChatbotExamMatches(List.of(),0));
         var result=lookup("exam","Title",instructor);
         assertThat(result.path("complete").asBoolean()).isTrue();assertThat(result.path("names")).isEmpty();
     }
     @Test void incompleteAssignmentMatchesAreNotBlessedAsComplete() throws Exception {
-        when(assignments.findExactAssistantAssignments("tenant-a","Title",instructor.classIds(),instructor.studentIds())).thenReturn(new AssignmentService.AssistantAssignmentMatches(List.of(),0,false));
+        when(assignments.findExactChatbotAssignments("tenant-a","Title",instructor.classIds(),instructor.studentIds())).thenReturn(new AssignmentService.ChatbotAssignmentMatches(List.of(),0,false));
         assertThat(lookup("assignment","Title",instructor).path("complete").asBoolean()).isFalse();
     }
     @Test void instructorWithEmptyScopeNeverFallsBackToAcademyWideLookup() {
         var empty=new AccessScope(7,41,"INSTRUCTOR",List.of(),List.of(),true);
-        when(exams.findExactAssistantExams("tenant-a","Title",List.of())).thenReturn(new ExamService.AssistantExamMatches(List.of(),0));
+        when(exams.findExactChatbotExams("tenant-a","Title",List.of())).thenReturn(new ExamService.ChatbotExamMatches(List.of(),0));
         assertThat(lookup("exam","Title",empty).path("names")).isEmpty();
-        verify(exams).findExactAssistantExams("tenant-a","Title",List.of());
+        verify(exams).findExactChatbotExams("tenant-a","Title",List.of());
     }
     @Test void currentExactCaseAndWhitespaceEquivalenceIsPreservedWithoutFuzzySearch() {
-        when(exams.findExactAssistantExams("tenant-a"," TITLE ",instructor.studentIds())).thenReturn(new ExamService.AssistantExamMatches(List.of(exam(21,"Title")),1));
+        when(exams.findExactChatbotExams("tenant-a"," TITLE ",instructor.studentIds())).thenReturn(new ExamService.ChatbotExamMatches(List.of(exam(21,"Title")),1));
         var result=lookup("exam"," TITLE ",instructor);
         assertThat(result.path("complete").asBoolean()).isTrue();assertThat(result.path("names").get(0).asText()).isEqualTo("Title");
-        verify(exams).findExactAssistantExams("tenant-a"," TITLE ",instructor.studentIds());
+        verify(exams).findExactChatbotExams("tenant-a"," TITLE ",instructor.studentIds());
     }
 
 }

@@ -11,8 +11,8 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -28,13 +28,13 @@ class SemanticChoiceSlotProjectionTest {
     private final SemanticAuthorizationService authorization=mock(SemanticAuthorizationService.class);
     private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),authorization,List.of(reader),mapper);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
-    private AcademyAssistantConversation conversation;
+    private ChatbotConversation conversation;
     private String token;
 
     @BeforeEach void initialize() {
-        conversation=new AcademyAssistantConversation(41L,"choice-slot",Instant.now().plusSeconds(3600));
+        conversation=new ChatbotConversation(41L,"choice-slot",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
-        var turn=new AcademyAssistantTurn(conversation,41L,"choice-turn","fingerprint","question",null,Instant.now().plusSeconds(120));
+        var turn=new ChatbotTurn(conversation,41L,"choice-turn","fingerprint","question",null,Instant.now().plusSeconds(120));
         ReflectionTestUtils.setField(turn,"id",12L);
         token=turn.claim(Instant.now(),Instant.now().plusSeconds(60));
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));

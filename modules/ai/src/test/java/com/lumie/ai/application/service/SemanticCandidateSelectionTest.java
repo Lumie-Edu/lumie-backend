@@ -12,7 +12,7 @@ import com.lumie.ai.application.dto.response.SemanticConversationState.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
+import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -32,10 +32,10 @@ class SemanticCandidateSelectionTest {
     private final SemanticQuery query=new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("김민준",false,null),new SemanticQuery.Target("E1",false),0);
     private final PendingSlot slot=new PendingSlot(0,Slot.STUDENT,0);
     private final Resource selected=new Resource(Kind.STUDENT,112,"김민준",List.of("B반"));
-    private AcademyAssistantConversation conversation;
+    private ChatbotConversation conversation;
 
     @BeforeEach void initialize() {
-        conversation=new AcademyAssistantConversation(41L,"synthetic",Instant.now().plusSeconds(3600));
+        conversation=new ChatbotConversation(41L,"synthetic",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(conversation,"id",3L);
         var state=SemanticContextTransitions.begin(states.load(conversation).state(),List.of(query),Scope.CURRENT);
         state=SemanticContextTransitions.waitForSelection(state,3,slot,List.of(

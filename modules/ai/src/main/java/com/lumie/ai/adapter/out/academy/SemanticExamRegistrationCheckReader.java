@@ -16,9 +16,9 @@ import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.auth.api.AuthService.AccountPhoneLink;
 import com.lumie.common.util.PhoneNumberUtils;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
-import com.lumie.exam.api.ExamAssistantService.UnlinkedResultIdentity;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService.UnlinkedResultIdentity;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public class SemanticExamRegistrationCheckReader implements SemanticDomainReader {
     private static final String POPULATION = "exam_registration_check";
     private static final int MAX_UNLINKED_RESULTS = 1000;
-    private final ExamAssistantService exams;
+    private final ExamChatbotService exams;
     private final StudentService students;
     private final AuthService accounts;
 

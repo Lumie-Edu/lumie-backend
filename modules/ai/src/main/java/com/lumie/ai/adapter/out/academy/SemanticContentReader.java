@@ -8,7 +8,7 @@ import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.service.SemanticReferenceResolver;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.api.ContentChatbotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +27,7 @@ public class SemanticContentReader implements SemanticDomainReader {
     private static final int MAX_REVIEWS = 5;
     private static final int RECENT_REVIEW_DAYS = 30;
 
-    private final ContentAssistantService content;
+    private final ContentChatbotService content;
     private final SemanticReferenceResolver resolver;
 
     private enum Operation {
@@ -169,7 +169,7 @@ public class SemanticContentReader implements SemanticDomainReader {
     private ContentQnaList unanswered(SemanticQuery.QnaUnanswered query, Instant now) {
         var cutoff = unansweredCutoff(query, now);
         var matching = content.unanswered(cutoff, MAX_QUESTIONS);
-        return new ContentQnaList(matching.questions().stream().map(ContentAssistantService.Reference::title).toList(), matching.totalCount());
+        return new ContentQnaList(matching.questions().stream().map(ContentChatbotService.Reference::title).toList(), matching.totalCount());
     }
 
     private ContentText discussion(long id, String title) {
@@ -185,7 +185,7 @@ public class SemanticContentReader implements SemanticDomainReader {
         var excerpts = reviews.stream().limit(MAX_REVIEWS)
                 .map(review -> review.title() + " · " + review.body()).toList();
         return new ContentText("최근 " + RECENT_REVIEW_DAYS + "일 리뷰", excerpts,
-                reviews.size() > MAX_REVIEWS || reviews.stream().anyMatch(ContentAssistantService.Text::truncated));
+                reviews.size() > MAX_REVIEWS || reviews.stream().anyMatch(ContentChatbotService.Text::truncated));
     }
 
     private static Instant unansweredCutoff(SemanticQuery.QnaUnanswered query, Instant now) {
@@ -247,11 +247,11 @@ public class SemanticContentReader implements SemanticDomainReader {
                 + "\n본문: " + draft.excerpts().getFirst() + "\n초안을 그만두려면 ‘취소’라고 입력해 주세요.";
     }
 
-    private Optional<ContentAssistantService.Reference> find(Kind kind, long id) {
+    private Optional<ContentChatbotService.Reference> find(Kind kind, long id) {
         return kind == Kind.ANNOUNCEMENT ? content.announcement(id) : content.question(id);
     }
 
-    private static Resource resource(Kind kind, ContentAssistantService.Reference reference) {
+    private static Resource resource(Kind kind, ContentChatbotService.Reference reference) {
         return new Resource(kind, reference.id(), reference.title(), List.of());
     }
 

@@ -14,7 +14,7 @@ import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.api.ContentChatbotService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SemanticQuestionAuthorCheckReader implements SemanticDomainReader {
     private static final String POPULATION = "question_author_check";
-    private final ContentAssistantService content;
+    private final ContentChatbotService content;
     private final AuthService accounts;
 
     @Override

@@ -33,10 +33,10 @@ public class SemanticExamReader implements SemanticDomainReader {
         var slot=new PendingSlot(index,Slot.EXAM,0);
         String slug=TenantContextHolder.getRequiredTenant();
         var found=resolver.resolve(mention,slot,Kind.EXAM,false,state,name -> {
-            var matches=exams.findExactAssistantExams(slug,name,permissions(scope));
+            var matches=exams.findExactChatbotExams(slug,name,permissions(scope));
             return new SemanticReferenceResolver.Matches(matches.exams().stream().map(this::resource).toList(),
                     matches.totalCount()<=20 && matches.totalCount()==matches.exams().size());
-        },ref -> exams.getAssistantExam(slug,ref.id(),permissions(scope)).map(this::resource));
+        },ref -> exams.getChatbotExam(slug,ref.id(),permissions(scope)).map(this::resource));
         if (found.unresolved()!=null) {
             // Restricted search cannot distinguish an absent exam from one outside visibility.
             // Keep that distinction private and report the scope boundary without a broader lookup.
@@ -57,7 +57,7 @@ public class SemanticExamReader implements SemanticDomainReader {
         }
         return Material.ready(query instanceof SemanticQuery.FindExam?"exam_identity":"official_exam_results",refs);
     }
-    private Resource resource(ExamService.AssistantExamDescriptor descriptor) {
+    private Resource resource(ExamService.ChatbotExamDescriptor descriptor) {
         var labels=new ArrayList<String>();
         if (descriptor.createdAt()!=null) labels.add("등록: "+descriptor.createdAt());
         if (descriptor.category()!=null) labels.add(descriptor.category());
@@ -74,8 +74,8 @@ public class SemanticExamReader implements SemanticDomainReader {
         if (target.kind()==Kind.CLASS) return query instanceof SemanticQuery.ExamStatistics && classTargets.authorizeClassId(target.id(),scope);
         return target.kind()==Kind.EXAM && currentExam(target.id(),scope).isPresent();
     }
-    private java.util.Optional<ExamService.AssistantExamDescriptor> currentExam(long id,AccessScope scope) {
-        return exams.getAssistantExam(TenantContextHolder.getRequiredTenant(),id,permissions(scope))
+    private java.util.Optional<ExamService.ChatbotExamDescriptor> currentExam(long id,AccessScope scope) {
+        return exams.getChatbotExam(TenantContextHolder.getRequiredTenant(),id,permissions(scope))
                 .filter(exam -> Long.valueOf(id).equals(exam.id()));
     }
     @Override public Result read(ResolvedPlan plan,AccessScope scope) {
@@ -90,9 +90,9 @@ public class SemanticExamReader implements SemanticDomainReader {
         }
         var query=(SemanticQuery.ExamStatistics)plan.query();
         var classIds=plan.resources().stream().map(Binding::resource).filter(ref -> ref.kind()==Kind.CLASS).map(Resource::id).distinct().sorted().toList();
-        List<Long> cohort=classIds.isEmpty()?permissions(scope):classes.getAssistantCurrentCohort(slug,classIds,permissions(scope)).studentIds();
+        List<Long> cohort=classIds.isEmpty()?permissions(scope):classes.getChatbotCurrentCohort(slug,classIds,permissions(scope)).studentIds();
         Integer below=query.scorePredicate()==null?null:query.scorePredicate().value();
-        var aggregate=exams.summarizeAssistantExam(slug,examId,cohort,below);
+        var aggregate=exams.summarizeChatbotExam(slug,examId,cohort,below);
         if (aggregate.examId()!=examId || aggregate.studentIds().stream().distinct().count()!=aggregate.studentIds().size()
                 || (cohort!=null && !cohort.containsAll(aggregate.studentIds()))) throw mismatch();
         var values=new ExamStats(aggregate.resultCount(),aggregate.averageScore(),aggregate.scoreBands().stream()

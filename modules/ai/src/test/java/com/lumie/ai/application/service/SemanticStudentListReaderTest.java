@@ -34,9 +34,9 @@ class SemanticStudentListReaderTest {
     @AfterEach void clear() { TenantContextHolder.clear(); }
 
     @Test void combinesBothOfficialPagesWithoutMergingDifferentStudentsWithTheSameName() {
-        when(students.pageActiveAssistantIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(
+        when(students.pageActiveChatbotIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(
                 row(1),row(2)),3,0,2,true));
-        when(students.pageActiveAssistantIdentities(1,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(3)),3,1,2,false));
+        when(students.pageActiveChatbotIdentities(1,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(3)),3,1,2,false));
         when(accounts.getUserDisplayNames(List.of(101L,102L,103L))).thenReturn(Map.of(101L,"김민준",102L,"김민준",103L,"셋째"));
         var result=reader.read(plan(owner),owner);
         var values=(Students)result.values();
@@ -45,19 +45,19 @@ class SemanticStudentListReaderTest {
         assertThat(result.complete()).isTrue();
         assertThat(reader.render(result)).contains("김민준, 김민준, 셋째","3명");
         var reads = inOrder(students, accounts);
-        reads.verify(students).pageActiveAssistantIdentities(0,2);
-        reads.verify(students).pageActiveAssistantIdentities(1,2);
+        reads.verify(students).pageActiveChatbotIdentities(0,2);
+        reads.verify(students).pageActiveChatbotIdentities(1,2);
         reads.verify(accounts).getUserDisplayNames(List.of(101L,102L,103L));
     }
 
     @Test void repeatedRowsAcrossPagesAreIncludedOnlyOnce() {
-        when(students.pageActiveAssistantIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(1),row(2)),3,0,2,true));
-        when(students.pageActiveAssistantIdentities(1,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(2),row(3)),3,1,2,false));
+        when(students.pageActiveChatbotIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(1),row(2)),3,0,2,true));
+        when(students.pageActiveChatbotIdentities(1,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(2),row(3)),3,1,2,false));
         assertThat(((Students)reader.read(plan(owner),owner).values()).students()).extracting(StudentRow::id).containsExactly(1L,2L,3L);
     }
 
     @Test void boundedReadDoesNotClaimToHaveReturnedTheWholePopulation() {
-        for (int page=0;page<4;page++) when(students.pageActiveAssistantIdentities(page,2)).thenReturn(
+        for (int page=0;page<4;page++) when(students.pageActiveChatbotIdentities(page,2)).thenReturn(
                 new StudentService.ActiveStudentIdentityPage(List.of(row(page*2+1),row(page*2+2)),9,page,2,true));
         var result=reader.read(plan(owner),owner);
         var values=(Students)result.values();
@@ -66,27 +66,27 @@ class SemanticStudentListReaderTest {
         assertThat(values.hasMore()).isTrue();
         assertThat(result.complete()).isFalse();
         assertThat(reader.render(result)).contains("일부","한도","조건","좁혀");
-        verify(students,never()).pageActiveAssistantIdentities(4,2);
+        verify(students,never()).pageActiveChatbotIdentities(4,2);
     }
 
     @Test void inconsistentTerminalPopulationIsNotRenderedAsComplete() {
-        when(students.pageActiveAssistantIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(1)),2,0,2,false));
+        when(students.pageActiveChatbotIdentities(0,2)).thenReturn(new StudentService.ActiveStudentIdentityPage(List.of(row(1)),2,0,2,false));
         assertThatThrownBy(() -> reader.read(plan(owner),owner)).isInstanceOf(BusinessException.class);
     }
 
     @Test void instructorListsOnlyItsAuthorizedCohort() {
         var scope=new AccessScope(7,41,"INSTRUCTOR",List.of(21L),List.of(1L,2L),true);
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
-        when(students.findActiveAssistantIdentitiesByStudentIds(List.of(1L,2L))).thenReturn(List.of(row(2),row(1)));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(1L,2L))).thenReturn(List.of(row(2),row(1)));
         var result=reader.read(plan(scope),scope);
         assertThat(((Students)result.values()).students()).extracting(StudentRow::id).containsExactly(1L,2L);
-        verify(students,never()).pageActiveAssistantIdentities(anyInt(),anyInt());
+        verify(students,never()).pageActiveChatbotIdentities(anyInt(),anyInt());
     }
 
     @Test void outOfScopeRowsFromADomainAdapterAreRejected() {
         var scope=new AccessScope(7,41,"INSTRUCTOR",List.of(21L),List.of(1L),true);
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
-        when(students.findActiveAssistantIdentitiesByStudentIds(List.of(1L))).thenReturn(List.of(row(99)));
+        when(students.findActiveChatbotIdentitiesByStudentIds(List.of(1L))).thenReturn(List.of(row(99)));
         assertThatThrownBy(() -> reader.read(plan(scope),scope)).isInstanceOf(BusinessException.class);
         verify(accounts,never()).getUserDisplayNames(any());
     }

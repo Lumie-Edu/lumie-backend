@@ -36,7 +36,7 @@ public class SemanticStudentClassesReader implements SemanticDomainReader {
     private final int pageSize;
 
     public SemanticStudentClassesReader(AuthService accounts, StudentService students, ClassService classes,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize < 1 || pageSize > 50) throw new IllegalArgumentException("Invalid assistant page size");
         this.accounts = accounts;
         this.students = students;

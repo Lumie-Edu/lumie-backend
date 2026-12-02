@@ -15,7 +15,7 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
-import com.lumie.content.api.ContentAssistantService;
+import com.lumie.content.api.ContentChatbotService;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -31,7 +31,7 @@ import java.util.List;
 public class SemanticAnnouncementGroupsReader implements SemanticDomainReader {
     private static final String POPULATION = "announcement_groups";
     private final ClassService classes;
-    private final ContentAssistantService content;
+    private final ContentChatbotService content;
     private final AuthService accounts;
 
     @Override
@@ -79,7 +79,7 @@ public class SemanticAnnouncementGroupsReader implements SemanticDomainReader {
     }
 
     private AnnouncementGroupsEvidence impact(String className) {
-        var matches = classes.findExactAssistantClasses(
+        var matches = classes.findExactChatbotClasses(
                 TenantContextHolder.getRequiredTenant(), className, null);
         if (matches.totalCount() == 0) {
             return new AnnouncementGroupsEvidence(AnnouncementGroupsOutcome.NOT_FOUND, className, List.of(), List.of(), false, false);

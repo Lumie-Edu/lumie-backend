@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import org.springframework.stereotype.Service;
@@ -131,7 +131,7 @@ public class SemanticExecutionService {
 
     /** Caller holds the conversation lock; selection and turn/outbox creation commit together. */
     @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
-    public SemanticSelectionReceipt selectCandidate(com.lumie.ai.domain.entity.AcademyAssistantConversation conversation,Long actorId,String handle) {
+    public SemanticSelectionReceipt selectCandidate(com.lumie.ai.domain.entity.ChatbotConversation conversation,Long actorId,String handle) {
         if (!conversation.getOwnerId().equals(actorId) || !conversation.getExpiresAt().isAfter(Instant.now())) throw denied();
         var loaded=states.load(conversation);
         if (loaded.status()!=SemanticStateStore.LoadStatus.READY) throw new AiException(AiErrorCode.CONVERSATION_STATE_CONFLICT);
@@ -168,7 +168,7 @@ public class SemanticExecutionService {
         return modelContext(turnId,request.generation(),request.attemptToken());
     }
 
-    private SemanticSelectionReceipt requireSelectionReceipt(AcademyAssistantTurn turn,SemanticConversationState state,AccessScope scope) {
+    private SemanticSelectionReceipt requireSelectionReceipt(ChatbotTurn turn,SemanticConversationState state,AccessScope scope) {
         SemanticSelectionReceipt receipt;
         var checkpoint=turn.getSelectionReceiptJson();
         if (checkpoint==null || !checkpoint.isObject()) throw invalid();
@@ -357,7 +357,7 @@ public class SemanticExecutionService {
         return new Receipt("completed",turn.getId(),turn.getStatus());
     }
 
-    private SemanticConversationState authorizePendingCondition(AcademyAssistantTurn turn,SemanticConversationState current,
+    private SemanticConversationState authorizePendingCondition(ChatbotTurn turn,SemanticConversationState current,
             SemanticQuery query,Scope mention,SemanticPendingField field) {
         var pending=List.of(query);
         var scope=scopeForQueries(turn.getOwnerId(),pending);
@@ -428,7 +428,7 @@ public class SemanticExecutionService {
     }
 
     @Transactional(readOnly=true)
-    public boolean canView(AcademyAssistantTurn turn,Long actorId) {
+    public boolean canView(ChatbotTurn turn,Long actorId) {
         if (!turn.getOwnerId().equals(actorId)) return false;
         try {
             var output=documents.loadOutput(turn);
@@ -476,7 +476,7 @@ public class SemanticExecutionService {
         return !scope.classIds().isEmpty() || !scope.studentIds().isEmpty();
     }
 
-    private Receipt replayOutput(AcademyAssistantTurn turn,OutputDocument output,int generation,String token,
+    private Receipt replayOutput(ChatbotTurn turn,OutputDocument output,int generation,String token,
             String completionId,String completionFingerprint,CompletionKind kind,AccessScope scope) {
         if (!"COMPLETED".equals(turn.getStatus()) || output.generation()!=turn.getGeneration()
                 || output.generation()!=generation || !output.tokenDigest().equals(digest(token))) throw stale();
@@ -499,13 +499,13 @@ public class SemanticExecutionService {
         }
     }
 
-    private AcademyAssistantTurn lock(Long turnId) {
+    private ChatbotTurn lock(Long turnId) {
         return attempts.lock(turnId);
     }
-    private void requireAttempt(AcademyAssistantTurn turn,int generation,String token) {
+    private void requireAttempt(ChatbotTurn turn,int generation,String token) {
         attempts.requireAttempt(turn,generation,token);
     }
-    private void requireDocument(AcademyAssistantTurn turn,String token,Document document,SemanticConversationState state) {
+    private void requireDocument(ChatbotTurn turn,String token,Document document,SemanticConversationState state) {
         // EvidenceStore owns schema validation; bind the live attempt to the whole canonical plan ledger here.
         if (document.generation()!=turn.getGeneration() || !document.tokenDigest().equals(digest(token))
                 || !Objects.equals(document.taskId(),state.taskId()) || document.contextVersion()!=state.contextVersion()

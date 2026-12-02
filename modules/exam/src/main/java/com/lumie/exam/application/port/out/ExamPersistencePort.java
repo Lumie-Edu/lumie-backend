@@ -20,15 +20,15 @@ public interface ExamPersistencePort {
     Page<Exam> findBySource(ExamSource source, Pageable pageable);
 
     List<Exam> findBySource(ExamSource source);
-    Page<AssistantExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable);
+    Page<ChatbotExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable);
 
-    Page<AssistantExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable);
+    Page<ChatbotExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable);
 
-    Optional<AssistantExamRow> findAssistantExamById(Long id, ExamSource source);
+    Optional<ChatbotExamRow> findChatbotExamById(Long id, ExamSource source);
 
     boolean existsById(Long id);
 
-    interface AssistantExamRow {
+    interface ChatbotExamRow {
         Long getId();
         String getName();
         ExamCategory getCategory();

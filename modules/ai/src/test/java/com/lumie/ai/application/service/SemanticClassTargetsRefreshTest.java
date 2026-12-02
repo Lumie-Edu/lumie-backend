@@ -35,7 +35,7 @@ class SemanticClassTargetsRefreshTest {
         Long id=example.equals("null_id")?null:example.equals("wrong_id")?302L:301L;
         Long tenant=example.equals("null_tenant")?null:example.equals("wrong_tenant")?8L:7L;
         var row=new ClassService.ClassData(id,"fresh-class",tenant,403L,"2026-11-27T00:00:00Z",null);
-        when(classes.getAssistantClass("refresh-a",301L)).thenReturn(example.equals("absent")?Optional.empty():Optional.of(row));
+        when(classes.getChatbotClass("refresh-a",301L)).thenReturn(example.equals("absent")?Optional.empty():Optional.of(row));
         var result=targets.resolve(query.classTarget(),slot,false,selected,scope);
         boolean allowed=List.of("owner","manager","assigned").contains(example);
         if (allowed) {
@@ -47,6 +47,6 @@ class SemanticClassTargetsRefreshTest {
             assertThat(result.resources()).isEmpty();assertThat(result.unresolved().resolution()).isEqualTo(Resolution.LIMITED);
         }
         if (example.equals("unassigned") || example.equals("student")) verifyNoInteractions(classes);
-        else { verify(classes).getAssistantClass("refresh-a",301L);verifyNoMoreInteractions(classes); }
+        else { verify(classes).getChatbotClass("refresh-a",301L);verifyNoMoreInteractions(classes); }
     }
 }

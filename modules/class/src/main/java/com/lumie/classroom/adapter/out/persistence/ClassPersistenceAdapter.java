@@ -28,9 +28,9 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
         return repository.findExactEnrollmentTargets(name, pageable);
     }
     @Override
-    public List<com.lumie.classroom.api.ClassService.AssignedClass> findAssistantClassesByTeacherId(
+    public List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(
             long teacherId, Pageable pageable) {
-        return repository.findAssistantClassesByTeacherId(teacherId, pageable);
+        return repository.findChatbotClassesByTeacherId(teacherId, pageable);
     }
 
     @Override public Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable) {
@@ -48,20 +48,20 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
         return repository.findAll(specification(criteria), pageable);
     }
     @Override
-    public Page<AssistantClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable) {
-        if (allowedClassIds == null) return repository.findExactAssistantName(name, pageable);
+    public Page<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable) {
+        if (allowedClassIds == null) return repository.findExactChatbotName(name, pageable);
         if (allowedClassIds.isEmpty()) return Page.empty(pageable);
-        return repository.findExactVisibleAssistantName(name, allowedClassIds, pageable);
+        return repository.findExactVisibleChatbotName(name, allowedClassIds, pageable);
     }
 
     @Override
-    public List<com.lumie.classroom.api.ClassService.AssistantClassName> assistantClassNames(List<Long> classIds) {
+    public List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(List<Long> classIds) {
         return repository.assistantClassNames(classIds);
     }
 
     @Override
-    public List<Long> findAssistantAssignedClassIds(long teacherId, Pageable pageable) {
-        return repository.findAssistantAssignedClassIds(teacherId, pageable);
+    public List<Long> findChatbotAssignedClassIds(long teacherId, Pageable pageable) {
+        return repository.findChatbotAssignedClassIds(teacherId, pageable);
     }
 
     @Override
@@ -70,8 +70,8 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
     }
 
     @Override
-    public Optional<AssistantClassRow> findAssistantClassById(Long id) {
-        return repository.findAssistantClassById(id);
+    public Optional<ChatbotClassRow> findChatbotClassById(Long id) {
+        return repository.findChatbotClassById(id);
     }
 
     @Override public Optional<ClassEntity> findById(Long id) { return repository.findById(id); }

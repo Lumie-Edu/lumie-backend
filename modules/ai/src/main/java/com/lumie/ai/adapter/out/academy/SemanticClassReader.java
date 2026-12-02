@@ -28,7 +28,7 @@ public class SemanticClassReader implements SemanticDomainReader {
     private final com.lumie.ai.application.service.SemanticClassTargets targets;
     private final int pageSize;
     public SemanticClassReader(ClassService classes,StudentService students,AuthService accounts,com.lumie.ai.application.service.SemanticClassTargets targets,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize<1 || pageSize>50) throw new IllegalArgumentException("Invalid assistant page size");
         this.classes=classes;this.students=students;this.accounts=accounts;this.targets=targets;this.pageSize=pageSize;
     }
@@ -74,11 +74,11 @@ public class SemanticClassReader implements SemanticDomainReader {
         boolean countOnly = plan.query() instanceof SemanticQuery.ClassMembers members && members.countOnly();
         if (countOnly && !instructor) {
             var access = new AccessScope(scope.tenantId(), scope.actorId(), scope.role(), ids, List.of(), true);
-            var count = classes.countAssistantCurrentStudents(tenant, ids);
+            var count = classes.countChatbotCurrentStudents(tenant, ids);
             return new Result(plan.query().metric(), plan.query(), plan.population(), plan.resources(),
                     new Count(count), access, Instant.now(), true);
         }
-        var cohort = classes.getAssistantCurrentCohort(tenant, ids, instructor ? scope.studentIds() : null);
+        var cohort = classes.getChatbotCurrentCohort(tenant, ids, instructor ? scope.studentIds() : null);
         if (cohort.totalCount()!=cohort.studentIds().size() || cohort.studentIds().stream().distinct().count()!=cohort.totalCount()) throw mismatch();
         var applied=new AccessScope(scope.tenantId(),scope.actorId(),scope.role(),ids,cohort.studentIds(),true);
         if (plan.query() instanceof SemanticQuery.DistinctStudents || countOnly) {

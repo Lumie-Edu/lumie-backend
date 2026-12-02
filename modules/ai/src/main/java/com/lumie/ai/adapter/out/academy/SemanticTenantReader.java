@@ -67,12 +67,12 @@ public class SemanticTenantReader implements SemanticDomainReader {
         String population = plan.population();
         Identified values = switch (query) {
             case SemanticQuery.CurrentTenantIdentity ignored -> new Identified(
-                    tenants.getCurrentAssistantIdentity().orElseThrow(SemanticTenantReader::denied),
+                    tenants.getCurrentChatbotIdentity().orElseThrow(SemanticTenantReader::denied),
                     population, List.of());
             case SemanticQuery.CurrentTenantBranding requested -> {
                 var projection=requested.projection();
-                var branding = (projection==null ? tenants.getCurrentAssistantBranding()
-                        :tenants.getCurrentAssistantBranding(TenantService.BrandingField.valueOf(projection.name())))
+                var branding = (projection==null ? tenants.getCurrentChatbotBranding()
+                        :tenants.getCurrentChatbotBranding(TenantService.BrandingField.valueOf(projection.name())))
                         .orElseThrow(SemanticTenantReader::denied);
                 var logo = branding.hasLogo()
                         ? List.of("/api/v1/tenants/" + TenantContextHolder.getRequiredTenant() + "/logo")

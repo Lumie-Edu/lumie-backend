@@ -34,7 +34,7 @@ class SemanticUnenrolledStudentReaderTest {
     @Test
     void namesOnlyTheDisplayedComplementAndMarksTruncation() {
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
-        when(students.findActiveAssistantIdentities(1001)).thenReturn(List.of(
+        when(students.findActiveChatbotIdentities(1001)).thenReturn(List.of(
                 new ActiveStudentIdentity(1L, 11L), new ActiveStudentIdentity(2L, 12L), new ActiveStudentIdentity(3L, 13L)));
         when(classes.findCurrentlyEnrolledCandidates(List.of(1L, 2L, 3L))).thenReturn(List.of(2L));
         when(accounts.getUserDisplayNames(List.of(11L))).thenReturn(Map.of(11L, "첫 번째"));
@@ -59,7 +59,7 @@ class SemanticUnenrolledStudentReaderTest {
     @Test
     void aCandidateOverflowCannotProduceAConfirmedList() {
         when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
-        when(students.findActiveAssistantIdentities(1001))
+        when(students.findActiveChatbotIdentities(1001))
                 .thenReturn(java.util.Collections.nCopies(1001, new ActiveStudentIdentity(1L, 11L)));
 
         assertThatThrownBy(() -> reader.read(plan(owner), owner)).isInstanceOf(AiException.class);

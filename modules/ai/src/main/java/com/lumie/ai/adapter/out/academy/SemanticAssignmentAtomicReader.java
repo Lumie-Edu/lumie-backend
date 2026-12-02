@@ -60,16 +60,16 @@ public class SemanticAssignmentAtomicReader implements SemanticDomainReader {
         var tenant=TenantContextHolder.getRequiredTenant();
         var id=query.assignmentId();
         AssignmentAtomicEvidence result;
-        if (!assignments.hasAssistantAssignment(tenant,id)) {
+        if (!assignments.hasChatbotAssignment(tenant,id)) {
             result=unavailable(AssignmentAtomicOutcome.NOT_AVAILABLE);
         } else {
             result=switch(query.operation()) {
                 case RECIPIENT_COUNT -> new AssignmentAtomicEvidence(AssignmentAtomicOutcome.FOUND,
-                        (long) assignments.getAssistantRecipientIds(tenant,id).size(),null,null,null,null,null);
-                case CURRENT_SUBMISSIONS -> summary(assignments.getAssistantSubmissionSummary(tenant,id,null));
+                        (long) assignments.getChatbotRecipientIds(tenant,id).size(),null,null,null,null,null);
+                case CURRENT_SUBMISSIONS -> summary(assignments.getChatbotSubmissionSummary(tenant,id,null));
                 case HISTORICAL_UNSUBMITTED -> query.asOf().isAfter(now)
                         ? unavailable(AssignmentAtomicOutcome.NO_HISTORY)
-                        : assignments.getAssistantSubmissionHistory(tenant,id,query.asOf(),null)
+                        : assignments.getChatbotSubmissionHistory(tenant,id,query.asOf(),null)
                                 .map(SemanticAssignmentAtomicReader::summary)
                                 .orElseGet(() -> unavailable(AssignmentAtomicOutcome.NO_HISTORY));
                 case SUBMISSION_SCORE -> score(tenant,id,query.studentId());
@@ -79,16 +79,16 @@ public class SemanticAssignmentAtomicReader implements SemanticDomainReader {
     }
 
     private AssignmentAtomicEvidence score(String tenant,long id,long studentId) {
-        if (!assignments.isAssistantRecipient(tenant,id,studentId)) {
+        if (!assignments.isChatbotRecipient(tenant,id,studentId)) {
             return unavailable(AssignmentAtomicOutcome.NO_SCORE);
         }
-        return assignments.getAssistantSubmissionScore(tenant,id,studentId)
+        return assignments.getChatbotSubmissionScore(tenant,id,studentId)
                 .map(value -> new AssignmentAtomicEvidence(AssignmentAtomicOutcome.FOUND,
                         null,null,null,null,value.score(),value.examResultId()))
                 .orElseGet(() -> unavailable(AssignmentAtomicOutcome.NO_SCORE));
     }
 
-    private static AssignmentAtomicEvidence summary(AssignmentService.AssistantSubmissionSummary value) {
+    private static AssignmentAtomicEvidence summary(AssignmentService.ChatbotSubmissionSummary value) {
         return new AssignmentAtomicEvidence(AssignmentAtomicOutcome.FOUND,value.recipientCount(),
                 value.submittedCount(),value.percentage(),(long) value.unsubmittedStudentIds().size(),null,null);
     }

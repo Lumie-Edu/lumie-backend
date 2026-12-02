@@ -38,7 +38,7 @@ public class SemanticStudentWithdrawalReader implements SemanticDomainReader {
     private final int pageSize;
 
     public SemanticStudentWithdrawalReader(StudentService students, AuthService accounts,
-            @Value("${lumie.ai.academy-assistant.page-size:50}") int pageSize) {
+            @Value("${lumie.ai.chatbot.page-size:50}") int pageSize) {
         if (pageSize < 1 || pageSize > 50) throw new IllegalArgumentException("Invalid assistant page size");
         this.students = students;
         this.accounts = accounts;
@@ -82,7 +82,7 @@ public class SemanticStudentWithdrawalReader implements SemanticDomainReader {
         var asOf = Instant.now();
         var monthStart = YearMonth.from(asOf.atZone(ReportingTime.ZONE)).atDay(1)
                 .atStartOfDay(ReportingTime.ZONE).toInstant();
-        var history = students.findAssistantWithdrawals(monthStart, asOf, pageSize + 1);
+        var history = students.findChatbotWithdrawals(monthStart, asOf, pageSize + 1);
         var displayed = history.events().stream().limit(pageSize).toList();
         var names = accounts.getUserDisplayNames(displayed.stream().map(Withdrawal::userId).distinct().toList());
         var rows = displayed.stream()

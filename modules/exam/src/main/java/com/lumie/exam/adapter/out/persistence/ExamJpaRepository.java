@@ -1,6 +1,6 @@
 package com.lumie.exam.adapter.out.persistence;
 
-import com.lumie.exam.application.port.out.ExamPersistencePort.AssistantExamRow;
+import com.lumie.exam.application.port.out.ExamPersistencePort.ChatbotExamRow;
 import com.lumie.exam.domain.entity.Exam;
 import com.lumie.exam.domain.vo.ExamSource;
 import jakarta.persistence.LockModeType;
@@ -26,7 +26,7 @@ public interface ExamJpaRepository extends JpaRepository<Exam, Long> {
         select e.id as id, e.name as name, e.category as category, e.createdAt as createdAt
         from Exam e where upper(e.name) = upper(:name) and e.source = :source
         """)
-    Page<AssistantExamRow> findExactNameBySource(
+    Page<ChatbotExamRow> findExactNameBySource(
             @Param("name") String name, @Param("source") ExamSource source, Pageable pageable);
 
     @Query("""
@@ -37,12 +37,12 @@ public interface ExamJpaRepository extends JpaRepository<Exam, Long> {
                 and r.studentDeleted = false and r.studentId in :students
         )
         """)
-    Page<AssistantExamRow> findExactVisibleName(
+    Page<ChatbotExamRow> findExactVisibleName(
             @Param("name") String name, @Param("students") List<Long> students, Pageable pageable);
 
     @Query("""
         select e.id as id, e.name as name, e.category as category, e.createdAt as createdAt
         from Exam e where e.id = :id and e.source = :source
         """)
-    Optional<AssistantExamRow> findAssistantExamById(@Param("id") Long id, @Param("source") ExamSource source);
+    Optional<ChatbotExamRow> findChatbotExamById(@Param("id") Long id, @Param("source") ExamSource source);
 }

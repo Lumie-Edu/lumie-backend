@@ -62,8 +62,8 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
 
     private final ProblemResponseWriter problems;
     private static final String INTERNAL_PATH_PREFIX = "/internal/";
-    private static final String ASSISTANT_PATH_PREFIX = "/internal/academy-assistant/";
-    private static final String ASSISTANT_SIGNING_AUDIENCE = "academy-assistant-v1";
+    private static final String CHATBOT_PATH_PREFIX = "/internal/chatbot/";
+    private static final String CHATBOT_SIGNING_AUDIENCE = "chatbot-v1";
     private static final long MAX_TIMESTAMP_SKEW_SECONDS = 300L;
     private static final long MAX_BODY_BYTES = 1L * 1024 * 1024; // 1 MiB
     private static final int MIN_SECRET_BYTES = 32;
@@ -73,7 +73,7 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
     private final InternalAuthProperties properties;
     private final TenantService tenantService;
     private SecretKeySpec keySpec;
-    private SecretKeySpec assistantKeySpec;
+    private SecretKeySpec chatbotKeySpec;
 
     @PostConstruct
     void init() {
@@ -84,13 +84,13 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
                             + MIN_SECRET_BYTES + " bytes; got " + secretBytes.length);
         }
         this.keySpec = new SecretKeySpec(secretBytes, HMAC_ALGORITHM);
-        String assistantSecret = properties.assistantHmacSecret();
+        String assistantSecret = properties.chatbotHmacSecret();
         if (!isBlank(assistantSecret)) {
             byte[] assistantBytes = assistantSecret.getBytes(StandardCharsets.UTF_8);
             if (assistantBytes.length < MIN_SECRET_BYTES || MessageDigest.isEqual(secretBytes, assistantBytes)) {
                 throw new IllegalStateException("Assistant HMAC requires a distinct key of at least 32 bytes");
             }
-            this.assistantKeySpec = new SecretKeySpec(assistantBytes, HMAC_ALGORITHM);
+            this.chatbotKeySpec = new SecretKeySpec(assistantBytes, HMAC_ALGORITHM);
         }
     }
 
@@ -143,13 +143,13 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
         }
         CachedBodyHttpServletRequest wrapped = new CachedBodyHttpServletRequest(request, body);
 
-        boolean assistant = request.getRequestURI().startsWith(ASSISTANT_PATH_PREFIX);
-        boolean scopedSignature = assistant && assistantKeySpec != null;
+        boolean assistant = request.getRequestURI().startsWith(CHATBOT_PATH_PREFIX);
+        boolean scopedSignature = assistant && chatbotKeySpec != null;
         String route = scopedSignature
-                ? ASSISTANT_SIGNING_AUDIENCE + "\n" + request.getMethod() + "\n" + request.getRequestURI()
+                ? CHATBOT_SIGNING_AUDIENCE + "\n" + request.getMethod() + "\n" + request.getRequestURI()
                         + (request.getQueryString() == null ? "" : "?" + request.getQueryString()) + "\n"
                 : "";
-        String expectedSignature = computeSignature(scopedSignature ? assistantKeySpec : keySpec, route, timestamp, tenantSlug, body);
+        String expectedSignature = computeSignature(scopedSignature ? chatbotKeySpec : keySpec, route, timestamp, tenantSlug, body);
         if (!constantTimeEquals(expectedSignature, providedSignature.toLowerCase(Locale.ROOT))) {
             reject(request, response, "signature mismatch");
             return;
@@ -165,9 +165,9 @@ public class InternalHmacAuthFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.getContext().setAuthentication(
                 new PreAuthenticatedAuthenticationToken(
-                        assistant ? ASSISTANT_SIGNING_AUDIENCE : INTERNAL_PRINCIPAL,
+                        assistant ? CHATBOT_SIGNING_AUDIENCE : INTERNAL_PRINCIPAL,
                         null,
-                        List.of(new SimpleGrantedAuthority(assistant ? "ROLE_INTERNAL_ASSISTANT" : "ROLE_INTERNAL")))
+                        List.of(new SimpleGrantedAuthority(assistant ? "ROLE_INTERNAL_CHATBOT" : "ROLE_INTERNAL")))
         );
         TenantContextHolder.setTenant(tenant.slug());
         TenantContextHolder.setTenantId(tenant.id());

@@ -30,7 +30,7 @@ class SemanticTenantReaderTest {
 
     @Test
     void currentIdentityUsesOnlyItsOwnProjection() {
-        when(tenants.getCurrentAssistantIdentity()).thenReturn(Optional.of("솔빛 운영 법인"));
+        when(tenants.getCurrentChatbotIdentity()).thenReturn(Optional.of("솔빛 운영 법인"));
 
         TenantContextHolder.withinContext("test-academy", 7L, () -> {
             var result = reader.read(plan(new SemanticQuery.CurrentTenantIdentity()), instructor);
@@ -41,8 +41,8 @@ class SemanticTenantReaderTest {
 
     @Test
     void rendersCurrentBrandingWithCanonicalPublicLogoPath() {
-        when(tenants.getCurrentAssistantBranding())
-                .thenReturn(Optional.of(new TenantService.AssistantBranding("솔빛학원", true)));
+        when(tenants.getCurrentChatbotBranding())
+                .thenReturn(Optional.of(new TenantService.ChatbotBranding("솔빛학원", true)));
 
         TenantContextHolder.withinContext("test-academy", 7L, () -> {
             var result = reader.read(plan(new SemanticQuery.CurrentTenantBranding()), instructor);
@@ -52,8 +52,8 @@ class SemanticTenantReaderTest {
 
     @Test
     void requestedBrandingProjectionReadsAndRendersOnlyThatField() {
-        when(tenants.getCurrentAssistantBranding(TenantService.BrandingField.LOGO))
-                .thenReturn(Optional.of(new TenantService.AssistantBranding(null, true)));
+        when(tenants.getCurrentChatbotBranding(TenantService.BrandingField.LOGO))
+                .thenReturn(Optional.of(new TenantService.ChatbotBranding(null, true)));
 
         TenantContextHolder.withinContext("test-academy", 7L, () -> {
             var query=new SemanticQuery.CurrentTenantBranding(SemanticQuery.BrandingProjection.LOGO);
@@ -62,14 +62,14 @@ class SemanticTenantReaderTest {
                     List.of("/api/v1/tenants/test-academy/logo")));
             assertThat(reader.render(result)).doesNotContain("표시 이름");
         });
-        verify(tenants).getCurrentAssistantBranding(TenantService.BrandingField.LOGO);
+        verify(tenants).getCurrentChatbotBranding(TenantService.BrandingField.LOGO);
         verifyNoMoreInteractions(tenants);
     }
 
     @Test
     void missingDisplayNameAndLogoRemainAbsent() {
-        when(tenants.getCurrentAssistantBranding())
-                .thenReturn(Optional.of(new TenantService.AssistantBranding(null, false)));
+        when(tenants.getCurrentChatbotBranding())
+                .thenReturn(Optional.of(new TenantService.ChatbotBranding(null, false)));
 
         TenantContextHolder.withinContext("test-academy", 7L, () -> {
             var result = reader.read(plan(new SemanticQuery.CurrentTenantBranding()), instructor);

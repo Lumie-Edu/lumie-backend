@@ -23,7 +23,7 @@ public interface AssignmentSubmissionJpaRepository extends JpaRepository<Assignm
             from AssignmentSubmission submission
             where submission.assignmentId = :assignmentId and submission.studentId = :studentId
             """)
-    Optional<AssistantSubmissionScore> findAssistantSubmissionScore(@Param("assignmentId") Long assignmentId,
+    Optional<ChatbotSubmissionScore> findChatbotSubmissionScore(@Param("assignmentId") Long assignmentId,
                                                                       @Param("studentId") Long studentId);
 
     @Query("""
@@ -32,10 +32,10 @@ public interface AssignmentSubmissionJpaRepository extends JpaRepository<Assignm
             join Assignment a on a.id = s.assignmentId
             where a.linkedExamId = :examId and s.studentId = :studentId
             """)
-    Optional<AssistantSubmissionScore> submissionScoreForExam(
+    Optional<ChatbotSubmissionScore> submissionScoreForExam(
             @Param("examId") long examId, @Param("studentId") long studentId);
 
-    interface AssistantSubmissionScore {
+    interface ChatbotSubmissionScore {
         Integer getScore();
         Long getExamResultId();
     }

@@ -20,7 +20,7 @@ public interface ClassEnrollmentPersistencePort {
     Page<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status, Pageable pageable);
     List<ClassEnrollment> findByClassEntityIdAndStatus(Long classId, EnrollmentStatus status);
     List<String> findCurrentClassNamesByStudentId(long studentId, Pageable pageable);
-    List<EnrollmentStatus> findAssistantMembershipStatuses(long studentId, List<Long> classIds);
+    List<EnrollmentStatus> findChatbotMembershipStatuses(long studentId, List<Long> classIds);
     List<Long> findCurrentlyEnrolledCandidates(List<Long> candidateStudentIds);
 
     List<Long> findStudentIdsByStatus(EnrollmentStatus status);

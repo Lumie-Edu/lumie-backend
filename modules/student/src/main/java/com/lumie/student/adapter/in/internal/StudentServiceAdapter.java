@@ -106,19 +106,19 @@ public class StudentServiceAdapter implements StudentService {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentities(int limit) {
+    public List<ActiveStudentIdentity> findActiveChatbotIdentities(int limit) {
         if (limit < 1 || limit > 1001) {
             throw new IllegalArgumentException("Invalid active student identity limit");
         }
-        return studentRepository.findActiveAssistantIdentities(org.springframework.data.domain.PageRequest.of(0, limit));
+        return studentRepository.findActiveChatbotIdentities(org.springframework.data.domain.PageRequest.of(0, limit));
     }
 
     @Override
-    public ActiveStudentIdentityPage pageActiveAssistantIdentities(int page, int size) {
+    public ActiveStudentIdentityPage pageActiveChatbotIdentities(int page, int size) {
         if (page < 0 || size < 1 || size > 50) {
             throw new IllegalArgumentException("Invalid assistant student page");
         }
-        var result = studentRepository.pageActiveAssistantIdentities(
+        var result = studentRepository.pageActiveChatbotIdentities(
                 org.springframework.data.domain.PageRequest.of(page, size));
         return new ActiveStudentIdentityPage(result.getContent(), result.getTotalElements(),
                 result.getNumber(), result.getSize(), result.hasNext());
@@ -144,8 +144,8 @@ public class StudentServiceAdapter implements StudentService {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByStudentIds(List<Long> studentIds) {
-        return studentIds.isEmpty() ? List.of() : studentRepository.findActiveAssistantIdentitiesByStudentIds(studentIds);
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds) {
+        return studentIds.isEmpty() ? List.of() : studentRepository.findActiveChatbotIdentitiesByStudentIds(studentIds);
     }
 
     @Override
@@ -166,23 +166,23 @@ public class StudentServiceAdapter implements StudentService {
     }
 
     @Override
-    public List<ActiveStudentIdentity> findActiveAssistantIdentitiesByAccountIds(
+    public List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
             List<Long> accountIds, List<Long> allowedStudentIds, int limit) {
         if (limit < 1 || limit > 21 || accountIds.size() > 1000) {
             throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
         }
         if (accountIds.isEmpty() || (allowedStudentIds != null && allowedStudentIds.isEmpty())) return List.of();
-        return studentRepository.findActiveAssistantIdentitiesByAccountIds(
+        return studentRepository.findActiveChatbotIdentitiesByAccountIds(
                 accountIds, allowedStudentIds, org.springframework.data.domain.PageRequest.of(0, limit));
     }
 
     @Override
-    public Optional<ActiveStudentIdentity> findActiveAssistantIdentity(Long studentId) {
-        return studentRepository.findActiveAssistantIdentity(studentId);
+    public Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId) {
+        return studentRepository.findActiveChatbotIdentity(studentId);
     }
 
     @Override
-    public WithdrawalHistory findAssistantWithdrawals(Instant from, Instant through, int limit) {
+    public WithdrawalHistory findChatbotWithdrawals(Instant from, Instant through, int limit) {
         if (from == null || through == null || through.isBefore(from) || limit < 1 || limit > 51) {
             throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
         }
@@ -197,16 +197,16 @@ public class StudentServiceAdapter implements StudentService {
     }
 
     @Override
-    public AssistantStudentListData listActiveStudents(String tenantSlug, int page, int size) {
+    public ChatbotStudentListData listActiveStudents(String tenantSlug, int page, int size) {
         if (page < 0 || size < 1 || size > 50) {
             throw new IllegalArgumentException("Invalid assistant student page");
         }
         var result = studentRepository.findByIsActive(true,
                 org.springframework.data.domain.PageRequest.of(page, size,
                         org.springframework.data.domain.Sort.by("id").ascending()));
-        return new AssistantStudentListData(
+        return new ChatbotStudentListData(
                 result.getContent().stream()
-                        .map(student -> new AssistantStudentData(student.getId(), student.getStudentName(), student.isActive()))
+                        .map(student -> new ChatbotStudentData(student.getId(), student.getStudentName(), student.isActive()))
                         .toList(),
                 result.getTotalElements(),
                 result.getNumber(),

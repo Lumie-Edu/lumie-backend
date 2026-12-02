@@ -9,9 +9,9 @@ import com.lumie.assignment.api.AssignmentService.RecipientContext;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
 import com.lumie.classroom.api.ClassService.MembershipState;
-import com.lumie.exam.api.ExamAssistantService;
-import com.lumie.exam.api.ExamAssistantService.ExamPurpose;
-import com.lumie.exam.api.ExamAssistantService.ExamReference;
+import com.lumie.exam.api.ExamChatbotService;
+import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
+import com.lumie.exam.api.ExamChatbotService.ExamReference;
 import com.lumie.student.api.StudentService;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 class SemanticAssignmentRecipientHistoryReaderTest {
     @Test
     void preservesTheSavedRecipientAndVerifiesRatherThanAssumesWithdrawal() {
-        var exams = mock(ExamAssistantService.class);
+        var exams = mock(ExamChatbotService.class);
         var accounts = mock(AuthService.class);
         var assignments = mock(AssignmentService.class);
         var classes = mock(ClassService.class);

@@ -43,7 +43,7 @@ public interface ClassEnrollmentJpaRepository extends JpaRepository<ClassEnrollm
             WHERE e.classEntity.id IN :classIds AND e.studentId = :studentId
               AND (e.status <> com.lumie.classroom.domain.vo.EnrollmentStatus.ENROLLED OR e.droppedAt IS NULL)
             """)
-    List<EnrollmentStatus> findAssistantMembershipStatuses(
+    List<EnrollmentStatus> findChatbotMembershipStatuses(
             @Param("studentId") long studentId, @Param("classIds") List<Long> classIds);
 
     @Query("""

@@ -98,16 +98,16 @@ tasks.bootJar {
 
 // One isolated owning route for the semantic-v2 BDD/ATDD feature files.
 // The tag override is for incremental RED/GREEN work; the default retains every fake-model scenario.
-tasks.register<Test>("semanticAssistantAcceptanceTest") {
+tasks.register<Test>("semanticChatbotAcceptanceTest") {
     group = "verification"
     description = "Runs semantic-v2 API acceptance with migrated restricted databases and real domain services."
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     dependsOn(tasks.testClasses)
-    filter { includeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantAcceptanceTest") }
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
     val matchedWorker = providers.gradleProperty("semanticWorkerRoot")
     doFirst {
-        if (!matchedWorker.isPresent) throw GradleException("semanticAssistantAcceptanceTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
+        if (!matchedWorker.isPresent) throw GradleException("semanticChatbotAcceptanceTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
     }
     systemProperty("cucumber.filter.tags", providers.gradleProperty("semanticTags")
         .getOrElse("@semantic_v2 and not @model_evaluation"))
@@ -117,14 +117,14 @@ tasks.register<Test>("semanticAssistantAcceptanceTest") {
         systemProperty("lumie.semantic.workerHelper", "true")
         // Python runs out of process: make its actual source/contract inputs part of test caching.
         inputs.files(
-            fileTree(workerRoot.resolve("services/academy-assistant/src")) { include("**/*.py") },
-            fileTree(workerRoot.resolve("services/academy-assistant/tests/acceptance")) { include("**/*.py") },
+            fileTree(workerRoot.resolve("services/chatbot/src")) { include("**/*.py") },
+            fileTree(workerRoot.resolve("services/chatbot/tests/acceptance")) { include("**/*.py") },
             fileTree(workerRoot.resolve("libs/common")) { include("**/*.py") },
-            workerRoot.resolve("services/academy-assistant/main.py"),
-            workerRoot.resolve("services/academy-assistant/pyproject.toml"),
-            workerRoot.resolve("services/academy-assistant/requirements.txt"),
-            workerRoot.resolve("services/academy-assistant/uv.lock"),
-            workerRoot.resolve("services/academy-assistant/.python-version"),
+            workerRoot.resolve("services/chatbot/main.py"),
+            workerRoot.resolve("services/chatbot/pyproject.toml"),
+            workerRoot.resolve("services/chatbot/requirements.txt"),
+            workerRoot.resolve("services/chatbot/uv.lock"),
+            workerRoot.resolve("services/chatbot/.python-version"),
             workerRoot.resolve("uv.lock"),
         ).withPropertyName("semanticWorkerSources")
     }
@@ -135,40 +135,40 @@ tasks.register<Test>("semanticAssistantAcceptanceTest") {
 }
 
 tasks.named<Test>("integrationTest") {
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantAcceptanceTest") }
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantLoadTest") }
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticHttpContractTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
 
 // This suite has one owning task with its matched Worker and tag policy.
 tasks.named<Test>("test") {
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantAcceptanceTest") }
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantLoadTest") }
-    filter { excludeTestsMatching("com.lumie.app.assistant.semantic.SemanticHttpContractTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
 tasks.named("check") {
-    dependsOn("semanticAssistantAcceptanceTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
+    dependsOn("semanticChatbotAcceptanceTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
 }
 
-tasks.register<Test>("semanticAssistantLoadTest") {
+tasks.register<Test>("semanticChatbotLoadTest") {
     group = "verification"
     description = "Measures 200 code-only questions at concurrency 20 over real HTTP, Outbox and RabbitMQ."
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     dependsOn(tasks.testClasses)
-    filter { includeTestsMatching("com.lumie.app.assistant.semantic.SemanticAssistantLoadTest") }
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     val matchedWorker = providers.gradleProperty("semanticWorkerRoot")
     doFirst {
-        if (!matchedWorker.isPresent) throw GradleException("semanticAssistantLoadTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
+        if (!matchedWorker.isPresent) throw GradleException("semanticChatbotLoadTest requires -PsemanticWorkerRoot=<absolute-matched-worker-checkout>")
     }
     providers.gradleProperty("semanticWorkerRoot").orNull?.let {
         val workerRoot = file(it)
         systemProperty("lumie.semantic.workerRoot", workerRoot.absolutePath)
-        inputs.dir(workerRoot.resolve("services/academy-assistant/src"))
-        inputs.dir(workerRoot.resolve("services/academy-assistant/tests/acceptance"))
+        inputs.dir(workerRoot.resolve("services/chatbot/src"))
+        inputs.dir(workerRoot.resolve("services/chatbot/tests/acceptance"))
         inputs.dir(workerRoot.resolve("libs/common"))
-        inputs.file(workerRoot.resolve("services/academy-assistant/uv.lock"))
-        inputs.file(workerRoot.resolve("services/academy-assistant/.python-version"))
+        inputs.file(workerRoot.resolve("services/chatbot/uv.lock"))
+        inputs.file(workerRoot.resolve("services/chatbot/.python-version"))
     }
     val report = providers.gradleProperty("semanticLoadReport")
         .getOrElse(layout.buildDirectory.file("reports/semantic-load/result.json").get().asFile.absolutePath)
@@ -184,7 +184,7 @@ tasks.register<Test>("semanticMaintenanceIntegrationTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     dependsOn(tasks.testClasses)
-    filter { includeTestsMatching("com.lumie.app.assistant.semantic.SemanticMaintenanceDatabaseTest") }
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
     useJUnitPlatform { includeEngines("junit-jupiter") }
 }
 
@@ -194,7 +194,7 @@ tasks.register<Test>("semanticHttpContractTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     dependsOn(tasks.testClasses)
-    filter { includeTestsMatching("com.lumie.app.assistant.semantic.SemanticHttpContractTest") }
+    filter { includeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
     useJUnitPlatform { includeEngines("junit-jupiter") }
 }
 

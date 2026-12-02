@@ -1,6 +1,6 @@
 package com.lumie.classroom.adapter.out.persistence;
 
-import com.lumie.classroom.application.port.out.ClassPersistencePort.AssistantClassRow;
+import com.lumie.classroom.application.port.out.ClassPersistencePort.ChatbotClassRow;
 import com.lumie.classroom.domain.entity.ClassEntity;
 import com.lumie.classroom.domain.vo.EnrollmentStatus;
 import java.util.List;
@@ -23,17 +23,17 @@ public interface ClassJpaRepository extends JpaRepository<ClassEntity, Long>, Jp
             SELECT new com.lumie.classroom.api.ClassService$AssignedClass(c.id, c.name)
               FROM ClassEntity c WHERE c.teacherId = :teacherId ORDER BY c.id
             """)
-    List<com.lumie.classroom.api.ClassService.AssignedClass> findAssistantClassesByTeacherId(
+    List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(
             @Param("teacherId") long teacherId, Pageable pageable);
 
     @Query("""
-            SELECT new com.lumie.classroom.api.ClassService$AssistantClassName(c.id, c.name)
+            SELECT new com.lumie.classroom.api.ClassService$ChatbotClassName(c.id, c.name)
             FROM ClassEntity c WHERE c.id IN :classIds ORDER BY c.id
             """)
-    List<com.lumie.classroom.api.ClassService.AssistantClassName> assistantClassNames(@Param("classIds") List<Long> classIds);
+    List<com.lumie.classroom.api.ClassService.ChatbotClassName> assistantClassNames(@Param("classIds") List<Long> classIds);
 
     @Query("SELECT c.id FROM ClassEntity c WHERE c.teacherId = :teacherId ORDER BY c.id")
-    List<Long> findAssistantAssignedClassIds(@Param("teacherId") long teacherId, Pageable pageable);
+    List<Long> findChatbotAssignedClassIds(@Param("teacherId") long teacherId, Pageable pageable);
 
     Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable);
 
@@ -67,19 +67,19 @@ public interface ClassJpaRepository extends JpaRepository<ClassEntity, Long>, Jp
     List<com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget> findExactEnrollmentTargets(
             @Param("name") String name, Pageable pageable);
 
-    String ASSISTANT_CLASS = "SELECT new com.lumie.classroom.application.port.out.ClassPersistencePort$AssistantClassRow"
+    String ASSISTANT_CLASS = "SELECT new com.lumie.classroom.application.port.out.ClassPersistencePort$ChatbotClassRow"
             + "(c.id, c.name, c.createdAt) FROM ClassEntity c";
 
     @Query(ASSISTANT_CLASS + " WHERE lower(c.name) = lower(:name)")
-    Page<AssistantClassRow> findExactAssistantName(
+    Page<ChatbotClassRow> findExactChatbotName(
             @Param("name") String name, Pageable pageable);
 
     @Query(ASSISTANT_CLASS + " WHERE lower(c.name) = lower(:name) AND c.id IN :allowedIds")
-    Page<AssistantClassRow> findExactVisibleAssistantName(
+    Page<ChatbotClassRow> findExactVisibleChatbotName(
             @Param("name") String name, @Param("allowedIds") List<Long> allowedIds, Pageable pageable);
 
     @Query(ASSISTANT_CLASS + " WHERE c.id = :id")
-    Optional<AssistantClassRow> findAssistantClassById(
+    Optional<ChatbotClassRow> findChatbotClassById(
             @Param("id") Long id);
 
     List<ClassEntity> findAllByTeacherId(Long teacherId);

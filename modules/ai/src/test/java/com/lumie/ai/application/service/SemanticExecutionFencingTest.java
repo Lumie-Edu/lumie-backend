@@ -9,8 +9,8 @@ import com.lumie.ai.application.dto.request.SemanticTurnRequests.*;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
-import com.lumie.ai.domain.entity.AcademyAssistantConversation;
-import com.lumie.ai.domain.entity.AcademyAssistantTurn;
+import com.lumie.ai.domain.entity.ChatbotConversation;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.common.exception.BusinessException;
 import java.time.Instant;
 import java.util.List;
@@ -31,15 +31,15 @@ class SemanticExecutionFencingTest {
     private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,documents,policy,List.of(reader),mapper);
     private final SemanticQuery query=new SemanticQuery.ActiveCount(true);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
-    private AcademyAssistantConversation conversation;
-    private AcademyAssistantTurn turn;
+    private ChatbotConversation conversation;
+    private ChatbotTurn turn;
     private String token;
-    private AcademyAssistantConversation conversation(long id,long owner) {
-        var value=new AcademyAssistantConversation(owner,"fixture",Instant.now().plusSeconds(3600));
+    private ChatbotConversation conversation(long id,long owner) {
+        var value=new ChatbotConversation(owner,"fixture",Instant.now().plusSeconds(3600));
         ReflectionTestUtils.setField(value,"id",id);return value;
     }
-    private AcademyAssistantTurn turn(AcademyAssistantConversation parent,long owner) {
-        var value=new AcademyAssistantTurn(parent,owner,"fixture","hash","question",null,Instant.now().plusSeconds(45));
+    private ChatbotTurn turn(ChatbotConversation parent,long owner) {
+        var value=new ChatbotTurn(parent,owner,"fixture","hash","question",null,Instant.now().plusSeconds(45));
         ReflectionTestUtils.setField(value,"id",12L);return value;
     }
     @BeforeEach void initialize() {
