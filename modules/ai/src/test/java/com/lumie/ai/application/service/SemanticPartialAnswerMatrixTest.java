@@ -37,14 +37,36 @@ class SemanticPartialAnswerMatrixTest {
             new Case(new SemanticQuery.ExamStatistics(T,List.of(),null),List.of(ref(Slot.EXAM,0,Kind.EXAM,502)),"official_exam_results","시험 통계"),
             new Case(new SemanticQuery.FindAssignment(T),List.of(ref(Slot.ASSIGNMENT,0,Kind.ASSIGNMENT,601)),"assignment_identity","과제 조회"),
             new Case(new SemanticQuery.SubmissionStatistics(T,true),List.of(ref(Slot.ASSIGNMENT,0,Kind.ASSIGNMENT,601)),"assignment_recipients","미제출자"),
-            new Case(new SemanticQuery.SubmissionStatistics(T,false),List.of(ref(Slot.ASSIGNMENT,0,Kind.ASSIGNMENT,601)),"assignment_recipients","제출률")
+            new Case(new SemanticQuery.SubmissionStatistics(T,false),List.of(ref(Slot.ASSIGNMENT,0,Kind.ASSIGNMENT,601)),"assignment_recipients","제출률"),
+            new Case(new SemanticQuery.AnnouncementAudience(T), List.of(ref(Slot.ANNOUNCEMENT, 0, Kind.ANNOUNCEMENT, 710)),
+                    "announcement_audience", "공지 공개 범위"),
+            new Case(new SemanticQuery.QnaAnswerStatus(T), List.of(ref(Slot.QNA, 0, Kind.QNA, 720)),
+                    "qna_answer_status", "질문 답변 상태"),
+            new Case(new SemanticQuery.ExamGradeProjection(T, SemanticQuery.GradingType.RELATIVE, 5, 80, null),
+                    List.of(ref(Slot.EXAM, 0, Kind.EXAM, 502)), "exam_grade_projection", "시험 등급"),
+            new Case(new SemanticQuery.ExamAndQnaOverview(T.name()), List.of(), "exam_qna_overview", "시험 평균과 미답변 질문 수"),
+            new Case(new SemanticQuery.AssignmentScoreComparison(T.name(), S.name()), List.of(),
+                    "assignment_score_comparison", "과제와 연결 시험의 공식 점수"),
+            new Case(new SemanticQuery.AssignmentUnsubmittedHistory(T.name(), Instant.EPOCH), List.of(),
+                    "assignment_unsubmitted_history", "과거 과제 미제출 명단"),
+            new Case(new SemanticQuery.ClassCancellationNoticePreview(T.name()), List.of(),
+                    "class_cancellation_notice_preview", "반 휴강 공지 미리보기"),
+            new Case(new SemanticQuery.SchedulePreview(1, 9, 30, "failed-target"), List.of(),
+                    "assistant_weekly_reminders", "예약 미리보기"),
+            new Case(new SemanticQuery.CurrentTenantBranding(SemanticQuery.BrandingProjection.LOGO), List.of(),
+                    "tenant_branding", "학원 표시 이름과 로고"),
+            new Case(new SemanticQuery.ClassInstructor(T.name()), List.of(), "current_class_instructor", "현재 담당 강사"),
+            new Case(new SemanticQuery.OmrJobStatus(new SemanticQuery.Target("J51", false)),
+                    List.of(ref(Slot.GRADING_JOB, 0, Kind.GRADING_JOB, 51)), "omr_job_status", "OMR 채점 상태")
         );
     }
     @ParameterizedTest @MethodSource("cases")
     void partialCompletionNamesOnlyTheMissingApprovedMetricAndRetainsSuccessfulFacts(Case example) {
         var mapper=new ObjectMapper().findAndRegisterModules();var persistence=mock(SemanticTurnPersistencePort.class);
         var reader=mock(SemanticDomainReader.class);var policy=mock(SemanticAuthorizationService.class);
-        var service=new SemanticExecutionService(persistence,new SemanticStateStore(),new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
+        var states = new SemanticStateStore();
+        var evidenceStore = new SemanticEvidenceStore();
+        var service=new SemanticExecutionService(persistence,states,evidenceStore,policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         var conversation=new ChatbotConversation(41L,"partial-matrix",Instant.now().plusSeconds(3600));ReflectionTestUtils.setField(conversation,"id",3L);
         var turn=new ChatbotTurn(conversation,41L,"partial-matrix","hash","question",null,Instant.now().plusSeconds(45));ReflectionTestUtils.setField(turn,"id",12L);
         var token=turn.claim(Instant.now(),Instant.now().plusSeconds(15));var scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
@@ -63,6 +85,14 @@ class SemanticPartialAnswerMatrixTest {
         var first=service.read(12L,new Read(1,token,prepared.contextVersion(),prepared.plans().getFirst().id(),success,"successful-read"));
         service.complete(new Complete(12L,1,token,"partial","completed",List.of(first.evidenceId()),Template.UNAVAILABLE,"untrusted worker text"));
         assertThat(turn.getResponseJson().path("text").asText()).contains("80.00점","조회하지 못한 항목: "+example.expectedLabel()).doesNotContain("failed-target","failed-student","untrusted worker text");
-        assertThat(turn.getStatus()).isEqualTo("COMPLETED");verify(reader,times(1)).read(any(),eq(scope));
+        var output = evidenceStore.loadOutput(turn).orElseThrow();
+        assertThat(output.scopes()).singleElement().satisfies(item -> {
+            assertThat(item.population()).isEqualTo("official_exam_results");
+            assertThat(item.references()).containsExactly(new CanonicalReference(Kind.EXAM, 501));
+        });
+        assertThat(states.load(conversation).state().lastSuccessfulPlan())
+                .extracting(ResolvedPlan::id).containsExactly(prepared.plans().getFirst().id());
+        assertThat(turn.getStatus()).isEqualTo("COMPLETED");
+        verify(reader, times(1)).read(any(), eq(scope));
     }
 }

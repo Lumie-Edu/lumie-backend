@@ -50,6 +50,10 @@ class SemanticReadContractTest {
         return prepared(query,Material.ready("active_students",List.of()),Count.class);
     }
     private Prepared prepared(SemanticQuery requested,Material material,Class<? extends Values> type) {
+        return prepared(requested, material, type, scope);
+    }
+
+    private Prepared prepared(SemanticQuery requested, Material material, Class<? extends Values> type, AccessScope scope) {
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));
         when(persistence.lockTurn(12L)).thenReturn(Optional.of(turn));
         when(persistence.lockConversation(3L,41L)).thenReturn(Optional.of(turn.getConversation()));
@@ -433,6 +437,74 @@ class SemanticReadContractTest {
         assertThat(service.prepare(12L,request).status()).isEqualTo("limited");
         assertThat(service.prepare(12L,request).status()).isEqualTo("limited");
         verifyNoInteractions(reader);
+    }
+
+    @Test
+    void revocationAfterTheDomainReadCannotPersistAResult() {
+        var prepared = prepared();
+        when(reader.read(any(), eq(scope))).thenAnswer(call -> {
+            when(reader.authorize(any(), eq(scope))).thenReturn(false);
+            return countResult(query.metric(), query, "active_students");
+        });
+
+        assertThatThrownBy(() -> service.read(12L, readRequest(prepared))).isInstanceOf(BusinessException.class);
+        verify(reader).read(any(), eq(scope));
+        assertThat(documents.load(turn).orElseThrow().evidence()).isEmpty();
+        assertThat(turn.getResponseJson()).isNull();
+    }
+
+    @Test
+    void losingAStudentDuringTheReadCannotStoreThatStudentsNameEvenWithTheSameClassStamp() {
+        var teacher = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(21L, 22L), true);
+        var reduced = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(21L), true);
+        var requested = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0);
+        var refs = List.of(new Binding(new PendingSlot(0, Slot.CLASS, 0), new Resource(Kind.CLASS, 301L, "A반", List.of())));
+        String population = "current_class_members";
+        var prepared = prepared(requested, Material.ready(population, refs), Students.class, teacher);
+        assertThat(reduced.stamp()).isEqualTo(teacher.stamp());
+        when(reader.authorize(any(), eq(reduced))).thenReturn(true);
+        when(reader.read(any(), eq(teacher))).thenAnswer(call -> {
+            when(authorization.current(41L)).thenReturn(reduced);
+            return new Result(requested.metric(), requested, population, refs,
+                    new Students(List.of(new StudentRow(21L, "현재 학생", true), new StudentRow(22L, "권한 변경 학생", true)),
+                            2, 0, 0, 50, false, false),
+                    teacher, Instant.now(), true);
+        });
+
+        var request = new Read(1, token, prepared.contextVersion(), prepared.plans().getFirst().id(), requested, "roster");
+        assertThatThrownBy(() -> service.read(12L, request)).isInstanceOf(BusinessException.class);
+        assertThat(documents.load(turn).orElseThrow().evidence()).isEmpty();
+        assertThat(turn.getEvidenceJson().toString()).doesNotContain("권한 변경 학생");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "owner_with_unrequested_roster", "instructor", "instructor_count_mismatch", "union_count_mismatch"})
+    void classCountsRequireTheProperAggregateOrAuthorizedStudentFootprint(String variant) {
+        boolean instructor = variant.startsWith("instructor");
+        boolean union = variant.startsWith("union");
+        var readerScope = instructor
+                ? new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(21L, 22L), true) : scope;
+        var target = new SemanticQuery.Target("A반", false);
+        SemanticQuery requested = union ? new SemanticQuery.DistinctStudents(List.of(target))
+                : new SemanticQuery.ClassMembers(target, 0, true);
+        var refs = List.of(new Binding(new PendingSlot(0, union ? Slot.CLASSES : Slot.CLASS, 0),
+                new Resource(Kind.CLASS, 301L, "A반", List.of())));
+        String population = union ? "class_union" : "current_class_members";
+        var prepared = prepared(requested, Material.ready(population, refs), Count.class, readerScope);
+        var applied = new AccessScope(7L, 41L, readerScope.role(), List.of(301L),
+                variant.equals("owner") ? List.of() : List.of(21L, 22L), true);
+        var count = new Count(variant.endsWith("mismatch") ? 3L : 2L);
+        when(reader.read(any(), eq(readerScope))).thenReturn(new Result(requested.metric(), requested, population,
+                refs, count, applied, Instant.now(), true));
+        var request = new Read(1, token, prepared.contextVersion(), prepared.plans().getFirst().id(), requested, "count");
+
+        if (variant.equals("owner") || variant.equals("instructor")) {
+            assertThat(service.read(12L, request).values()).isEqualTo(count);
+            assertThat(documents.load(turn).orElseThrow().evidence()).hasSize(1);
+        } else {
+            assertThatThrownBy(() -> service.read(12L, request)).isInstanceOf(BusinessException.class);
+            assertThat(documents.load(turn).orElseThrow().evidence()).isEmpty();
+        }
     }
 
     @Test void historicalFactsUseCurrentPermissionCoverageRatherThanAnOldRoleName() {

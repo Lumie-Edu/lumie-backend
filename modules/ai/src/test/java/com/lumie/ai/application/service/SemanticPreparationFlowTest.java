@@ -269,6 +269,42 @@ class SemanticPreparationFlowTest {
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));
         when(persistence.lockTurn(12L)).thenReturn(Optional.of(turn));
     }
+    @Test
+    void anIncorrectClassQualifierDoesNotReplaceThePendingStudentScoreRequest() {
+        var studentSlot = new PendingSlot(0, Slot.STUDENT, 0);
+        var exam = new SemanticQuery.Target("기말고사", false);
+        var original = new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("가상 학생", false, null), exam, 0);
+        prepare(original, Material.missing(studentSlot));
+        complete(Template.CLARIFICATION, List.of());
+        var pending = states.load(turn.getConversation()).state();
+        nextTurn("없는 반이요");
+        var incorrect = new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("가상 학생", false, "없는 반"), exam, 0);
+        when(reader.prepare(eq(incorrect), eq(0), eq(scope), any())).thenReturn(Material.notFound(studentSlot));
+        var rejected = service.prepare(12L, new Prepare(1, token, pending.contextVersion(),
+                Mode.RESUME, Scope.UNSPECIFIED, List.of(incorrect)));
+        assertThat(rejected.status()).isEqualTo("not_found");
+        assertThat(rejected.taskId()).isEqualTo(pending.taskId());
+        assertThat(rejected.plans()).isEmpty();
+        complete(Template.CLARIFICATION, List.of());
+        var remaining = states.load(turn.getConversation()).state();
+        assertThat(remaining.activeTask()).containsExactly(original);
+        assertThat(remaining.pendingSlots()).containsExactly(studentSlot);
+        assertThat(remaining.selectedRefs()).isEmpty();
+
+        nextTurn("A반이요");
+        var corrected = new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("가상 학생", false, "A반"), exam, 0);
+        var refs = List.of(
+                new Binding(studentSlot, new Resource(Kind.STUDENT, 41L, "가상 학생", List.of("A반"))),
+                new Binding(new PendingSlot(0, Slot.EXAM, 0), new Resource(Kind.EXAM, 51L, "기말고사", List.of())));
+        when(reader.prepare(eq(corrected), eq(0), eq(scope), any())).thenReturn(Material.ready("student_exam_results", refs));
+        var resolved = service.prepare(12L, new Prepare(1, token, remaining.contextVersion(),
+                Mode.RESUME, Scope.UNSPECIFIED, List.of(corrected)));
+        assertThat(resolved.status()).isEqualTo("ready");
+        assertThat(resolved.taskId()).isEqualTo(pending.taskId());
+        assertThat(resolved.plans()).extracting(PlanView::query).containsExactly(corrected);
+        verify(reader, never()).read(any(), any());
+    }
+
     @Test void missingExamCanBeSuppliedWithoutLosingClassPredicateOrTaskIdentity() {
         var examSlot=new PendingSlot(0,Slot.EXAM,0);
         var query=new SemanticQuery.ExamStatistics(null,List.of(new SemanticQuery.Target("A반",false)),new SemanticQuery.ScorePredicate("lt",80));

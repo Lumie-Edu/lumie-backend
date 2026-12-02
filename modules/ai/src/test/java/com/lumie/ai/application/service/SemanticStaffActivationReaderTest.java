@@ -4,6 +4,7 @@ import com.lumie.ai.adapter.out.academy.SemanticStaffActivationReader;
 import com.lumie.ai.adapter.out.academy.SemanticStaffOnLeaveReader;
 import com.lumie.ai.application.dto.request.SemanticQuery.StaffActivation;
 import com.lumie.ai.application.dto.request.SemanticQuery.StaffOnLeave;
+import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
 import com.lumie.ai.application.dto.response.SemanticExecution.Resolution;
@@ -19,11 +20,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class SemanticStaffActivationReaderTest {
@@ -48,6 +51,7 @@ class SemanticStaffActivationReaderTest {
         chain.verify(staff).findStaffActivationByAccountIds(ids);
         assertThat(result.values()).isEqualTo(new StaffActivationEvidence(
                 active ? StaffActivationOutcome.ACTIVE : StaffActivationOutcome.INACTIVE));
+        assertThat(reader.render(result)).contains(active ? "직원은 활성 상태" : "직원은 비활성 상태");
     }
 
     @Test
@@ -60,5 +64,38 @@ class SemanticStaffActivationReaderTest {
         assertThat(history.authorize(plan, owner)).isTrue();
         assertThat(history.prepare(query, 0, owner, null).resolution()).isEqualTo(Resolution.LIMITED);
         assertThatThrownBy(() -> history.read(plan, owner)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void zeroMatchingProfilesAndMultipleProfilesDoNotInventAnActiveStatus() {
+        var query = new StaffActivation("한강사");
+        var plan = new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), "named_staff_activation", owner.stamp());
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var noAccount = reader.read(plan, owner);
+        assertThat(noAccount.values()).isEqualTo(new StaffActivationEvidence(StaffActivationOutcome.NOT_FOUND));
+        assertThat(reader.render(noAccount)).contains("찾지 못했습니다");
+        when(accounts.findAccountIdsByDisplayName("한강사", 21)).thenReturn(LongStream.rangeClosed(1, 21).boxed().toList());
+        var overflow = reader.read(plan, owner);
+        assertThat(overflow.complete()).isFalse();
+        assertThat(reader.render(overflow)).contains("여러 명", "확인할 수 없습니다");
+        verifyNoInteractions(staff);
+        when(accounts.findAccountIdsByDisplayName("한강사", 21)).thenReturn(List.of(101L, 102L));
+        when(staff.findStaffActivationByAccountIds(List.of(101L, 102L))).thenReturn(List.of(), List.of(true, false));
+        assertThat(reader.read(plan, owner).values()).isEqualTo(new StaffActivationEvidence(StaffActivationOutcome.NOT_FOUND));
+        assertThat(reader.read(plan, owner).values()).isEqualTo(new StaffActivationEvidence(StaffActivationOutcome.AMBIGUOUS));
+    }
+
+    @Test
+    void roleChangePreventsActivationLookupAfterPreparation() {
+        var state = SemanticConversationState.empty(0);
+        var query = new StaffActivation("한강사");
+        var instructor = new AccessScope(7, 41, "INSTRUCTOR", List.of(21L), List.of(), true);
+        assertThat(reader.prepare(query, 0, owner, state).resolution()).isEqualTo(Resolution.READY);
+        assertThat(reader.prepare(query, 0, instructor, state).resolution()).isEqualTo(Resolution.LIMITED);
+        assertThatThrownBy(() -> reader.prepare(new StaffActivation(null), 0, owner, state)).isInstanceOf(BusinessException.class);
+        var approved = new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), "named_staff_activation", owner.stamp());
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        assertThatThrownBy(() -> reader.read(approved, owner)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(staff);
     }
 }
