@@ -8,6 +8,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.lifecycle.Startables;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -45,6 +46,7 @@ public abstract class FullContextTestBase {
     static final GenericContainer<?> REDIS =
             new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
                     .withExposedPorts(6379)
+                    .waitingFor(Wait.forLogMessage(".*Ready to accept connections.*\\n", 1))
                     .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT);
 
     @SuppressWarnings("resource")
@@ -53,6 +55,8 @@ public abstract class FullContextTestBase {
                     .withExposedPorts(5672)
                     .withEnv("RABBITMQ_DEFAULT_USER", "guest")
                     .withEnv("RABBITMQ_DEFAULT_PASS", "guest")
+                    .withEnv("RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS", "-setcookie lumie-full-context-fixture")
+                    .waitingFor(Wait.forLogMessage(".*Server startup complete.*\\n", 1))
                     .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT);
 
     static {

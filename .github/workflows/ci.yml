@@ -30,7 +30,6 @@ jobs:
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2
       JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
-      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
