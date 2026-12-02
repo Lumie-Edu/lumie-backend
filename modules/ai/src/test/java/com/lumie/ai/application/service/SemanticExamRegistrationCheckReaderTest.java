@@ -2,10 +2,12 @@ package com.lumie.ai.application.service;
 
 import com.lumie.ai.adapter.out.academy.SemanticExamRegistrationCheckReader;
 import com.lumie.ai.application.dto.request.SemanticQuery.ExamRegistrationCheck;
+import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.AccessScope;
 import com.lumie.ai.application.dto.response.SemanticExecution.ExamRegistrationEvidence;
 import com.lumie.ai.application.dto.response.SemanticExecution.ExamRegistrationOutcome;
+import com.lumie.ai.application.dto.response.SemanticExecution.Resolution;
 import com.lumie.auth.api.AuthService;
 import com.lumie.auth.api.AuthService.AccountPhoneLink;
 import com.lumie.common.exception.BusinessException;
@@ -21,10 +23,14 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -88,6 +94,50 @@ class SemanticExamRegistrationCheckReaderTest {
 
         assertThatThrownBy(() -> reader.read(plan(instructor), instructor)).isInstanceOf(BusinessException.class);
         verifyNoInteractions(exams, accounts, students);
+    }
+
+    @Test
+    void missingOrAmbiguousExamDoesNotStartIdentityReconciliation() {
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        when(exams.findPurposeExams("E7", ExamPurpose.EXAM_MANAGEMENT)).thenReturn(
+                List.of(), List.of(new ExamReference(700, "E7", ExamPurpose.EXAM_MANAGEMENT),
+                        new ExamReference(701, "E7", ExamPurpose.EXAM_MANAGEMENT)));
+        var missing = reader.read(plan(owner), owner);
+        assertThat(reader.render(missing)).contains("공식 시험을 찾지 못했습니다");
+        var ambiguous = reader.read(plan(owner), owner);
+        assertThat(ambiguous.complete()).isFalse();
+        assertThat(reader.render(ambiguous)).contains("여러 개");
+        verify(exams, never()).unlinkedResultIdentities(anyLong(), anyInt());
+        verifyNoInteractions(students);
+    }
+
+    @Test
+    void fullyLinkedResultsAndRegisteredButUnlinkedResultsReceiveDifferentAnswers() {
+        allowOwner();
+        String phone = "01000000025";
+        when(exams.unlinkedResultIdentities(700, 1001)).thenReturn(
+                List.of(), List.of(new UnlinkedResultIdentity(phone, false)));
+        when(accounts.findAccountLinksByPhones(Set.of(phone))).thenReturn(List.of(new AccountPhoneLink(25L, phone)));
+        when(students.findRegisteredAccountIds(List.of(25L))).thenReturn(List.of(25L));
+        var linked = reader.read(plan(owner), owner);
+        assertThat(linked.complete()).isTrue();
+        assertThat(reader.render(linked)).contains("학생 ID가 비어 있는 건은 없습니다");
+        var unlinked = reader.read(plan(owner), owner);
+        assertThat(unlinked.values()).isEqualTo(new ExamRegistrationEvidence(
+                ExamRegistrationOutcome.FOUND, "E7", 1, 0, 0, false));
+        assertThat(reader.render(unlinked)).contains("미등록으로 확인된 응시 기록은 없습니다", "연결되지 않은 기록은 1건")
+                .doesNotContain(phone, "보류한 기록");
+    }
+
+    @Test
+    void preparationCannotStartWithNoExamAndReadRechecksTheCurrentRole() {
+        var state = SemanticConversationState.empty(0);
+        assertThat(reader.prepare(query, 0, owner, state).resolution()).isEqualTo(Resolution.READY);
+        assertThatThrownBy(() -> reader.prepare(new ExamRegistrationCheck(null), 0, owner, state))
+                .isInstanceOf(BusinessException.class);
+        when(accounts.getActiveUserRole(41L)).thenReturn(Optional.of("INSTRUCTOR"));
+        assertThatThrownBy(() -> reader.read(plan(owner), owner)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(exams, students);
     }
 
     private void allowOwner() {

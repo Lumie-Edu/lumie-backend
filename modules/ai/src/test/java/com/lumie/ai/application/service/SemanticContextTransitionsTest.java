@@ -460,4 +460,45 @@ class SemanticContextTransitionsTest {
         var next=begin(state,state.activeTask());
         assertThat(next.referenceTask().bindings().stream().map(binding -> binding.resource().id())).containsExactly(301L,302L);
     }
+
+    @Test
+    void aPendingClassQualifierKeepsTheOriginalExamAndThreshold() {
+        var exam = new SemanticQuery.Target("기말고사", false);
+        var criterion = new SemanticQuery.ScorePredicate("lt", 80);
+        var classSlot = new PendingSlot(0, Slot.CLASS_SCOPE, 0);
+        var initial = new SemanticQuery.ExamStatistics(exam, List.of(), criterion);
+        var pending = waitForTarget(begin(SemanticConversationState.empty(0), List.of(initial), Scope.CURRENT), classSlot);
+        assertThat(resume(pending, List.of(initial), Scope.CURRENT).pendingSlots()).containsExactly(classSlot);
+
+        var selected = new SemanticQuery.Target("A반", false);
+        var exact = new SemanticQuery.ExamStatistics(exam, List.of(selected), criterion);
+        var resumed = resume(pending, List.of(exact), Scope.CURRENT);
+        assertThat(resumed.activeTask()).containsExactly(exact);
+        assertThat(resumed.taskId()).isEqualTo(pending.taskId());
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.ExamStatistics(
+                new SemanticQuery.Target("중간고사", false), List.of(selected), criterion)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.ExamStatistics(
+                exam, List.of(selected), new SemanticQuery.ScorePredicate("lt", 90))), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aClassUnionCanResolveASecondTargetWithoutReplacingItsFirstClass() {
+        var a = new SemanticQuery.Target("A반", false);
+        var unresolved = new SemanticQuery.Target(null, true);
+        var b = new SemanticQuery.Target("B반", false);
+        var c = new SemanticQuery.Target("C반", false);
+        var secondClass = new PendingSlot(0, Slot.CLASSES, 1);
+        var initial = new SemanticQuery.DistinctStudents(List.of(a, unresolved));
+        var pending = waitForTarget(begin(SemanticConversationState.empty(0), List.of(initial), Scope.CURRENT), secondClass);
+        var valid = new SemanticQuery.DistinctStudents(List.of(a, b));
+        var resumed = resume(pending, List.of(valid), Scope.CURRENT);
+        assertThat(resumed.activeTask()).containsExactly(valid);
+        assertThat(resumed.pendingSlots()).isEmpty();
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.DistinctStudents(List.of(c, b))), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resume(pending, List.of(new SemanticQuery.DistinctStudents(List.of(a))), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

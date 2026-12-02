@@ -18,6 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SemanticExamReaderTest {
     private final ExamService exams=mock(ExamService.class);
@@ -98,4 +100,85 @@ class SemanticExamReaderTest {
         verify(exams,never()).summarizeChatbotExam(anyString(),anyLong(),any(),any());
     }
 
+
+    @Test
+    void unresolvedClassStopsTheOfficialExamAggregateWithoutExpandingThePopulation() {
+        var query = new SemanticQuery.ExamStatistics(new SemanticQuery.Target("가상 시험", false),
+                List.of(new SemanticQuery.Target("없는 반", false)), null);
+        plan(query, List.of(examRef()));
+        when(exams.findExactChatbotExams("synthetic-a", "가상 시험", null))
+                .thenReturn(new ExamService.ChatbotExamMatches(List.of(exam), 1));
+        when(classes.findExactChatbotClasses("synthetic-a", "없는 반", null))
+                .thenReturn(new ClassService.ChatbotClassMatches(List.of(), 0));
+        var result = reader.prepare(query, 0, owner, SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query)));
+        assertThat(result.resolution()).isEqualTo(Resolution.NOT_FOUND);
+        assertThat(result.slot()).isEqualTo(new PendingSlot(0, Slot.CLASS_SCOPE, 0));
+        assertThat(result.resources()).isEmpty();
+        verify(exams, never()).summarizeChatbotExam(anyString(), anyLong(), any(), any());
+    }
+
+    @Test
+    void overLimitExamSearchDoesNotPresentTheReturnedSubsetAsAllCandidates() {
+        var query = new SemanticQuery.FindExam(new SemanticQuery.Target("가상 시험", false));
+        plan(query, List.of());
+        var state = SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query));
+        when(exams.findExactChatbotExams("synthetic-a", "가상 시험", null)).thenReturn(
+                new ExamService.ChatbotExamMatches(List.of(), 0),
+                new ExamService.ChatbotExamMatches(List.of(exam), 21),
+                new ExamService.ChatbotExamMatches(List.of(exam), 2));
+        assertThat(reader.prepare(query, 0, owner, state).resolution()).isEqualTo(Resolution.NOT_FOUND);
+        for (int index = 0; index < 2; index++) {
+            var limited = reader.prepare(query, 0, owner, state);
+            assertThat(limited.resolution()).isEqualTo(Resolution.LIMITED);
+            assertThat(limited.choices()).isEmpty();
+        }
+        verify(exams, never()).summarizeChatbotExam(anyString(), anyLong(), any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"wrong_exam", "duplicate_student", "outside_scope"})
+    void inconsistentOfficialAggregateDoesNotBecomeAnInstructorAnswer(String fault) {
+        var scope = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(1L, 2L), true);
+        var query = new SemanticQuery.ExamStatistics(new SemanticQuery.Target("가상 시험", false), List.of(), null);
+        var base = plan(query, List.of(examRef()));
+        var permitted = new ResolvedPlan(base.id(), 0, query, base.resources(), base.population(), scope.stamp());
+        when(exams.getChatbotExam("synthetic-a", 501L, scope.studentIds())).thenReturn(Optional.of(exam));
+        var returned = switch (fault) {
+            case "duplicate_student" -> List.of(1L, 1L);
+            case "outside_scope" -> List.of(1L, 99L);
+            default -> List.of(1L, 2L);
+        };
+        when(exams.summarizeChatbotExam("synthetic-a", 501L, scope.studentIds(), null)).thenReturn(
+                new ExamService.ChatbotExamAggregate(fault.equals("wrong_exam") ? 502L : 501L,
+                        2, 78.0, List.of(new ExamService.ChatbotScoreBand("70-79", 2, 100.0)), returned, Instant.now().toString()));
+        assertThatThrownBy(() -> reader.read(permitted, scope)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(classes);
+    }
+
+    @Test
+    void instructorExamSummaryKeepsTheStudentFilterAndStatesItsScope() {
+        var scope = new AccessScope(7L, 41L, "INSTRUCTOR", List.of(301L), List.of(1L, 2L), true);
+        var query = new SemanticQuery.ExamStatistics(new SemanticQuery.Target("가상 시험", false), List.of(), null);
+        var base = plan(query, List.of(examRef()));
+        var permitted = new ResolvedPlan(base.id(), 0, query, base.resources(), base.population(), scope.stamp());
+        when(exams.getChatbotExam("synthetic-a", 501L, scope.studentIds())).thenReturn(Optional.of(exam));
+        when(exams.summarizeChatbotExam("synthetic-a", 501L, scope.studentIds(), null)).thenReturn(
+                new ExamService.ChatbotExamAggregate(501L, 1, 78.0, List.of(new ExamService.ChatbotScoreBand("70-79", 1, 100.0)), List.of(2L), Instant.now().toString()));
+        var result = reader.read(permitted, scope);
+        assertThat(result.authorization().studentIds()).containsExactly(2L);
+        assertThat(reader.render(result)).contains("현재 허용된 학생 기준", "78.00점");
+        verifyNoInteractions(classes);
+    }
+
+    @Test
+    void exactIdentityDoesNotSubstituteMissingMetadataOrReadScores() {
+        var query = new SemanticQuery.FindExam(new SemanticQuery.Target("가상 시험", false));
+        var target = plan(query, List.of(examRef()));
+        when(exams.getChatbotExam("synthetic-a", 501L, null)).thenReturn(Optional.of(exam));
+        assertThat(reader.render(reader.read(target, owner))).contains("등록: 2026-11-01", "GRADED");
+        when(exams.getChatbotExam("synthetic-a", 501L, null))
+                .thenReturn(Optional.of(new ExamService.ChatbotExamDescriptor(501L, "가상 시험", null, null)));
+        assertThat(reader.render(reader.read(target, owner))).isEqualTo("확인한 시험: 가상 시험");
+        verify(exams, never()).summarizeChatbotExam(anyString(), anyLong(), any(), any());
+    }
 }

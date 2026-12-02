@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -48,5 +49,46 @@ class SemanticClassTargetsRefreshTest {
         }
         if (example.equals("unassigned") || example.equals("student")) verifyNoInteractions(classes);
         else { verify(classes).getChatbotClass("refresh-a",301L);verifyNoMoreInteractions(classes); }
+    }
+
+    @Test
+    void aCurrentCandidateWithMissingMetadataDoesNotReuseAnOldTeacherOrDate() {
+        TenantContextHolder.setTenant("refresh-a");
+        TenantContextHolder.setTenantId(7L);
+        var scope = new AccessScope(7, 41, "INSTRUCTOR", List.of(301L), List.of(), true);
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0);
+        var state = SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query));
+        var choice = new Choice("picked", new Resource(Kind.CLASS, 301L, "A반", List.of("담당: 이전 강사", "생성: 이전 날짜")));
+        var waiting = SemanticContextTransitions.waitForSelection(state, 3L, slot, List.of(choice), Instant.MAX);
+        var selected = SemanticContextTransitions.choose(waiting, 3L, waiting.contextVersion(), "picked", Instant.now()).orElseThrow();
+        when(classes.getChatbotClass("refresh-a", 301L)).thenReturn(
+                Optional.of(new ClassService.ClassData(301L, "수정된 A반", 7L, null, null, null)),
+                Optional.of(new ClassService.ClassData(301L, "수정된 A반", 7L, null, " ", null)));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var refreshed = targets.resolve(query.classTarget(), slot, false, selected, scope);
+            assertThat(refreshed.resources()).containsExactly(new Resource(Kind.CLASS, 301L, "수정된 A반", List.of()));
+        }
+        verify(classes, never()).findExactChatbotClasses(anyString(), anyString(), any());
+    }
+
+    @Test
+    void duplicateClassChoicesUseOnlyAvailableDisambiguatorsAndRequireCompleteSearchResults() {
+        TenantContextHolder.setTenant("refresh-a");
+        TenantContextHolder.setTenantId(7L);
+        var scope = new AccessScope(7, 41, "INSTRUCTOR", List.of(301L, 302L, 303L), List.of(), true);
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0);
+        var state = SemanticContextTransitions.begin(SemanticConversationState.empty(0), List.of(query));
+        var rows = List.of(new ClassService.ChatbotClassMatch(301L, "A반", "현재 강사", "2026-11-27"),
+                new ClassService.ChatbotClassMatch(302L, "A반", " ", null),
+                new ClassService.ChatbotClassMatch(303L, "A반", null, " "));
+        when(classes.findExactChatbotClasses("refresh-a", "A반", scope.classIds())).thenReturn(
+                new ClassService.ChatbotClassMatches(rows, 3), new ClassService.ChatbotClassMatches(rows, 4));
+        var choices = targets.resolve(query.classTarget(), slot, false, state, scope).unresolved();
+        assertThat(choices.resolution()).isEqualTo(Resolution.SELECTION);
+        assertThat(choices.choices()).extracting(choice -> choice.resource().disambiguators())
+                .containsExactly(List.of("담당: 현재 강사", "생성: 2026-11-27"), List.of(), List.of());
+        var incomplete = targets.resolve(query.classTarget(), slot, false, state, scope).unresolved();
+        assertThat(incomplete.resolution()).isEqualTo(Resolution.LIMITED);
+        assertThat(incomplete.choices()).isEmpty();
     }
 }
