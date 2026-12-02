@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
 class ChatbotReportConfirmationTest {
     private static final long OWNER = 41L;
     private static final long CONVERSATION = 3L;
-    private static final String POPULATION = "official_report_targets";
+    private static final String POPULATION = "report_generation_preview";
     private final ObjectMapper mapper = new ObjectMapper();
     private final ChatbotConversationPersistencePort conversations = mock(ChatbotConversationPersistencePort.class);
     private final ChatbotTurnPersistencePort turns = mock(ChatbotTurnPersistencePort.class);
@@ -192,6 +192,61 @@ class ChatbotReportConfirmationTest {
     @Test
     void anOlderPreviewCannotQueueTheCurrentExam() {
         assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", UUID.randomUUID()))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void anExpiredArchiveCanBeRecoveredWithoutCreatingAnotherJobOrExposingADownload() {
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(savedReceipt("old", "hash")));
+        when(exams.reportArchive(91L)).thenReturn(Optional.of(new ExamChatbotService.ReportArchive(
+                91L, 90L, JobState.COMPLETED, true, Instant.EPOCH)));
+
+        var response = reports.recover(CONVERSATION, "recovery", "응답이 끊겼어, 성적표 다시 만들어줘").orElseThrow().response();
+        assertThat(response.path("jobId").asLong()).isEqualTo(91L);
+        assertThat(response.path("reused").asBoolean()).isTrue();
+        assertThat(response.path("text").asText()).doesNotContain("/download");
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void recoveryRejectsAnArchiveThatNoLongerBelongsToTheConfirmedExam() {
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(savedReceipt("old", "hash")));
+        when(exams.reportArchive(91L)).thenReturn(Optional.of(new ExamChatbotService.ReportArchive(
+                91L, 92L, JobState.COMPLETED, true, Instant.now().plusSeconds(60))), Optional.empty());
+
+        for (String key : List.of("wrong-exam", "missing-archive")) {
+            assertThatThrownBy(() -> reports.recover(CONVERSATION, key, "응답이 끊겼어, 성적표 다시 만들어줘"))
+                    .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        }
+        verify(turns, org.mockito.Mockito.never()).saveAndFlush(any());
+        verifyNoInteractions(requests);
+    }
+
+    @Test
+    void anIdempotencyKeyThatBelongsToAChatAnswerCannotApproveAReport() {
+        var unrelated = new ChatbotTurn(new ChatbotConversation(OWNER, "fixture", Instant.now().plusSeconds(90)),
+                OWNER, "key", "other", "이전 대화", null, Instant.now());
+        unrelated.complete(mapper.createObjectNode().put("templateCode", "facts"), Instant.now());
+        when(turns.findByConversationIdAndIdempotencyKey(CONVERSATION, "key")).thenReturn(Optional.of(unrelated));
+
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "key", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        verifyNoInteractions(requests, exams);
+    }
+
+    @Test
+    void anExpiredOrUnfinishedPreviewCannotQueueEvenWhenItsIdMatches() {
+        var conversation = new ChatbotConversation(OWNER, "fixture", Instant.now().plusSeconds(120));
+        var latest = new ChatbotTurn(conversation, OWNER, "preview", "hash", "성적표 미리보기", null, Instant.now());
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.of(latest));
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "pending", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        latest.complete(mapper.createObjectNode().put("templateCode", "facts"), Instant.now().minusSeconds(660));
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "expired", previewPlanId))
+                .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
+        when(turns.findLatestInteractive(CONVERSATION, OWNER)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> reports.confirm(CONVERSATION, "absent", previewPlanId))
                 .isInstanceOf(com.lumie.ai.domain.exception.AiException.class);
         verifyNoInteractions(requests);
     }

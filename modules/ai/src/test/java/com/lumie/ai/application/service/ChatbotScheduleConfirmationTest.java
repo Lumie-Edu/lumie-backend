@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
@@ -122,4 +123,44 @@ class ChatbotScheduleConfirmationTest {
         verify(schedules,never()).create(any(),any(),any());
     }
 
+
+    @Test
+    void duplicateKeyOnlyReplaysTheExactScheduleReceipt() {
+        var receipt = new ChatbotTurn(conversation, OWNER, KEY, ChatbotTurnService.fingerprint(
+                Action.SCHEDULE.message(taskId) + "\u0000"), "승인", null, now);
+        var body = mapper.createObjectNode().put("templateCode", "schedule_registered");
+        receipt.completeScheduleOutput(ChatbotTurn.Origin.SCHEDULE_CONFIRMATION, body, now);
+        when(turns.findByConversationIdAndIdempotencyKey(CONVERSATION, KEY)).thenReturn(Optional.of(receipt));
+
+        var replay = service.confirm(CONVERSATION, KEY, taskId);
+        assertThat(replay.duplicate()).isTrue();
+        assertThat(replay.response()).isEqualTo(body);
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, UUID.randomUUID()));
+
+        var ordinaryTurn = new ChatbotTurn(conversation, OWNER, KEY, receipt.getRequestFingerprint(), "이전 대화", null, now);
+        ordinaryTurn.complete(mapper.createObjectNode().put("templateCode", "facts"), now);
+        when(turns.findByConversationIdAndIdempotencyKey(CONVERSATION, KEY)).thenReturn(Optional.of(ordinaryTurn));
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
+        verify(schedules, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void aChangedPrincipalCannotApproveAPreviouslyAuthorizedSchedule() {
+        when(authorization.currentPrincipal(OWNER)).thenReturn(
+                new AccessScope(90, OWNER, "MANAGER", List.of(), List.of(), true));
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
+        verify(schedules, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void invalidKeysAndExpiredConversationNeverRegisterAReminder() {
+        for (String key : new String[]{null, " ", "a".repeat(129)}) {
+            assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, key, taskId));
+        }
+        conversation.renewExpiration(now.minusSeconds(1));
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
+        when(conversations.findByIdAndOwnerIdForUpdate(CONVERSATION, OWNER)).thenReturn(Optional.empty());
+        assertThatExceptionOfType(AiException.class).isThrownBy(() -> service.confirm(CONVERSATION, KEY, taskId));
+        verify(schedules, never()).create(any(), any(), any());
+    }
 }

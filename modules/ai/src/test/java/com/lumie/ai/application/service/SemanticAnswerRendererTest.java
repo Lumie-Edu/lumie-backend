@@ -15,7 +15,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class SemanticAnswerRendererTest {
     @Test void aFactAnswerRequiresEvidenceEvenAtTheRenderingBoundary() {
@@ -117,6 +121,40 @@ class SemanticAnswerRendererTest {
                 .doesNotContain(confirm);
         assertThat(renderer.render(document(List.of(preview), List.of()), Template.UNAVAILABLE, List.of(plan)).text())
                 .doesNotContain(confirm);
+    }
+
+    static Stream<Arguments> distinctPartialReadItems() {
+        var exam = new SemanticQuery.Target("기말고사", false);
+        var assignment = new SemanticQuery.Target("독해 과제", false);
+        return java.util.stream.Stream.of(
+                Arguments.of(new SemanticQuery.SubmissionStatistics(assignment, false), "제출률"),
+                Arguments.of(new SemanticQuery.SubmissionStatistics(assignment, true), "미제출자"),
+                Arguments.of(new SemanticQuery.ExamStatistics(exam, List.of(), null), "시험 통계"),
+                Arguments.of(new SemanticQuery.ExamPassStatus(exam, 80), "합격 상태"),
+                Arguments.of(new SemanticQuery.ExamRegistrationCheck(exam.name()), "응시자 등록 여부 확인"),
+                Arguments.of(new SemanticQuery.ReportGenerationPreview(exam.name()), "성적표 생성 미리보기"),
+                Arguments.of(new SemanticQuery.ReportDownload(new SemanticQuery.Target("RJ42", false)), "성적표 다운로드"),
+                Arguments.of(new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0, true), "반 수강생 수"),
+                Arguments.of(new SemanticQuery.AnnouncementTargetNames("겨울 특강"), "공지 공개 대상"),
+                Arguments.of(new SemanticQuery.AnnouncementReaderCount(new SemanticQuery.Target("겨울 특강", false)), "공지 열람 학생 수"),
+                Arguments.of(new SemanticQuery.ClassEnrollmentPreview("가상 학생", "A반"), "수강 등록 확인"),
+                Arguments.of(new SemanticQuery.StaffTerminationPreview("가상 직원"), "직원 퇴사 확인"),
+                Arguments.of(new SemanticQuery.WithdrawalsThisMonth(), "이번 달 퇴원 이력"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("distinctPartialReadItems")
+    void partialSuccessNamesTheUnverifiedTaskWithoutOfferingItsApproval(SemanticQuery unresolved, String expectedLabel) {
+        var count = new SemanticQuery.ActiveCount(true);
+        var confirmed = new ResolvedPlan(UUID.randomUUID(), 0, count, List.of(), "active_students", owner.stamp());
+        var missing = new ResolvedPlan(UUID.randomUUID(), 1, unresolved, List.of(), "other_population", owner.stamp());
+        var result = new Result(count.metric(), count, confirmed.population(), List.of(), new Count(2), owner, asOf, true);
+        var evidence = new Evidence(UUID.randomUUID().toString(), confirmed.id(), "count", 0, result);
+
+        var response = renderer.render(document(List.of(evidence), List.of()), Template.UNAVAILABLE, List.of(confirmed, missing));
+        assertThat(response.count()).isEqualTo(2);
+        assertThat(response.text()).contains("조회하지 못한 항목: " + expectedLabel + ".")
+                .doesNotContain(missing.id().toString(), "/성적표생성확인", "승인하려면");
     }
 
     private static Document document(List<Evidence> facts, List<Notice> notices) {

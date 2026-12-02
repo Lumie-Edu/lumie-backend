@@ -31,8 +31,12 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -259,6 +263,76 @@ class LegacyChatbotScopeTest {
         assertThat(filtered.path("text").asText()).isEqualTo(ACTIVE.studentName());
         assertRestricted(subject, mapper.valueToTree(Map.of("scope", scope, "text", "재검증할 원본 행이 없음")));
         assertRestricted(subject, mapper.valueToTree(Map.of("scope", "official exam results", "count", 3)));
+    }
+
+    @Test
+    void studentScoresRequireAnActiveSelectedStudentAndTheCurrentExam() {
+        String operation = "student_exam_scores";
+        var saved = Map.<String, Object>of("selectedStudentId", 21L, "selectedExamId", 31L, "selectedExamName", "이전 시험");
+        var first = turn("학생 성적");
+        first.getConversation().updateContext(mapper.valueToTree(saved));
+        when(students.getStudent(TENANT, 21L)).thenReturn(Optional.of(
+                student(21L, ACTIVE.studentName(), false)), Optional.of(ACTIVE));
+        assertThat(read(first, operation, Map.of(), "inactive", "OWNER").outcome()).isEqualTo("not_found");
+        verifyNoInteractions(exams);
+
+        var exam = new ExamService.ChatbotExamData(32L, "새 시험", "GRADED", null, null, null);
+        when(exams.searchChatbotExams(TENANT, "새 시험")).thenReturn(List.of(exam));
+        var second = turn("새 시험의 학생 성적");
+        second.getConversation().updateContext(mapper.valueToTree(saved));
+        when(exams.getChatbotStudentScores(TENANT, 32L, 21L)).thenReturn(List.of());
+        assertThat(read(second, operation, Map.of("query", "새 시험"), "empty", "OWNER").outcome()).isEqualTo("empty");
+        verify(exams, never()).getChatbotStudentScores(TENANT, 31L, 21L);
+
+        var score = new ExamService.ChatbotStudentScoreData(21L, 82, 2, null, "새 시험", now.toString());
+        when(exams.getChatbotStudentScores(TENANT, 32L, 21L)).thenReturn(List.of(score));
+        var result = read(second, operation, Map.of("query", "새 시험"), "official-score", "OWNER");
+        assertThat(result.outcome()).isEqualTo("success");
+        assertThat(result.data()).containsEntry("scores", List.of(score));
+    }
+
+    @Test
+    void scoresDoNotReadWhenTheExamIsAmbiguousOrNoStudentWasConfirmed() {
+        var a = new ExamService.ChatbotExamData(31L, "동일 이름", "GRADED", null, null, null);
+        var b = new ExamService.ChatbotExamData(32L, "동일 이름", "GRADED", null, null, null);
+        when(exams.searchChatbotExams(TENANT, "동일 이름")).thenReturn(List.of(a, b), List.of(a));
+        var arguments = Map.<String, Object>of("query", "동일 이름");
+        String operation = "student_exam_scores";
+        var ambiguous = read(turn("동일 이름 시험 점수"), operation, arguments, "ambiguous", "MANAGER");
+        assertThat(ambiguous.outcome()).isEqualTo("ambiguous");
+        assertThat((List<?>) ambiguous.data().get("candidates")).hasSize(2);
+        assertThat(read(turn("동일 이름 시험 점수"), operation, arguments, "student-required", "MANAGER").outcome())
+                .isEqualTo("denied");
+        assertThat(read(turn("없는 시험 점수"), operation, Map.of("query", "없는 시험"), "missing", "OWNER").outcome())
+                .isEqualTo("not_found");
+        assertThat(read(turn("시험 점수"), operation, arguments, "role-denied", INSTRUCTOR).outcome()).isEqualTo("denied");
+        verifyNoInteractions(students);
+        verify(exams, never())
+                .getChatbotStudentScores(anyString(), anyLong(), anyLong());
+    }
+
+    @Test
+    void selectedAssignmentCannotRetainAccessAfterTheClassIsReassigned() {
+        seedInstructor();
+        var subject = turn("담당 반 미제출 학생");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of(
+                "selectedAssignmentId", 31L, "selectedAssignmentClassId", 11L, "selectedAssignmentName", "독해")));
+        when(assignments.getAssignment(TENANT, 31L)).thenReturn(Optional.of(
+                new AssignmentService.AssignmentData(31L, "독해", "ACTIVE", null, null)));
+        when(assignments.getChatbotSubmissionStats(TENANT, 31L, List.of(21L)))
+                .thenReturn(new AssignmentService.ChatbotAssignmentStatsData(1, 0, List.of(21L), List.of(21L)));
+        when(students.getStudentsByIds(TENANT, List.of(21L))).thenReturn(studentList(List.of(ACTIVE)));
+
+        var current = read(subject, "assignment_submission_statistics", Map.of(), "current", INSTRUCTOR);
+        assertThat(current.outcome()).isEqualTo("success");
+        assertThat(current.data()).containsEntry("instructorScope", true)
+                .containsEntry("visibilityStudentIds", List.of(21L));
+
+        when(classes.getClassesByTeacher(TENANT, STAFF, 0, 50)).thenReturn(new ClassListData(List.of(B), 1, 0, 50));
+        var revoked = read(subject, "assignment_submission_statistics", Map.of(), "after-reassignment", INSTRUCTOR);
+        assertThat(revoked.outcome()).isEqualTo("not_found");
+        assertThat(revoked.data()).isEmpty();
+        verify(assignments).getChatbotSubmissionStats(TENANT, 31L, List.of(21L));
     }
 
     private void storeProof(ChatbotTurn subject, String scope, Map<String, Object> data) {
