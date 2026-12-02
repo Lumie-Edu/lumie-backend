@@ -5,10 +5,15 @@ import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticConversationState.Binding;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
+import java.util.Set;
 
 /** In-process capability adapter. A reader must explicitly implement authorization and rendering. */
 public interface SemanticDomainReader {
-    boolean supports(SemanticQuery query);
+    Set<Class<? extends SemanticQuery>> queryTypes();
+
+    default boolean supports(SemanticQuery query) {
+        return query != null && queryTypes().contains(query.getClass());
+    }
     Class<? extends Values> valueType(SemanticQuery query);
     Material prepare(SemanticQuery query,int taskIndex,AccessScope scope,SemanticConversationState state);
     default boolean authorize(ResolvedPlan plan,AccessScope currentScope) {

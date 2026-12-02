@@ -25,8 +25,8 @@ class SemanticPreparationFlowTest {
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private final PendingSlot slot=new PendingSlot(0,Slot.CLASS,0);
     private ChatbotTurn turn;
@@ -78,6 +78,32 @@ class SemanticPreparationFlowTest {
         assertThat(turn.getResponseJson().path("text").asText()).contains("반");
         verify(reader,never()).read(any(),any());
     }
+    @Test
+    void failedResumeKeepsTheCommittedClarificationForTheNextAttempt() {
+        var question = new SemanticQuery.ClassMembers(null, 0);
+        prepare(question, Material.missing(slot));
+        complete(Template.CLARIFICATION, List.of());
+        var committed = states.load(turn.getConversation()).state();
+        nextTurn("A반");
+
+        var answer = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0);
+        var target = new Resource(Kind.CLASS, 301, "A반", List.of());
+        when(reader.prepare(eq(answer), eq(0), eq(scope), any()))
+                .thenReturn(Material.ready("enrolled_students", List.of(new Binding(slot, target))));
+        var result = service.prepare(12L, new Prepare(1, token, committed.contextVersion(),
+                Mode.RESUME, Scope.UNSPECIFIED, List.of(answer)));
+        assertThat(result.status()).isEqualTo("ready");
+        assertThat(states.load(turn.getConversation()).state()).isEqualTo(committed);
+
+        var now = Instant.now();
+        turn.scheduleRetry(now.plusSeconds(45));
+        token = turn.claim(now, now.plusSeconds(15));
+        var retried = service.prepare(12L, new Prepare(2, token, committed.contextVersion(),
+                Mode.RESUME, Scope.UNSPECIFIED, List.of(answer)));
+        assertThat(retried.status()).isEqualTo("ready");
+        assertThat(retried.plans()).extracting(PlanView::query).containsExactly(answer);
+    }
+
     @Test void noMatchingClassIsNotRenderedAsAnEmptyExistingClass() {
         var query=new SemanticQuery.ClassMembers(new SemanticQuery.Target("없는 반",false),0);
         assertThat(prepare(query,Material.notFound(slot)).status()).isEqualTo("not_found");
@@ -140,7 +166,7 @@ class SemanticPreparationFlowTest {
     @Test void aPendingNoticeCannotBeReplayedOrCompletedAfterItsAuthorityIsLost() {
         var query=new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반",false),0);
         prepare(query,Material.selection(slot,List.of(new Choice("pick",new Resource(Kind.CLASS,301,"fixture",List.of())))));
-        var evidence=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson().deepCopy();
+        var evidence=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson();
         when(policy.current(41L)).thenReturn(new AccessScope(7,41,"INSTRUCTOR",List.of(),List.of(),true));
         assertThatThrownBy(() -> service.prepare(12L,new Prepare(1,token,0L,Mode.NEW,Scope.CURRENT,List.of(query)))).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> complete(Template.CLARIFICATION,List.of())).isInstanceOf(BusinessException.class);
@@ -203,18 +229,18 @@ class SemanticPreparationFlowTest {
     @Test void aStoredChoiceWithoutItsTypedQueryCannotBeCompleted() {
         var query=new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반",false),0);
         prepare(query,Material.selection(slot,List.of(new Choice("pick",new Resource(Kind.CLASS,301,"fixture",List.of())))));
-        var store=new SemanticEvidenceStore(mapper);var doc=store.load(turn).orElseThrow();var notice=doc.notices().getFirst();
+        var store=new SemanticEvidenceStore();var doc=store.load(turn).orElseThrow();var notice=doc.notices().getFirst();
         store.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),doc.planIds(),doc.evidence(),null,null,
-                List.of(new Notice(notice.taskIndex(),notice.resolution(),notice.slot(),notice.choices(),notice.authorization(),null))));
+                List.of(new Notice(notice.taskIndex(),notice.resolution(),notice.slot(),notice.choices(),notice.authorization(),null)),doc.preparedState()));
         assertThatThrownBy(() -> complete(Template.CLARIFICATION,List.of())).isInstanceOf(BusinessException.class);
         assertThat(turn.getResponseJson()).isNull();
     }
     @Test void aMalformedReadyNoticeCannotBeRenderedAsAUserAnswer() {
         var query=new SemanticQuery.FindAssignment(null);var pending=new PendingSlot(0,Slot.ASSIGNMENT,0);
-        prepare(query,Material.missing(pending));var store=new SemanticEvidenceStore(mapper);var doc=store.load(turn).orElseThrow();
+        prepare(query,Material.missing(pending));var store=new SemanticEvidenceStore();var doc=store.load(turn).orElseThrow();
         store.write(turn,new Document(2,doc.generation(),doc.tokenDigest(),doc.taskId(),doc.contextVersion(),doc.prepareFingerprint(),doc.planIds(),doc.evidence(),null,null,
-                List.of(new Notice(0,Resolution.READY,pending,List.of(),scope,query))));
-        var evidence=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson().deepCopy();
+                List.of(new Notice(0,Resolution.READY,pending,List.of(),scope,query)),doc.preparedState()));
+        var evidence=turn.getEvidenceJson().deepCopy();var context=turn.getConversation().getContextJson();
         assertThatThrownBy(() -> complete(Template.CLARIFICATION,List.of())).isInstanceOf(BusinessException.class);
         assertThat(turn.getResponseJson()).isNull();assertThat(turn.getEvidenceJson()).isEqualTo(evidence);
         assertThat(turn.getConversation().getContextJson()).isEqualTo(context);assertThat(turn.getStatus()).isEqualTo("PROCESSING");
@@ -293,7 +319,8 @@ class SemanticPreparationFlowTest {
         when(reader.prepare(eq(refined),eq(0),eq(scope),any())).thenReturn(Material.ready("official_exam_results",refs));
         var result=service.prepare(12L,new Prepare(1,token,before.contextVersion(),Mode.REFINE,Scope.UNSPECIFIED,List.of(refined)));
         assertThat(result.status()).isEqualTo("ready");
-        var state=states.load(turn.getConversation()).state();
+        assertThat(states.load(turn.getConversation()).state()).isEqualTo(before);
+        var state=new SemanticEvidenceStore().load(turn).orElseThrow().preparedState();
         assertThat(state.taskId()).isEqualTo(before.taskId());
         assertThat(state.selectedRefs()).containsExactlyElementsOf(refs);
         assertThat(state.plans().getFirst().query()).isEqualTo(refined);

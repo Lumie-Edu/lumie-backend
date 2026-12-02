@@ -24,11 +24,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class SemanticModelContextTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private final SemanticQuery query=new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반",false),0);
     private final PendingSlot slot=new PendingSlot(0,Slot.CLASS,0);

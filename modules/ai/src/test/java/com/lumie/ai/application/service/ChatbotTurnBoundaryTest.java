@@ -20,6 +20,7 @@ import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.exam.api.ExamService;
 import com.lumie.staff.api.StaffService;
 import com.lumie.student.api.StudentService;
+import com.lumie.ai.domain.exception.AiException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -49,13 +50,16 @@ class ChatbotTurnBoundaryTest {
     @Mock private ExamService exams;
     @Mock private AssignmentService assignments;
     @Mock private SemanticExecutionService semanticExecution;
+    @Mock private SemanticAttemptFence attempts;
 
     private ChatbotTurnService service;
 
     @BeforeEach
     void setUp() {
-        service = new ChatbotTurnService(conversations, turns, outbox,
-                new ObjectMapper().findAndRegisterModules(), auth, students, staff, classes, exams, assignments,semanticExecution);
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var legacy = new LegacyChatbotSupport(mapper, students, staff, classes, exams, assignments);
+        service = new ChatbotTurnService(conversations, turns, outbox, mapper, auth, staff,
+                semanticExecution, legacy, attempts);
         TenantContextHolder.setTenant("tenant-a");
         TenantContextHolder.setTenantId(7L);
         UserContextHolder.setUserId(OWNER_ID);
@@ -74,14 +78,14 @@ class ChatbotTurnBoundaryTest {
         var result = org.assertj.core.api.Assertions.assertThatThrownBy(
                 () -> service.createConversation("create-key"));
 
-        result.isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        result.isInstanceOf(AiException.class);
         verify(conversations, never()).saveAndFlush(any());
     }
 
     @Test
     void instructorExamReadIsDeniedBeforeCallingExamProjection() {
         ChatbotTurn turn = processingTurn("{}");
-        when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("INSTRUCTOR"));
         when(staff.findActiveStaffIdByUserId("tenant-a", OWNER_ID)).thenReturn(Optional.of(9L));
 
@@ -94,7 +98,7 @@ class ChatbotTurnBoundaryTest {
     @Test
     void examStatisticsUseOnlyOfficialAggregateProjection() {
         ChatbotTurn turn = processingTurn("{\"selectedExamId\":501}");
-        when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("OWNER"));
         when(exams.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
                 new ExamService.ChatbotExamStatisticsData(3, 82.5, Map.of(80, 2L, 90, 1L), "2026-01-02T03:04:05Z"));
@@ -110,7 +114,7 @@ class ChatbotTurnBoundaryTest {
     @Test
     void instructorAssignmentStatsAreBoundToAssignedClassAndStripStudentContactData() {
         ChatbotTurn turn = processingTurn("{\"selectedAssignmentId\":801,\"selectedAssignmentClassId\":303}");
-        when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("INSTRUCTOR"));
         when(staff.findActiveStaffIdByUserId("tenant-a", OWNER_ID)).thenReturn(Optional.of(9L));
         when(classes.getClassesByTeacher("tenant-a", 9L, 0, 50)).thenReturn(
@@ -140,7 +144,7 @@ class ChatbotTurnBoundaryTest {
     @Test
     void instructorCannotUseAssignmentContextOutsideAssignedClass() {
         ChatbotTurn turn = processingTurn("{\"selectedAssignmentId\":801,\"selectedAssignmentClassId\":404}");
-        when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("INSTRUCTOR"));
         when(staff.findActiveStaffIdByUserId("tenant-a", OWNER_ID)).thenReturn(Optional.of(9L));
         when(classes.getClassesByTeacher("tenant-a", 9L, 0, 50)).thenReturn(
@@ -159,7 +163,7 @@ class ChatbotTurnBoundaryTest {
     }
     @org.junit.jupiter.params.ParameterizedTest @org.junit.jupiter.params.provider.MethodSource("assignmentNameSearchCases")
     void assignmentNameSearchAlwaysUsesTheCurrentRolesPermittedClasses(String role,String operation) {
-        var turn=processingTurn("{}");when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        var turn=processingTurn("{}");when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of(role));
         var data=new ClassService.ClassData(303L,"A반",7L,9L,null,null);
         List<Long> permitted;
@@ -181,7 +185,7 @@ class ChatbotTurnBoundaryTest {
     @Test
     void ownerStudentListUsesMinimalStudentProjectionWithoutContactFields() {
         ChatbotTurn turn = processingTurn("{}");
-        when(turns.findByIdForUpdate(TURN_ID)).thenReturn(Optional.of(turn));
+        when(attempts.lock(TURN_ID)).thenReturn(turn);
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("OWNER"));
         when(students.listActiveStudents("tenant-a", 0, 50)).thenReturn(
                 new StudentService.ChatbotStudentListData(
@@ -203,7 +207,7 @@ class ChatbotTurnBoundaryTest {
         var turn = new ChatbotTurn(conversation, OWNER_ID, "same-request",
                 "b51439c11dd32d9965559c9bbbc860e7a52466523b762e6e31dd58a0b65d9b04", "시험 평균", null, Instant.now().plusSeconds(60));
         ReflectionTestUtils.setField(turn, "id", TURN_ID);
-        ReflectionTestUtils.setField(turn, "status", "COMPLETED");
+        ReflectionTestUtils.setField(turn, "status", ChatbotTurn.Status.COMPLETED);
         ReflectionTestUtils.setField(turn, "retryKey", "prior-retry");
         ReflectionTestUtils.setField(turn, "responseJson", parse("{\"templateCode\":\"facts\",\"scope\":\"official exam results\",\"text\":\"보호된 시험 평균 80점\"}"));
         when(conversations.findByIdAndOwnerIdForUpdate(3L, OWNER_ID)).thenReturn(Optional.of(conversation));
@@ -215,7 +219,7 @@ class ChatbotTurnBoundaryTest {
         var duplicate = service.createTurn(3L, "same-request", "시험 평균", null);
         assertThat(duplicate.duplicate()).isTrue();
         assertThat(duplicate.response().toString()).contains("limited").doesNotContain("80점");
-        var retry = service.retryTurn(3L, TURN_ID, "retry-again");
+        var retry = service.retryTurn(3L, TURN_ID, "prior-retry");
         assertThat(retry.duplicate()).isTrue();
         assertThat(retry.response().toString()).contains("limited").doesNotContain("80점");
         verify(outbox, never()).save(any());
@@ -227,7 +231,7 @@ class ChatbotTurnBoundaryTest {
         when(auth.getActiveUserRole(OWNER_ID)).thenReturn(Optional.of("INSTRUCTOR"));
         when(staff.findActiveStaffIdByUserId("tenant-a", OWNER_ID)).thenReturn(Optional.of(9L));
         var turn = processingTurn("{\"selectedClassId\":303}");
-        ReflectionTestUtils.setField(turn, "status", "COMPLETED");
+        ReflectionTestUtils.setField(turn, "status", ChatbotTurn.Status.COMPLETED);
         var evidence = new ChatbotTurnService.EvidenceResponse("old-class", "success", "complete",
                 "current members of 원래반", Instant.now(), Map.of("classId", 404L));
         turn.replaceEvidence(new ObjectMapper().findAndRegisterModules().valueToTree(evidence));
@@ -262,7 +266,7 @@ class ChatbotTurnBoundaryTest {
                     List.of(new StudentService.StudentData(1001L, 2001L, "허용 학생", null, null, true, null, null)), 1, 0, 1));
         }
         var turn = processingTurn("{}");
-        ReflectionTestUtils.setField(turn, "status", "COMPLETED");
+        ReflectionTestUtils.setField(turn, "status", ChatbotTurn.Status.COMPLETED);
         var data=new java.util.LinkedHashMap<String,Object>();data.put("classId",303L);data.put("instructorScope",true);data.put("visibilityStudentIds",List.of(1001L));
         switch(scenario) {
             case "lost_recipient" -> data.put("visibilityStudentIds",List.of(1001L,1002L));

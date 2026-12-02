@@ -11,7 +11,7 @@ import com.lumie.ai.application.dto.request.SemanticTurnRequests.Scope;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import java.util.List;
-import java.util.Map;
+import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,10 +23,17 @@ class SemanticClaimDispositionTest {
     private final SemanticClaimService service=new SemanticClaimService(lifecycle,execution);
     private final ModelContext context=new ModelContext(2,4,Phase.IDLE,Scope.UNSPECIFIED,List.of(),List.of(),List.of(),List.of(),false,true);
 
+    private static ChatbotTurn claimedTurn() {
+        var turn = mock(ChatbotTurn.class);
+        when(turn.getRequestText()).thenReturn("question");
+        return turn;
+    }
+
     @ParameterizedTest @EnumSource(TaskReadDisposition.class)
     void claimedTransportHasOneProjectionAndKeepsDispositionOutsideModelContext(TaskReadDisposition disposition) {
         var event=UUID.randomUUID();
-        when(lifecycle.claim(12L,event,1)).thenReturn(new ChatbotTurnService.ClaimResponse("claimed","token","question",Map.of()));
+        var turn = claimedTurn();
+        when(lifecycle.claimAttempt(12L,event,1)).thenReturn(new ChatbotTurnService.AttemptClaim("claimed","token", turn));
         when(execution.claimProjection(12L,1,"token")).thenReturn(new ClaimProjection(context,disposition));
         var result=service.claim(12L,new Claim(event,1));
         assertThat(result.taskReadDisposition()).isEqualTo(disposition);
@@ -38,7 +45,7 @@ class SemanticClaimDispositionTest {
     }
     @Test void unclaimedTransportHasNoTaskDispositionOrProjection() {
         var event=UUID.randomUUID();
-        when(lifecycle.claim(12L,event,1)).thenReturn(new ChatbotTurnService.ClaimResponse("completed",null,null,Map.of()));
+        when(lifecycle.claimAttempt(12L,event,1)).thenReturn(ChatbotTurnService.AttemptClaim.unclaimed("completed"));
         var result=service.claim(12L,new Claim(event,1));
         assertThat(result.taskReadDisposition()).isNull();assertThat(result.context()).isNull();
         verify(execution,never()).claimProjection(anyLong(),anyInt(),anyString());

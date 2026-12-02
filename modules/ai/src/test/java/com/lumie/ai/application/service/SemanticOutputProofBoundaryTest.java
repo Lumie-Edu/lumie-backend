@@ -15,7 +15,9 @@ import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SemanticOutputProofBoundaryTest {
@@ -36,8 +38,28 @@ class SemanticOutputProofBoundaryTest {
     }
     private SemanticExecutionService service(SemanticDomainReader reader) {
         var policy=mock(SemanticAuthorizationService.class);when(policy.current(41L)).thenReturn(scope);
-        return new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(mapper),
-                new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+        return new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(),
+                new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
+    }
+
+    @Test
+    void historyLoadsCurrentScopeOnceAndChecksEveryAnswer() {
+        var first = completed(proof());
+        var second = completed(proof());
+        ReflectionTestUtils.setField(first, "id", 1L);
+        ReflectionTestUtils.setField(second, "id", 2L);
+        var policy = mock(SemanticAuthorizationService.class);
+        when(policy.current(41L)).thenReturn(scope);
+        var reader = mock(SemanticDomainReader.class);
+        when(reader.supports(query)).thenReturn(true);
+        when(reader.authorizeCanonical(query, "active_students", List.of(), scope)).thenReturn(true, false);
+        var execution = new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),
+                new SemanticStateStore(), new SemanticEvidenceStore(), policy, SemanticReaderTestFixtures.lookup(reader), mapper,
+                new SemanticReadTransactions());
+
+        assertThat(execution.visibleHistoryTurnIds(List.of(first, second), 41L)).containsExactly(1L);
+        verify(policy).current(41L);
+        verify(reader, times(2)).authorizeCanonical(query, "active_students", List.of(), scope);
     }
 
     @ParameterizedTest @ValueSource(strings={"schema","type","generation","digest_null","digest_blank","digest_short","digest_nonhex",

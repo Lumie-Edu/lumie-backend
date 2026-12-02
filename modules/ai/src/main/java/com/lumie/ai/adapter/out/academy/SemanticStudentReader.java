@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.time.Instant;
+import java.util.Set;
 
 @Component
 public class SemanticStudentReader implements SemanticDomainReader {
@@ -32,7 +33,9 @@ public class SemanticStudentReader implements SemanticDomainReader {
         if (pageSize<1 || pageSize>50) throw new IllegalArgumentException("Invalid assistant page size");
         this.students=students;this.identities=identities;this.classes=classes;this.exams=exams;this.resolver=resolver;this.pageSize=pageSize;
     }
-    @Override public boolean supports(SemanticQuery query) { return query instanceof SemanticQuery.FindStudent || query instanceof SemanticQuery.StudentScores; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.FindStudent.class, SemanticQuery.StudentScores.class);
+    }
     @Override public Class<? extends Values> valueType(SemanticQuery query) { return query instanceof SemanticQuery.FindStudent?Identified.class:StudentScores.class; }
     @Override public Material prepare(SemanticQuery query,int index,AccessScope scope,SemanticConversationState state) {
         if (!supports(query)) throw new AiException(AiErrorCode.INVALID_TOOL);

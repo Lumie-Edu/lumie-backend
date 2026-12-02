@@ -15,11 +15,15 @@ import com.lumie.staff.api.StaffService;
 import com.lumie.staff.application.service.StaffQueryService;
 import com.lumie.exam.application.service.ExamRegradeService;
 import io.cucumber.spring.CucumberContextConfiguration;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockReset;
 
 @CucumberContextConfiguration
+@TestPropertySource(properties = "lumie.internal.chatbot-hmac-secret=" + CucumberSpringConfiguration.CHATBOT_KEY)
 public class CucumberSpringConfiguration extends FullContextTestBase {
+
+    static final String CHATBOT_KEY = "dedicated-chatbot-key-for-staff-contract-tests";
 
     @MockitoBean(reset = MockReset.NONE)
     AuthQueryService authQueryService;

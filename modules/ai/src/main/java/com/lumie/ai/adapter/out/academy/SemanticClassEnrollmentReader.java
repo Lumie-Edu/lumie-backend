@@ -17,11 +17,9 @@ import com.lumie.auth.api.AuthService;
 import com.lumie.ai.application.service.ClassEnrollmentTargets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -31,8 +29,8 @@ public class SemanticClassEnrollmentReader implements SemanticDomainReader {
     private final ClassEnrollmentTargets targets;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof ClassEnrollmentPreview;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(ClassEnrollmentPreview.class);
     }
 
     @Override
@@ -62,7 +60,6 @@ public class SemanticClassEnrollmentReader implements SemanticDomainReader {
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

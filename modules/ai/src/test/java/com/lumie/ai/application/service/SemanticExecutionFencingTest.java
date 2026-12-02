@@ -26,9 +26,9 @@ class SemanticExecutionFencingTest {
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
-    private final SemanticEvidenceStore documents=new SemanticEvidenceStore(mapper);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,documents,policy,List.of(reader),mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
+    private final SemanticEvidenceStore documents=new SemanticEvidenceStore();
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,documents,policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final SemanticQuery query=new SemanticQuery.ActiveCount(true);
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private ChatbotConversation conversation;
@@ -65,6 +65,16 @@ class SemanticExecutionFencingTest {
         assertThatThrownBy(() -> service.authorizeClaim(12L)).isInstanceOf(BusinessException.class);
         verifyNoInteractions(policy,reader);
     }
+    @org.junit.jupiter.api.Test
+    void theSharedAttemptFenceLocksTheConversationBeforeTheTurn() {
+        new SemanticAttemptFence(persistence).lock(12L);
+
+        var order = inOrder(persistence);
+        order.verify(persistence).findIdentity(12L);
+        order.verify(persistence).lockConversation(3L, 41L);
+        order.verify(persistence).lockTurn(12L);
+    }
+
     @ParameterizedTest @ValueSource(strings={"generation","token","lease","deadline","pending"})
     void anUnownedOrExpiredAttemptCannotProjectModelContext(String mismatch) {
         if (mismatch.equals("lease")) ReflectionTestUtils.setField(turn,"leaseUntil",Instant.now().minusSeconds(1));
@@ -84,7 +94,7 @@ class SemanticExecutionFencingTest {
         else if (!mismatch.equals("read_context") && !mismatch.equals("plan")) documents.write(turn,new Document(
                 mismatch.equals("schema")?3:2,mismatch.equals("generation")?2:1,mismatch.equals("digest")?"0".repeat(64):original.tokenDigest(),
                 mismatch.equals("task")?UUID.randomUUID():original.taskId(),mismatch.equals("context")?original.contextVersion()+1:original.contextVersion(),
-                original.prepareFingerprint(),original.planIds(),original.evidence(),null,null,original.notices()));
+                original.prepareFingerprint(),original.planIds(),original.evidence(),null,null,original.notices(),original.preparedState()));
         var request=new Read(1,token,mismatch.equals("read_context")?prepared.contextVersion()+1:prepared.contextVersion(),
                 mismatch.equals("plan")?UUID.randomUUID():prepared.plans().getFirst().id(),query,"lookup");
         assertThatThrownBy(() -> service.read(12L,request)).isInstanceOf(BusinessException.class);verify(reader,never()).read(any(),any());
@@ -97,7 +107,7 @@ class SemanticExecutionFencingTest {
         var request=new Prepare(1,token,0L,Mode.NEW,Scope.CURRENT,List.of(query));
         assertThatThrownBy(() -> service.prepare(12L,request)).isInstanceOf(BusinessException.class);
         when(reader.supports(query)).thenReturn(true);var duplicate=mock(SemanticDomainReader.class);when(duplicate.supports(query)).thenReturn(true);
-        var ambiguous=new SemanticExecutionService(persistence,states,documents,policy,List.of(reader,duplicate),mapper);
+        var ambiguous=new SemanticExecutionService(persistence,states,documents,policy,SemanticReaderTestFixtures.lookup(reader,duplicate), mapper, new SemanticReadTransactions());
         assertThatThrownBy(() -> ambiguous.prepare(12L,request)).isInstanceOf(BusinessException.class);
         verify(reader,never()).prepare(any(),anyInt(),any(),any());verify(duplicate,never()).prepare(any(),anyInt(),any(),any());
     }

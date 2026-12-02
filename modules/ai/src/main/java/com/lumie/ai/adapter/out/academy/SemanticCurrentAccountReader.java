@@ -17,6 +17,7 @@ import com.lumie.common.tenant.TenantContextHolder;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +28,8 @@ public class SemanticCurrentAccountReader implements SemanticDomainReader {
     private final AuthService auth;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.CurrentAccountDetails;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.CurrentAccountDetails.class);
     }
 
     @Override

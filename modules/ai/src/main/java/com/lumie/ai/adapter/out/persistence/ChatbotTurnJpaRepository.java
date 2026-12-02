@@ -1,6 +1,7 @@
 package com.lumie.ai.adapter.out.persistence;
 
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.entity.ChatbotTurn.Origin;
 import java.util.Optional;
 import java.time.Instant;
@@ -32,8 +33,8 @@ public interface ChatbotTurnJpaRepository extends JpaRepository<ChatbotTurn, Lon
     interface ExpiredTurnView extends TurnIdentityView { Long getTurnId(); }
     @Query("select turn.id as turnId, turn.conversation.id as conversationId, turn.ownerId as ownerId "
             + "from ChatbotTurn turn where "
-            + "(turn.status = 'PROCESSING' and turn.leaseUntil <= :now) "
-            + "or (turn.status in ('PENDING','PROCESSING') and turn.deadlineAt <= :now) "
+            + "(turn.status = PROCESSING and turn.leaseUntil <= :now) "
+            + "or (turn.status in (PENDING, PROCESSING) and turn.deadlineAt <= :now) "
             + "order by turn.conversation.id, turn.id")
     List<ExpiredTurnView> findExpiredIdentities(@Param("now") Instant now,Pageable pageable);
 
@@ -43,13 +44,7 @@ public interface ChatbotTurnJpaRepository extends JpaRepository<ChatbotTurn, Lon
     Page<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,
                                                                            Pageable pageable);
 
-    List<ChatbotTurn> findTop50ByStatusAndLeaseUntilBeforeOrderByLeaseUntilAsc(
-            String status, Instant leaseUntil);
-
-    List<ChatbotTurn> findTop50ByStatusAndDeadlineAtBeforeOrderByDeadlineAtAsc(
-            String status, Instant deadlineAt);
-
-    boolean existsByConversationIdAndStatusIn(Long conversationId, Iterable<String> statuses);
+    boolean existsByConversationIdAndStatusIn(Long conversationId, Iterable<Status> statuses);
 
     @Query(value = """
             SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(
@@ -62,7 +57,7 @@ public interface ChatbotTurnJpaRepository extends JpaRepository<ChatbotTurn, Lon
     Optional<ChatbotTurn> findFirstByConversationIdAndOwnerIdAndOriginNotOrderByCreatedAtDescIdDesc(
             Long conversationId, Long ownerId, Origin origin);
 
-    long countByOwnerIdAndStatusIn(Long ownerId, Iterable<String> statuses);
+    long countByOwnerIdAndStatusIn(Long ownerId, Iterable<Status> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select turn from ChatbotTurn turn where turn.id = :id")

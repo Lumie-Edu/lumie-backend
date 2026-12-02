@@ -12,10 +12,11 @@ import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.application.service.ChatbotTurnService.TurnResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.entity.ChatbotTurn.Origin;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ScheduleConfirmationCommand;
+import com.lumie.ai.application.dto.request.ChatbotConfirmationCommand.Action;
 import com.lumie.ai.domain.vo.WeeklyChatbotReminder;
 import com.lumie.common.tenant.UserContextHolder;
 import java.time.Duration;
@@ -44,7 +45,7 @@ public class ChatbotScheduleConfirmation {
     private final ObjectMapper mapper;
 
     @Transactional
-    public TurnResponse confirm(Long conversationId, String idempotencyKey, ScheduleConfirmationCommand command) {
+    public TurnResponse confirm(Long conversationId, String idempotencyKey, UUID previewId) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
             throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID, "유효한 Idempotency-Key가 필요합니다.");
         }
@@ -55,7 +56,7 @@ public class ChatbotScheduleConfirmation {
         Instant now = Instant.now();
         if (!conversation.getExpiresAt().isAfter(now)) throw new AiException(AiErrorCode.CONVERSATION_NOT_FOUND);
 
-        String message = command.message();
+        String message = Action.SCHEDULE.message(previewId);
         String fingerprint = ChatbotTurnService.fingerprint(message + "\u0000");
         var existing = turns.findByConversationIdAndIdempotencyKey(conversationId, idempotencyKey);
         if (existing.isPresent()) {
@@ -67,7 +68,7 @@ public class ChatbotScheduleConfirmation {
         }
 
         var loaded = states.load(conversation);
-        var preview = requireCurrentPreview(conversation, command, loaded, principal, now);
+        var preview = requireCurrentPreview(conversation, previewId, loaded, principal, now);
         var reminder = new WeeklyChatbotReminder(preview.dayOfWeek(), preview.hour(), preview.minute(), preview.text());
         var registration = schedules.create(conversationId, UUID.randomUUID().toString(), reminder).schedule();
 
@@ -84,11 +85,11 @@ public class ChatbotScheduleConfirmation {
     }
 
     private SemanticQuery.SchedulePreview requireCurrentPreview(
-            ChatbotConversation conversation, ScheduleConfirmationCommand command,
+            ChatbotConversation conversation, UUID previewId,
             SemanticStateStore.Loaded loaded, AccessScope principal, Instant now) {
         var state = loaded.state();
         if (loaded.status() != SemanticStateStore.LoadStatus.READY || state.phase() != Phase.COMPLETED
-                || !command.previewId().equals(state.taskId()) || state.scopeMention() == Scope.OTHER
+                || !previewId.equals(state.taskId()) || state.scopeMention() == Scope.OTHER
                 || state.activeTask().size() != 1
                 || !(state.activeTask().getFirst() instanceof SemanticQuery.SchedulePreview preview)
                 || preview.text() == null || state.plans().size() != 1 || !state.plans().equals(state.lastSuccessfulPlan())) {
@@ -99,7 +100,7 @@ public class ChatbotScheduleConfirmation {
 
         var previous = turns.findLatestInteractive(conversation.getId(),conversation.getOwnerId())
                 .orElseThrow(ChatbotScheduleConfirmation::stalePreview);
-        if (!"COMPLETED".equals(previous.getStatus()) || previous.getFinishedAt() == null
+        if (previous.status() != Status.COMPLETED || previous.getFinishedAt() == null
                 || previous.getFinishedAt().isAfter(now)
                 || !previous.getFinishedAt().isAfter(now.minus(CONFIRMATION_WINDOW))) throw stalePreview();
 

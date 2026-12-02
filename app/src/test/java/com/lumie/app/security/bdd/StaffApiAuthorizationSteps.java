@@ -194,11 +194,12 @@ public class StaffApiAuthorizationSteps {
     public void anInternalHmacCallerSendsMalformedChatbotClaim(String tenantSlug) throws Exception {
         long timestamp = Instant.now().getEpochSecond();
         String body = "{\"generation\":1}";
-        String signature = signature(timestamp, tenantSlug, body.getBytes(StandardCharsets.UTF_8));
+        String path = "/internal/chatbot/v2/turns/999999/claim";
+        String signature = chatbotSignature(path, timestamp, tenantSlug, body.getBytes(StandardCharsets.UTF_8));
         given(tenantService.getTenantBySlug(tenantSlug)).willReturn(Optional.of(new TenantService.TenantData(
                 20L, tenantSlug, "Test Tenant", TenantStatus.ACTIVE, null, null, null)));
         perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .post("/internal/chatbot/v2/turns/999999/claim")
+                .post(path)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .header("X-Tenant-Slug", tenantSlug)
@@ -206,10 +207,11 @@ public class StaffApiAuthorizationSteps {
                 .header("X-Signature", signature));
     }
 
-    private static String signature(long timestamp, String tenantSlug, byte[] body) throws Exception {
+    private static String chatbotSignature(String path, long timestamp, String tenantSlug, byte[] body) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(
-                "test-hmac-secret-for-full-context-tests".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+                CucumberSpringConfiguration.CHATBOT_KEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        mac.update(("chatbot-v1\nPOST\n" + path + "\n").getBytes(StandardCharsets.UTF_8));
         mac.update(Long.toString(timestamp).getBytes(StandardCharsets.UTF_8));
         mac.update((byte) '\n');
         mac.update(tenantSlug.getBytes(StandardCharsets.UTF_8));

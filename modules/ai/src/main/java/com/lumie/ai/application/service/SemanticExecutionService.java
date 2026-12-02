@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.dto.request.SemanticTurnRequests.*;
 import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.request.SemanticPendingField;
-import com.lumie.ai.application.dto.SemanticJson;
 import com.lumie.ai.application.dto.SemanticSelectionReceipt;
 import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.*;
@@ -13,6 +12,8 @@ import com.lumie.ai.application.port.out.SemanticTurnPersistencePort;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.function.Function;
 import java.util.UUID;
 import java.util.Set;
 import java.util.HexFormat;
@@ -22,9 +23,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -33,14 +36,17 @@ public class SemanticExecutionService {
     private final SemanticStateStore states;
     private final SemanticEvidenceStore documents;
     private final SemanticAuthorizationService authorization;
-    private final List<SemanticDomainReader> readers;
+    private final SemanticReaderRegistry readers;
     private final ObjectMapper mapper;
     private final SemanticAnswerRenderer answers;
+    private final SemanticReadTransactions readTransactions;
     public SemanticExecutionService(SemanticTurnPersistencePort persistence,SemanticStateStore states,
-            SemanticEvidenceStore documents,SemanticAuthorizationService authorization,List<SemanticDomainReader> readers,ObjectMapper mapper) {
+            SemanticEvidenceStore documents,SemanticAuthorizationService authorization,SemanticReaderRegistry readers,
+            ObjectMapper mapper, SemanticReadTransactions readTransactions) {
         this.attempts=new SemanticAttemptFence(persistence); this.states=states; this.documents=documents;
-        this.authorization=authorization; this.readers=List.copyOf(readers); this.mapper=mapper;
+        this.authorization=authorization; this.readers=readers; this.mapper=mapper;
         this.answers=new SemanticAnswerRenderer(result -> reader(result.query()).render(result));
+        this.readTransactions = readTransactions;
     }
     @Transactional
     public void authorizeClaim(Long turnId) {
@@ -106,17 +112,7 @@ public class SemanticExecutionService {
         var slot=binding.slot();
         try { SemanticContextTransitions.validateSlot(state,slot); }
         catch (IllegalArgumentException error) { return false; }
-        var kind=switch(slot.slot()) {
-            case STUDENT -> Kind.STUDENT;
-            case EXAM -> Kind.EXAM;
-            case ASSIGNMENT -> Kind.ASSIGNMENT;
-            case CLASS,CLASSES,CLASS_SCOPE -> Kind.CLASS;
-            case ANNOUNCEMENT -> Kind.ANNOUNCEMENT;
-            case QNA -> Kind.QNA;
-            case GRADING_JOB -> Kind.GRADING_JOB;
-            case REPORT_JOB -> Kind.REPORT_JOB;
-        };
-        if (binding.resource().kind()!=kind) return false;
+        if (binding.resource().kind() != SemanticContextTransitions.kindFor(slot.slot())) return false;
         var query=state.activeTask().get(slot.taskIndex());
         return switch(query) {
             case SemanticQuery.ExamStatistics exam when slot.slot()==Slot.CLASS_SCOPE -> slot.ordinal()<exam.classScope().size();
@@ -130,7 +126,7 @@ public class SemanticExecutionService {
     }
 
     /** Caller holds the conversation lock; selection and turn/outbox creation commit together. */
-    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+    @Transactional(propagation = Propagation.MANDATORY)
     public SemanticSelectionReceipt selectCandidate(com.lumie.ai.domain.entity.ChatbotConversation conversation,Long actorId,String handle) {
         if (!conversation.getOwnerId().equals(actorId) || !conversation.getExpiresAt().isAfter(Instant.now())) throw denied();
         var loaded=states.load(conversation);
@@ -163,7 +159,7 @@ public class SemanticExecutionService {
             if (current.contextVersion()!=request.contextVersion() || documents.load(turn).isPresent()
                     || turn.getSelectionHandle()!=null) throw new AiException(AiErrorCode.CONVERSATION_STATE_CONFLICT);
             var receipt=selectCandidate(turn.getConversation(),turn.getOwnerId(),request.handle());
-            turn.recordSelectionReceipt(mapper.valueToTree(receipt));
+            turn.recordSelectionReceipt(SemanticStorageJson.encode(receipt));
         }
         return modelContext(turnId,request.generation(),request.attemptToken());
     }
@@ -172,8 +168,8 @@ public class SemanticExecutionService {
         SemanticSelectionReceipt receipt;
         var checkpoint=turn.getSelectionReceiptJson();
         if (checkpoint==null || !checkpoint.isObject()) throw invalid();
-        try { receipt=SemanticJson.strictCopy(mapper).treeToValue(checkpoint,SemanticSelectionReceipt.class); }
-        catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException error) { throw invalid(); }
+        try { receipt=SemanticStorageJson.decode(checkpoint, SemanticSelectionReceipt.class); }
+        catch (IllegalArgumentException error) { throw invalid(); }
         var slot=receipt.binding().slot();
         if (!Objects.equals(state.taskId(),receipt.taskId()) || slot.taskIndex()<0 || slot.taskIndex()>=state.activeTask().size()
                 || !receipt.query().equals(state.activeTask().get(slot.taskIndex()))) throw new AiException(AiErrorCode.CONVERSATION_STATE_CONFLICT);
@@ -194,12 +190,12 @@ public class SemanticExecutionService {
         var prior=documents.load(turn);
         if (prior.isPresent()) {
             var document=prior.get();
-            requireDocument(turn,request.attemptToken(),document,current);
-            if (!fingerprint.equals(document.prepareFingerprint())) throw invalid();
-            var scope=scopeForQueries(turn.getOwnerId(),current.activeTask());
-            for (var plan:current.plans()) requireAuthorized(plan,scope);
+            var prepared = requirePreparedState(turn, request.attemptToken(), document, current);
+            if (!matchesFingerprint(document.prepareFingerprint(), fingerprint, request)) throw invalid();
+            var scope=scopeForQueries(turn.getOwnerId(),prepared.activeTask());
+            for (var plan:prepared.plans()) requireAuthorized(plan,scope);
             requireNoticesVisible(document,scope);
-            return preparedView(current,document.notices());
+            return preparedView(prepared,document.notices());
         }
         if (current.contextVersion()!=request.contextVersion()) throw new AiException(AiErrorCode.CONVERSATION_STATE_CONFLICT);
         if (current.phase()==Phase.WAITING_FOR_CONSTRAINT
@@ -258,41 +254,88 @@ public class SemanticExecutionService {
         } else {
             notices.add(new Notice(0,Resolution.LIMITED,null,List.of(),scope,request.queries().getFirst()));
         }
-        var saved=states.write(turn.getConversation(),current.contextVersion(),next);
-        documents.write(turn,new Document(2,turn.getGeneration(),digest(request.attemptToken()),saved.taskId(),saved.contextVersion(),
-                fingerprint,plans.stream().map(ResolvedPlan::id).toList(),List.of(),null,null,notices));
-        return preparedView(saved,notices);
+        var prepared = states.prepare(current, next);
+        documents.write(turn,new Document(2,turn.getGeneration(),digest(request.attemptToken()),
+                prepared.taskId(),prepared.contextVersion(),fingerprint,
+                prepared.plans().stream().map(ResolvedPlan::id).toList(),List.of(),null,null,notices,prepared));
+        return preparedView(prepared,notices);
     }
 
-    @Transactional
-    public EvidenceView read(Long turnId,Read request) {
-        var turn=lock(turnId);
-        requireAttempt(turn,request.generation(),request.attemptToken());
-        var current=states.load(turn.getConversation()).state();
-        var document=documents.load(turn).orElseThrow(SemanticExecutionService::invalid);
-        requireDocument(turn,request.attemptToken(),document,current);
-        if (request.contextVersion()!=current.contextVersion() || !document.planIds().contains(request.planId())) throw invalid();
-        var plan=current.plans().stream().filter(item -> item.id().equals(request.planId())).findFirst().orElseThrow(SemanticExecutionService::invalid);
-        if (!plan.query().equals(request.query())) throw invalid();
-        var scope=scopeForQueries(turn.getOwnerId(),current.activeTask());
-        requireAuthorized(plan,scope);
-        var existing=document.evidence().stream().filter(item -> item.planId().equals(plan.id())).findFirst();
-        if (existing.isPresent()) {
-            requireEvidenceVisible(existing.get(),scope);
-            return evidenceView(existing.get());
+    @Transactional(propagation = Propagation.NEVER)
+    public EvidenceView read(Long turnId, Read request) {
+        var work = readTransactions.withAttemptLock(() -> {
+            var attempt = inspectRead(turnId, request);
+            if (attempt.existing() != null) {
+                return new ReadWork(attempt.turn().getOwnerId(), attempt.plan(), attempt.state().activeTask(),
+                        replayEvidence(attempt));
+            }
+            return new ReadWork(attempt.turn().getOwnerId(), attempt.plan(), attempt.state().activeTask(), null);
+        });
+        if (work.replay() != null) return work.replay();
+
+        var result = readTransactions.readSnapshot(() -> {
+            var scope = scopeForQueries(work.actorId(), work.queries());
+            requireAuthorized(work.plan(), scope);
+            return reader(work.plan().query()).read(work.plan(), scope);
+        });
+
+        return readTransactions.withAttemptLock(() -> {
+            var attempt = inspectRead(turnId, request);
+            if (!work.plan().equals(attempt.plan()) || !work.actorId().equals(attempt.turn().getOwnerId())
+                    || !work.queries().equals(attempt.state().activeTask())) throw stale();
+            if (attempt.existing() != null) return replayEvidence(attempt);
+            return storeRead(attempt, request, result);
+        });
+    }
+
+    private record ReadWork(Long actorId, ResolvedPlan plan, List<SemanticQuery> queries, EvidenceView replay) {}
+
+    private record ReadAttempt(ChatbotTurn turn, Document document, SemanticConversationState state,
+            ResolvedPlan plan, Evidence existing) {}
+
+    private ReadAttempt inspectRead(Long turnId, Read request) {
+        var turn = lock(turnId);
+        requireAttempt(turn, request.generation(), request.attemptToken());
+        var document = documents.load(turn).orElseThrow(SemanticExecutionService::invalid);
+        var state = requirePreparedState(turn, request.attemptToken(), document, states.load(turn.getConversation()).state());
+        if (request.contextVersion() != state.contextVersion() || !document.planIds().contains(request.planId())) {
+            throw invalid();
         }
-        if (document.evidence().size()>=2 || document.evidence().stream().anyMatch(item -> item.lookupId().equals(request.lookupId()))) throw invalid();
-        var result=reader(plan.query()).read(plan,scope);
-        var valueType=reader(plan.query()).valueType(plan.query());
-        if (result==null || !plan.query().metric().equals(result.metric()) || !plan.query().equals(result.query())
+        var plan = state.plans().stream().filter(item -> item.id().equals(request.planId())).findFirst()
+                .orElseThrow(SemanticExecutionService::invalid);
+        if (!plan.query().equals(request.query())) throw invalid();
+        var existing = document.evidence().stream().filter(item -> item.planId().equals(plan.id())).findFirst();
+        if (existing.isEmpty() && (document.evidence().size() >= 2
+                || document.evidence().stream().anyMatch(item -> item.lookupId().equals(request.lookupId())))) throw invalid();
+        return new ReadAttempt(turn, document, state, plan, existing.orElse(null));
+    }
+
+    private AccessScope currentReadScope(ReadAttempt attempt) {
+        var scope = scopeForQueries(attempt.turn().getOwnerId(), attempt.state().activeTask());
+        requireAuthorized(attempt.plan(), scope);
+        return scope;
+    }
+
+    private EvidenceView replayEvidence(ReadAttempt attempt) {
+        requireEvidenceVisible(attempt.existing(), currentReadScope(attempt));
+        return evidenceView(attempt.existing());
+    }
+
+    private EvidenceView storeRead(ReadAttempt attempt, Read request, Result result) {
+        var scope = currentReadScope(attempt);
+        var plan = attempt.plan();
+        var valueType = reader(plan.query()).valueType(plan.query());
+        if (result == null || !plan.query().metric().equals(result.metric()) || !plan.query().equals(result.query())
                 || !plan.population().equals(result.population()) || !plan.resources().equals(result.resources())
-                || !validResultScope(plan,scope,result) || result.asOf()==null || valueType==null || !valueType.isInstance(result.values())
-                || (result.complete() && !result.authorization().complete())) throw new AiException(AiErrorCode.SEMANTIC_RESULT_MISMATCH);
-        var evidence=new Evidence(UUID.randomUUID().toString(),plan.id(),request.lookupId(),plan.taskIndex(),result);
-        var stored=new ArrayList<>(document.evidence());
+                || !validResultScope(plan, scope, result) || result.asOf() == null
+                || valueType == null || !valueType.isInstance(result.values())
+                || (result.complete() && !result.authorization().complete())) {
+            throw new AiException(AiErrorCode.SEMANTIC_RESULT_MISMATCH);
+        }
+        var evidence = new Evidence(UUID.randomUUID().toString(), plan.id(), request.lookupId(), plan.taskIndex(), result);
+        var stored = new ArrayList<>(attempt.document().evidence());
         stored.add(evidence);
-        documents.write(turn,new Document(2,document.generation(),document.tokenDigest(),document.taskId(),document.contextVersion(),
-                document.prepareFingerprint(),document.planIds(),stored,null,null,document.notices()));
+        documents.write(attempt.turn(), attempt.document().withEvidence(stored));
         return evidenceView(evidence);
     }
 
@@ -306,14 +349,14 @@ public class SemanticExecutionService {
         String completionFingerprint=fingerprint(request);
         var finalized=documents.loadOutput(turn);
         if (finalized.isPresent()) return replayOutput(turn,finalized.get(),request.generation(),request.attemptToken(),
-                request.completionId(),completionFingerprint,CompletionKind.NO_READ,null);
+                request.completionId(),completionFingerprint,request,CompletionKind.NO_READ,null);
         var prior=documents.load(turn);
         if (prior.isPresent()) {
             var document=prior.get();
-            if ("COMPLETED".equals(turn.getStatus()) && document.generation()==request.generation()
+            if (turn.status() == Status.COMPLETED && document.generation()==request.generation()
                     && document.tokenDigest().equals(digest(request.attemptToken()))
                     && Objects.equals(document.completionId(),request.completionId())
-                    && Objects.equals(document.completionFingerprint(),completionFingerprint)
+                    && matchesFingerprint(document.completionFingerprint(), completionFingerprint, request)
                     && document.planIds().isEmpty() && document.evidence().isEmpty()) {
                 documents.complete(turn,document,CompletionKind.NO_READ,turn.getResponseJson(),turn.getFinishedAt());
                 return new Receipt("completed",turn.getId(),turn.getStatus());
@@ -353,7 +396,7 @@ public class SemanticExecutionService {
                 :targetPrompt!=null?answers.readTargetClarification(targetPrompt)
                 :request.clarificationFields().isEmpty()?answers.render(document,request.templateCode(),List.of())
                                                        :answers.clarification(request.clarificationFields());
-        documents.complete(turn,document,CompletionKind.NO_READ,mapper.valueToTree(answer),Instant.now());
+        documents.complete(turn,document,CompletionKind.NO_READ,SemanticStorageJson.encode(answer),Instant.now());
         return new Receipt("completed",turn.getId(),turn.getStatus());
     }
 
@@ -389,13 +432,13 @@ public class SemanticExecutionService {
         if (finalized.isPresent()) {
             var output=finalized.get();
             return replayOutput(turn,output,request.generation(),request.attemptToken(),
-                    request.completionId(),completionFingerprint,CompletionKind.READ,scopeForOutput(turn.getOwnerId(),output));
+                    request.completionId(),completionFingerprint,request,CompletionKind.READ,scopeForOutput(turn.getOwnerId(),output));
         }
         var document=documents.load(turn).orElseThrow(SemanticExecutionService::invalid);
         if (document.generation()!=request.generation() || !document.tokenDigest().equals(digest(request.attemptToken()))) throw stale();
-        if ("COMPLETED".equals(turn.getStatus())) {
+        if (turn.status() == Status.COMPLETED) {
             if (!Objects.equals(document.completionId(),request.completionId())
-                    || !Objects.equals(document.completionFingerprint(),completionFingerprint)) throw invalid();
+                    || !matchesFingerprint(document.completionFingerprint(), completionFingerprint, request)) throw invalid();
             var scope=scopeForDocument(turn.getOwnerId(),document);
             for (var evidence:document.evidence()) requireEvidenceVisible(evidence,scope);
             requireNoticesVisible(document,scope);
@@ -403,8 +446,7 @@ public class SemanticExecutionService {
             return new Receipt("completed",turn.getId(),turn.getStatus());
         }
         requireAttempt(turn,request.generation(),request.attemptToken());
-        var current=states.load(turn.getConversation()).state();
-        requireDocument(turn,request.attemptToken(),document,current);
+        var current = requirePreparedState(turn, request.attemptToken(), document, states.load(turn.getConversation()).state());
         if (!"completed".equals(request.outcome())) throw invalid();
         var scope=scopeForQueries(turn.getOwnerId(),current.activeTask());
         var storedIds=document.evidence().stream().map(Evidence::evidenceId).collect(java.util.stream.Collectors.toSet());
@@ -420,27 +462,42 @@ public class SemanticExecutionService {
                 current.selectedRefs(),current.pendingSlots(),current.candidateSet(),current.continuation(),current.plans(),
                 document.evidence().isEmpty() ? current.lastSuccessfulPlan() : current.plans().stream()
                         .filter(plan -> document.evidence().stream().anyMatch(item -> item.planId().equals(plan.id()))).toList(),current.referenceTask(),current.scopeMention());
-        var saved=states.write(turn.getConversation(),current.contextVersion(),completed);
+        var saved = document.preparedState() == null
+                ? states.write(turn.getConversation(), current.contextVersion(), completed)
+                : states.completePrepared(turn.getConversation(), completed);
         var completedDocument=new Document(2,document.generation(),document.tokenDigest(),document.taskId(),saved.contextVersion(),
                 document.prepareFingerprint(),document.planIds(),document.evidence(),request.completionId(),completionFingerprint,document.notices());
-        documents.complete(turn,completedDocument,CompletionKind.READ,mapper.valueToTree(answer),Instant.now());
+        documents.complete(turn,completedDocument,CompletionKind.READ,SemanticStorageJson.encode(answer),Instant.now());
         return new Receipt("completed",turn.getId(),turn.getStatus());
     }
 
-    @Transactional(readOnly=true)
-    public boolean canView(ChatbotTurn turn,Long actorId) {
+    @Transactional(readOnly = true)
+    public boolean canView(ChatbotTurn turn, Long actorId) {
+        return canView(turn, actorId, requireCohort -> currentScope(actorId, requireCohort));
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> visibleHistoryTurnIds(List<ChatbotTurn> turns, Long actorId) {
+        var scopes = new HashMap<Boolean, AccessScope>();
+        Function<Boolean, AccessScope> current = requireCohort -> scopes.computeIfAbsent(requireCohort,
+                required -> currentScope(actorId, required));
+        return turns.stream().filter(turn -> canView(turn, actorId, current))
+                .map(ChatbotTurn::getId).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    private boolean canView(ChatbotTurn turn, Long actorId, Function<Boolean, AccessScope> current) {
         if (!turn.getOwnerId().equals(actorId)) return false;
         try {
-            var output=documents.loadOutput(turn);
+            var output = documents.loadOutput(turn);
             if (output.isPresent()) {
-                var saved=output.get();
-                requireOutputVisible(saved,scopeForOutput(actorId,saved));
+                var saved = output.orElseThrow();
+                requireOutputVisible(saved, current.apply(requiresCohort(saved)));
                 return true;
             }
-            var document=documents.load(turn).orElseThrow(SemanticExecutionService::invalid);
-            var scope=scopeForDocument(actorId,document);
-            for (var evidence:document.evidence()) requireEvidenceVisible(evidence,scope);
-            requireNoticesVisible(document,scope);
+            var document = documents.load(turn).orElseThrow(SemanticExecutionService::invalid);
+            var scope = current.apply(requiresCohort(document));
+            for (var evidence : document.evidence()) requireEvidenceVisible(evidence, scope);
+            requireNoticesVisible(document, scope);
             return true;
         } catch (AiException | IllegalArgumentException error) {
             // Invalid snapshots and revoked scope expose no historical facts.
@@ -448,28 +505,34 @@ public class SemanticExecutionService {
         }
     }
 
-    private AccessScope scopeForQueries(Long actorId,List<SemanticQuery> queries) {
-        return queries.stream().allMatch(SemanticQuery.PrincipalScoped.class::isInstance)
-                ? authorization.currentPrincipal(actorId) : authorization.current(actorId);
+    private AccessScope currentScope(Long actorId, boolean requireCohort) {
+        return requireCohort ? authorization.current(actorId) : authorization.currentPrincipal(actorId);
     }
 
-    private AccessScope scopeForDocument(Long actorId,Document document) {
-        if (document.evidence().stream().anyMatch(item -> hasCohort(item.result().authorization()))
-                || document.notices().stream().anyMatch(notice -> hasCohort(notice.authorization()))) {
-            return authorization.current(actorId);
-        }
-        return scopeForQueries(actorId,java.util.stream.Stream.concat(
-                document.evidence().stream().map(item -> item.result().query()),
-                document.notices().stream().map(Notice::query)).filter(Objects::nonNull).toList());
+    private AccessScope scopeForQueries(Long actorId, List<SemanticQuery> queries) {
+        return currentScope(actorId, queries.stream().anyMatch(query -> !(query instanceof SemanticQuery.PrincipalScoped)));
     }
 
-    private AccessScope scopeForOutput(Long actorId,OutputDocument output) {
-        if (output.scopes().stream().anyMatch(section -> hasCohort(section.authorization()))
-                || output.notices().stream().anyMatch(notice -> hasCohort(notice.authorization()))) {
-            return authorization.current(actorId);
-        }
-        return scopeForQueries(actorId,java.util.stream.Stream.concat(output.scopes().stream().map(OutputScope::query),
-                output.notices().stream().map(OutputNotice::query)).filter(Objects::nonNull).toList());
+    private AccessScope scopeForDocument(Long actorId, Document document) {
+        return currentScope(actorId, requiresCohort(document));
+    }
+
+    private static boolean requiresCohort(Document document) {
+        return document.evidence().stream().anyMatch(item -> hasCohort(item.result().authorization())
+                        || (item.result().query() != null && !(item.result().query() instanceof SemanticQuery.PrincipalScoped)))
+                || document.notices().stream().anyMatch(notice -> hasCohort(notice.authorization())
+                        || (notice.query() != null && !(notice.query() instanceof SemanticQuery.PrincipalScoped)));
+    }
+
+    private AccessScope scopeForOutput(Long actorId, OutputDocument output) {
+        return currentScope(actorId, requiresCohort(output));
+    }
+
+    private static boolean requiresCohort(OutputDocument output) {
+        return output.scopes().stream().anyMatch(section -> hasCohort(section.authorization())
+                        || !(section.query() instanceof SemanticQuery.PrincipalScoped))
+                || output.notices().stream().anyMatch(notice -> hasCohort(notice.authorization())
+                        || (notice.query() != null && !(notice.query() instanceof SemanticQuery.PrincipalScoped)));
     }
 
     private static boolean hasCohort(AccessScope scope) {
@@ -477,11 +540,11 @@ public class SemanticExecutionService {
     }
 
     private Receipt replayOutput(ChatbotTurn turn,OutputDocument output,int generation,String token,
-            String completionId,String completionFingerprint,CompletionKind kind,AccessScope scope) {
-        if (!"COMPLETED".equals(turn.getStatus()) || output.generation()!=turn.getGeneration()
+            String completionId,String completionFingerprint,Object request,CompletionKind kind,AccessScope scope) {
+        if (turn.status() != Status.COMPLETED || output.generation()!=turn.getGeneration()
                 || output.generation()!=generation || !output.tokenDigest().equals(digest(token))) throw stale();
         if (output.completionKind()!=kind || !Objects.equals(output.completionId(),completionId)
-                || !Objects.equals(output.completionFingerprint(),completionFingerprint)) throw invalid();
+                || !matchesFingerprint(output.completionFingerprint(), completionFingerprint, request)) throw invalid();
         if (scope!=null) requireOutputVisible(output,scope);
         return new Receipt("completed",turn.getId(),turn.getStatus());
     }
@@ -505,11 +568,19 @@ public class SemanticExecutionService {
     private void requireAttempt(ChatbotTurn turn,int generation,String token) {
         attempts.requireAttempt(turn,generation,token);
     }
-    private void requireDocument(ChatbotTurn turn,String token,Document document,SemanticConversationState state) {
-        // EvidenceStore owns schema validation; bind the live attempt to the whole canonical plan ledger here.
-        if (document.generation()!=turn.getGeneration() || !document.tokenDigest().equals(digest(token))
-                || !Objects.equals(document.taskId(),state.taskId()) || document.contextVersion()!=state.contextVersion()
-                || !document.planIds().equals(state.plans().stream().map(ResolvedPlan::id).toList())) throw stale();
+    private SemanticConversationState requirePreparedState(ChatbotTurn turn, String token, Document document,
+            SemanticConversationState committed) {
+        // Older in-flight documents already published their prepared state to the conversation.
+        var prepared = document.preparedState();
+        var state = prepared == null ? committed : prepared;
+        if (document.generation() != turn.getGeneration() || !document.tokenDigest().equals(digest(token))
+                || (prepared != null && (prepared.schemaVersion() != 2
+                        || prepared.contextVersion() != committed.contextVersion() + 1))
+                || !Objects.equals(document.taskId(), state.taskId()) || document.contextVersion() != state.contextVersion()
+                || !document.planIds().equals(state.plans().stream().map(ResolvedPlan::id).toList())) {
+            throw stale();
+        }
+        return state;
     }
     private void requireAuthorized(ResolvedPlan plan,AccessScope scope) {
         var prior=plan.authorization();
@@ -565,9 +636,7 @@ public class SemanticExecutionService {
         return true;
     }
     private SemanticDomainReader reader(SemanticQuery query) {
-        var matches=readers.stream().filter(candidate -> candidate.supports(query)).toList();
-        if (matches.size()!=1) throw new AiException(AiErrorCode.INVALID_TOOL);
-        return matches.getFirst();
+        return readers.forQuery(query);
     }
     private Prepared preparedView(SemanticConversationState state,List<Notice> notices) {
         String status=notices.isEmpty() ? "ready" : !state.plans().isEmpty() ? "partial"
@@ -589,21 +658,18 @@ public class SemanticExecutionService {
     }
     private EvidenceView evidenceView(Evidence evidence) {
         var result=evidence.result();
-        var values = result.values() instanceof StaffTerminationEvidence preview
-                ? new StaffTerminationEvidence(preview.outcome(), preview.staffName(), null) : result.values();
-        if (values instanceof ClassEnrollmentEvidence preview) {
-            values = new ClassEnrollmentEvidence(preview.outcome(), preview.studentName(), preview.className(), null);
-        }
-        if (values instanceof ReportGenerationPreviewEvidence preview) {
-            values = new ReportGenerationPreviewEvidence(preview.outcome(), preview.examName(), preview.studentCount(), null);
-        }
-        if (values instanceof ClassCancellationNoticeEvidence preview) {
-            values = new ClassCancellationNoticeEvidence(preview.outcome(), preview.className(), preview.cancellationDate(), null);
-        }
+        var values = SemanticEvidenceProjection.forModel(result.values());
         return new EvidenceView(evidence.evidenceId(),evidence.planId(),result.metric(),"success",result.complete()?"complete":"partial",
                 result.population(),result.query(),values,result.asOf());
     }
-    private String fingerprint(Object value) { return digest(mapper.valueToTree(value).toString()); }
+    private static String fingerprint(Object value) {
+        return digest(SemanticStorageJson.encode(value).toString());
+    }
+
+    private boolean matchesFingerprint(String stored, String expected, Object request) {
+        // Existing attempts and receipts may contain a fingerprint written by the old HTTP mapper.
+        return stored != null && (stored.equals(expected) || stored.equals(digest(mapper.valueToTree(request).toString())));
+    }
     private static String digest(String value) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException error) { throw new IllegalStateException("SHA-256 is unavailable",error); }

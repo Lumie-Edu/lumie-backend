@@ -17,12 +17,10 @@ import com.lumie.auth.api.AuthService;
 import com.lumie.ai.application.service.ChatbotReportTargets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -32,8 +30,8 @@ public class SemanticReportGenerationPreviewReader implements SemanticDomainRead
     private final AuthService accounts;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof ReportGenerationPreview;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(ReportGenerationPreview.class);
     }
 
     @Override
@@ -63,7 +61,6 @@ public class SemanticReportGenerationPreviewReader implements SemanticDomainRead
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);
@@ -83,9 +80,8 @@ public class SemanticReportGenerationPreviewReader implements SemanticDomainRead
             case AMBIGUOUS -> "같은 이름의 공식 시험이 여러 개라 어느 시험인지 확인이 필요합니다.";
             case NO_STUDENTS -> "학생과 연결된 공식 응시 결과가 없어 생성 대상이 없습니다.";
             case LIMIT_EXCEEDED -> "성적표 생성 대상이 한도를 넘었습니다. 시험 관리에서 대상을 나누어 선택해 주세요.";
-            case READY -> "%s의 공식 응시 결과에 연결된 학생 %d명의 성적표를 생성할 준비가 됐습니다. "
-                    .formatted(value.examName(), value.studentCount())
-                    + "같은 대화에 10분 내에 ‘승인’이라고 답하면 생성 작업을 등록합니다.";
+            case READY -> "%s의 공식 응시 결과에 연결된 학생 %d명의 성적표를 생성할 준비가 됐습니다."
+                    .formatted(value.examName(), value.studentCount());
         };
     }
 }

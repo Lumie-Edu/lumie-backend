@@ -52,8 +52,15 @@ public class ChatbotConversation extends TenantScopedEntity {
     }
 
     public void updateContext(JsonNode contextJson) {
+        commitContext(contextJson, contextVersion + 1);
+    }
+
+    public void commitContext(JsonNode contextJson, long nextVersion) {
+        if (nextVersion <= contextVersion) {
+            throw new IllegalArgumentException("Context version must advance");
+        }
         this.contextJson = contextJson;
-        contextVersion++;
+        contextVersion = nextVersion;
     }
 
     public void renewExpiration(Instant expiresAt) {

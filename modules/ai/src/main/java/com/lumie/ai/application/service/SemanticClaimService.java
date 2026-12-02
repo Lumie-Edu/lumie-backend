@@ -17,9 +17,9 @@ public class SemanticClaimService {
     public ClaimView claim(Long turnId,Claim request) {
         // Establish the conversation-before-turn lock order before the lifecycle locks its turn.
         execution.authorizeClaim(turnId);
-        var claim=lifecycle.claim(turnId,request.eventId(),request.generation());
-        if (!"claimed".equals(claim.claimStatus())) return new ClaimView(claim.claimStatus(),null,null,null,null);
-        var projection=execution.claimProjection(turnId,request.generation(),claim.attemptToken());
-        return new ClaimView("claimed",claim.attemptToken(),claim.message(),projection.context(),projection.taskReadDisposition());
+        var claim=lifecycle.claimAttempt(turnId,request.eventId(),request.generation());
+        if (!"claimed".equals(claim.status())) return new ClaimView(claim.status(),null,null,null,null);
+        var projection=execution.claimProjection(turnId,request.generation(),claim.token());
+        return new ClaimView("claimed",claim.token(),claim.turn().getRequestText(),projection.context(),projection.taskReadDisposition());
     }
 }

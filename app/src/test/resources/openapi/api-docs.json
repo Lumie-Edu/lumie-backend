@@ -4398,6 +4398,10 @@
         "required" : [ "jobId", "statusUrl" ],
         "type" : "object"
       },
+      "JsonNode" : {
+        "nullable" : true,
+        "type" : "object"
+      },
       "LegacyReadArguments" : {
         "additionalProperties" : false,
         "properties" : {
@@ -9156,7 +9160,7 @@
             "type" : "string"
           },
           "response" : {
-            "type" : "object"
+            "$ref" : "#/components/schemas/JsonNode"
           },
           "status" : {
             "type" : "string"
@@ -11816,7 +11820,7 @@
           }
         } ],
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -11824,7 +11828,16 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
         "tags" : [ "chatbot-controller" ]
@@ -11843,7 +11856,32 @@
           }
         } ],
         "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "chatbot-controller" ]
+      },
+      "get" : {
+        "operationId" : "getConversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
           "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
             "description" : "OK"
           }
         },
@@ -11888,7 +11926,26 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Existing schedule"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleView"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
         "tags" : [ "chatbot-schedule-controller" ]
@@ -11915,8 +11972,8 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "chatbot-schedule-controller" ]
@@ -12036,7 +12093,26 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Completed"
+          },
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "Accepted",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
         "tags" : [ "chatbot-controller" ]
@@ -12113,7 +12189,26 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Completed"
+          },
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "Accepted",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri-reference",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
         "tags" : [ "chatbot-controller" ]

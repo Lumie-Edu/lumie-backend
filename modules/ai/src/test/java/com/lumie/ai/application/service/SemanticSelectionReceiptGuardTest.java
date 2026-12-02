@@ -28,12 +28,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 /** Independent persistence-boundary checks: malformed state must not acquire model authority. */
 class SemanticSelectionReceiptGuardTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
     private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,
-            new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+            new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final SemanticQuery query=new SemanticQuery.StudentScores(
             new SemanticQuery.StudentTarget("서지안",false,null),null,0);
     private final PendingSlot slot=new PendingSlot(0,Slot.STUDENT,0);
@@ -261,7 +261,7 @@ class SemanticSelectionReceiptGuardTest {
                     .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             var document=new Document(2,turn.getGeneration(),digest,state.taskId(),version,
                     "prepared-selection-guard",List.of(),List.of(),null,null,List.of());
-            var documents=new SemanticEvidenceStore(mapper);
+            var documents=new SemanticEvidenceStore();
             documents.write(turn,document);
             assertThat(documents.load(turn)).contains(document);
         } else {

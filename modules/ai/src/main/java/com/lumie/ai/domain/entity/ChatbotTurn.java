@@ -92,8 +92,19 @@ public class ChatbotTurn extends TenantScopedEntity {
         return origin == Origin.SCHEDULE_DELIVERY;
     }
 
+    public enum Status { PENDING, PROCESSING, COMPLETED, FAILED }
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 24)
-    private String status;
+    private Status status;
+
+    public String getStatus() {
+        return status.name();
+    }
+
+    public Status status() {
+        return status;
+    }
 
     @Column(name = "generation", nullable = false)
     private int generation;
@@ -131,25 +142,25 @@ public class ChatbotTurn extends TenantScopedEntity {
         this.requestText = requestText;
         this.selectionHandle = selectionHandle;
         this.deadlineAt = deadlineAt;
-        this.status = "PENDING";
+        this.status = Status.PENDING;
         this.generation = 1;
     }
 
     public String claim(Instant now, Instant leaseExpiry) {
-        if ("COMPLETED".equals(status) || "FAILED".equals(status)) {
+        if (status == Status.COMPLETED || status == Status.FAILED) {
             return null;
         }
-        if ("PROCESSING".equals(status) && leaseUntil != null && leaseUntil.isAfter(now)) {
+        if (status == Status.PROCESSING && leaseUntil != null && leaseUntil.isAfter(now)) {
             return null;
         }
-        status = "PROCESSING";
+        status = Status.PROCESSING;
         attemptToken = UUID.randomUUID().toString();
         leaseUntil = leaseExpiry;
         return attemptToken;
     }
 
     public boolean ownsAttempt(int requestedGeneration, String requestedToken, Instant now) {
-        return status.equals("PROCESSING") && generation == requestedGeneration
+        return status == Status.PROCESSING && generation == requestedGeneration
                 && attemptToken != null && attemptToken.equals(requestedToken)
                 && leaseUntil != null && leaseUntil.isAfter(now) && deadlineAt.isAfter(now);
     }
@@ -170,20 +181,20 @@ public class ChatbotTurn extends TenantScopedEntity {
         this.attemptToken=null;
     }
     public void discardCompletedToken() {
-        if (!"COMPLETED".equals(status)) throw new IllegalArgumentException("Only completed attempt tokens may be discarded separately");
+        if (status != Status.COMPLETED) throw new IllegalArgumentException("Only completed attempt tokens may be discarded separately");
         this.attemptToken=null;
     }
 
     public void complete(JsonNode responseJson, Instant finishedAt) {
         this.selectionReceiptJson = null;
         this.responseJson = responseJson;
-        this.status = "COMPLETED";
+        this.status = Status.COMPLETED;
         this.finishedAt = finishedAt;
         this.leaseUntil = null;
         this.attemptToken = null;
     }
     public void completeScheduleOutput(Origin origin, JsonNode responseJson, Instant finishedAt) {
-        if (origin == null || origin == Origin.USER || !"PENDING".equals(status)) {
+        if (origin == null || origin == Origin.USER || status != Status.PENDING) {
             throw new IllegalArgumentException("Invalid origin for completed schedule output");
         }
         this.origin = origin;
@@ -198,7 +209,7 @@ public class ChatbotTurn extends TenantScopedEntity {
 
     public void scheduleRetry(Instant deadlineAt) {
         generation++;
-        status = "PENDING";
+        status = Status.PENDING;
         attemptToken = null;
         leaseUntil = null;
         // Automatic attempts share the existing absolute budget. Only explicitRetry starts a new one.
@@ -207,7 +218,7 @@ public class ChatbotTurn extends TenantScopedEntity {
     }
 
     public void failPermanently(Instant finishedAt) {
-        status = "FAILED";
+        status = Status.FAILED;
         leaseUntil = null;
         this.finishedAt = finishedAt;
         this.evidenceJson = null;
@@ -217,7 +228,7 @@ public class ChatbotTurn extends TenantScopedEntity {
     public void explicitRetry(String retryKey, Instant deadlineAt) {
         this.retryKey = retryKey;
         this.generation++;
-        this.status = "PENDING";
+        this.status = Status.PENDING;
         this.attemptToken = null;
         this.leaseUntil = null;
         this.deadlineAt = deadlineAt;

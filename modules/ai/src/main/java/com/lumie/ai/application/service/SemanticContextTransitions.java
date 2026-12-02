@@ -374,82 +374,23 @@ public final class SemanticContextTransitions {
             throw new IllegalArgumentException("Invalid task slot");
         }
         var query = state.activeTask().get(slot.taskIndex());
-        boolean allowed = switch (query) {
-            case SemanticQuery.FindStudent ignored -> slot.slot()==Slot.STUDENT;
-            case SemanticQuery.StudentScores ignored -> slot.slot()==Slot.STUDENT || slot.slot()==Slot.EXAM;
-            case SemanticQuery.FindExam ignored -> slot.slot()==Slot.EXAM;
-            case SemanticQuery.PurposeExam ignored -> slot.slot()==Slot.EXAM;
-            case SemanticQuery.ExamGradeProjection ignored -> slot.slot()==Slot.EXAM;
-            case SemanticQuery.ExamPassStatus ignored -> slot.slot()==Slot.EXAM;
-            case SemanticQuery.OmrJobStatus ignored -> slot.slot()==Slot.GRADING_JOB;
-            case SemanticQuery.OmrDuplicatePolicy ignored -> false;
-            case SemanticQuery.OmrIdentityLinkPolicy ignored -> false;
-            case SemanticQuery.ReportGenerationPreview ignored -> false;
-            case SemanticQuery.ReportDownload ignored -> slot.slot()==Slot.REPORT_JOB;
-            case SemanticQuery.ExamStatistics exam -> slot.slot()==Slot.EXAM
-                    || (slot.slot()==Slot.CLASS_SCOPE && slot.ordinal()<=exam.classScope().size());
-            case SemanticQuery.FindAssignment ignored -> slot.slot()==Slot.ASSIGNMENT;
-            case SemanticQuery.SubmissionStatistics ignored -> slot.slot()==Slot.ASSIGNMENT;
-            case SemanticQuery.ClassMembers ignored -> slot.slot()==Slot.CLASS;
-            case SemanticQuery.DistinctStudents union -> slot.slot()==Slot.CLASSES && slot.ordinal()<=union.classes().size();
-            case SemanticQuery.AnnouncementAudience ignored -> slot.slot()==Slot.ANNOUNCEMENT;
-            case SemanticQuery.AnnouncementReaderCount ignored -> slot.slot()==Slot.ANNOUNCEMENT;
-            case SemanticQuery.QnaAnswerStatus ignored -> slot.slot()==Slot.QNA;
-            case SemanticQuery.QnaSummary ignored -> slot.slot()==Slot.QNA;
-            case SemanticQuery.QnaUnanswered ignored -> false;
-            case SemanticQuery.QnaCategory ignored -> false;
-            case SemanticQuery.RecentReviews ignored -> false;
-            case SemanticQuery.ReviewPopup ignored -> false;
-            case SemanticQuery.ReviewAcademyScope ignored -> false;
-            case SemanticQuery.ReviewAverageRating ignored -> false;
-            case SemanticQuery.ReviewDeleteGuard ignored -> false;
-            case SemanticQuery.AnnouncementDraft ignored -> false;
-            case SemanticQuery.ActiveCount ignored -> false;
-            case SemanticQuery.AssignmentAtomicRead ignored -> false;
-            case SemanticQuery.CurrentAccountDetails ignored -> false;
-            case SemanticQuery.CurrentTenantIdentity ignored -> false;
-            case SemanticQuery.SchedulePolicy ignored -> false;
-            case SemanticQuery.SummaryScopeRequirements ignored -> false;
-            case SemanticQuery.WeeklyAnalysisRequirements ignored -> false;
-            case SemanticQuery.ScheduleInputDraft ignored -> false;
-            case SemanticQuery.SchedulePreview ignored -> false;
-            case SemanticQuery.CurrentTenantBranding ignored -> false;
-            case SemanticQuery.TenantRenameGuard ignored -> false;
-            case SemanticQuery.TenantDeletionGuard ignored -> false;
-            case SemanticQuery.ActiveStaffCount ignored -> false;
-            case SemanticQuery.StaffOnLeave ignored -> false;
-            case SemanticQuery.StaffActivation ignored -> false;
-            case SemanticQuery.StaffTerminationPreview ignored -> false;
-            case SemanticQuery.ActiveList ignored -> false;
-            case SemanticQuery.UnenrolledActiveStudents ignored -> false;
-            case SemanticQuery.WithdrawalsThisMonth ignored -> false;
-            case SemanticQuery.InstructorClasses ignored -> false;
-            case SemanticQuery.StudentClasses ignored -> false;
-            case SemanticQuery.ClassEnrollmentPreview ignored -> false;
-            case SemanticQuery.ClassRemovalAnnouncementImpact ignored -> false;
-            case SemanticQuery.AnnouncementGroups ignored -> false;
-            case SemanticQuery.AnnouncementTargetNames ignored -> false;
-            case SemanticQuery.ClassAnnouncementsLastWeek ignored -> false;
-            case SemanticQuery.QuestionAuthorCheck ignored -> false;
-            case SemanticQuery.ClassCancellationNoticePreview ignored -> false;
-            case SemanticQuery.ExamRegistrationCheck ignored -> false;
-            case SemanticQuery.ExamPassRateCoverage ignored -> false;
-            case SemanticQuery.ExamAndQnaOverview ignored -> false;
-            case SemanticQuery.AssignmentSubmissionRate ignored -> false;
-            case SemanticQuery.AssignmentUnsubmitted ignored -> false;
-            case SemanticQuery.AssignmentRecipientHistory ignored -> false;
-            case SemanticQuery.AssignmentRecipientEligibility ignored -> false;
-            case SemanticQuery.AssignmentUnsubmittedHistory ignored -> false;
-            case SemanticQuery.AssignmentScoreComparison ignored -> false;
-            case SemanticQuery.RelativeClassGradeProjection ignored -> false;
-            case SemanticQuery.ClassInstructor ignored -> false;
-        };
-        if (!allowed || (slot.slot()!=Slot.CLASS_SCOPE && slot.slot()!=Slot.CLASSES && slot.ordinal()!=0)) {
+        if (!requiredSlots(slot.taskIndex(), query).contains(slot) && !allowsAdditionalSlot(query, slot)) {
             throw new IllegalArgumentException("Slot is not part of the requested metric");
         }
     }
 
-    private static Kind kindFor(Slot slot) {
+    private static boolean allowsAdditionalSlot(SemanticQuery query, PendingSlot slot) {
+        return switch (query) {
+            case SemanticQuery.StudentScores ignored -> slot.slot() == Slot.EXAM && slot.ordinal() == 0;
+            case SemanticQuery.ExamStatistics exam -> slot.slot() == Slot.CLASS_SCOPE
+                    && slot.ordinal() == exam.classScope().size();
+            case SemanticQuery.DistinctStudents group -> slot.slot() == Slot.CLASSES
+                    && slot.ordinal() == group.classes().size();
+            default -> false;
+        };
+    }
+
+    static Kind kindFor(Slot slot) {
         return switch (slot) {
             case STUDENT -> Kind.STUDENT;
             case EXAM -> Kind.EXAM;

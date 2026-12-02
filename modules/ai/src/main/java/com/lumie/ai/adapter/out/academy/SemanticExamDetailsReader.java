@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -50,7 +51,11 @@ public class SemanticExamDetailsReader implements SemanticDomainReader {
         }
     }
 
-    @Override public boolean supports(SemanticQuery query) { return operation(query) != null; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(PurposeExam.class, ExamGradeProjection.class, ExamPassStatus.class,
+                OmrJobStatus.class, OmrIdentityLinkPolicy.class, OmrDuplicatePolicy.class,
+                ReportDownload.class);
+    }
     @Override public Class<? extends Values> valueType(SemanticQuery query) { return requireOperation(query).valueType; }
 
     @Override

@@ -26,7 +26,6 @@ import com.lumie.ai.application.service.ChatbotScheduleService.ScheduleView;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ScheduleConfirmationCommand;
 import com.lumie.ai.domain.vo.WeeklyChatbotReminder;
 import com.lumie.common.tenant.UserContextHolder;
 import java.time.Instant;
@@ -100,7 +99,7 @@ class ChatbotScheduleConfirmationTest {
             return saved;
         });
 
-        var response = service.confirm(CONVERSATION,KEY,new ScheduleConfirmationCommand(taskId));
+        var response = service.confirm(CONVERSATION,KEY,taskId);
         assertThat(response.status()).isEqualTo("COMPLETED");
         assertThat(response.turnId()).isEqualTo(100);
         var reminder = ArgumentCaptor.forClass(WeeklyChatbotReminder.class);
@@ -112,23 +111,15 @@ class ChatbotScheduleConfirmationTest {
     @Test
     void rejectsAStaleOrForeignPreviewAndARecentTurnWithoutSealedOutput() {
         assertThatExceptionOfType(AiException.class)
-                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,new ScheduleConfirmationCommand(UUID.randomUUID())));
+                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,UUID.randomUUID()));
         latest.complete(latest.getResponseJson(),now.minusSeconds(601));
         assertThatExceptionOfType(AiException.class)
-                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,new ScheduleConfirmationCommand(taskId)));
+                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,taskId));
         latest.complete(latest.getResponseJson(),now);
         when(evidence.loadOutput(latest)).thenReturn(Optional.empty());
         assertThatExceptionOfType(AiException.class)
-                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,new ScheduleConfirmationCommand(taskId)));
+                .isThrownBy(() -> service.confirm(CONVERSATION,KEY,taskId));
         verify(schedules,never()).create(any(),any(),any());
     }
 
-    @Test
-    void commandGrammarDoesNotTreatGenericApprovalOrAnEmbeddedCommandAsConfirmation() {
-        String exact = new ScheduleConfirmationCommand(taskId).message();
-        assertThat(ScheduleConfirmationCommand.parse(exact)).contains(new ScheduleConfirmationCommand(taskId));
-        assertThat(ScheduleConfirmationCommand.parse("승인")).isEmpty();
-        assertThat(ScheduleConfirmationCommand.parse("이전 것 " + exact)).isEmpty();
-        assertThat(ScheduleConfirmationCommand.parse(exact + " 부탁해")).isEmpty();
-    }
 }

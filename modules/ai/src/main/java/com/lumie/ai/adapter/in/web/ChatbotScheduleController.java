@@ -7,6 +7,10 @@ import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.vo.WeeklyChatbotReminder;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,6 +47,9 @@ public class ChatbotScheduleController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "200", description = "Existing schedule")
+    @ApiResponse(responseCode = "201", description = "Created",
+            headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri-reference")))
     public ResponseEntity<ScheduleView> create(
             @PathVariable Long conversationId,
             @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true)
@@ -66,6 +73,7 @@ public class ChatbotScheduleController {
     }
 
     @DeleteMapping("/{scheduleId}")
+    @ApiResponse(responseCode = "204", description = "No Content", content = @Content)
     public ResponseEntity<Void> cancel(@PathVariable Long conversationId, @PathVariable Long scheduleId) {
         requireEnabled();
         schedules.cancel(conversationId, scheduleId);

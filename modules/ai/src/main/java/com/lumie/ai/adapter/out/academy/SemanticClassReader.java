@@ -32,7 +32,9 @@ public class SemanticClassReader implements SemanticDomainReader {
         if (pageSize<1 || pageSize>50) throw new IllegalArgumentException("Invalid assistant page size");
         this.classes=classes;this.students=students;this.accounts=accounts;this.targets=targets;this.pageSize=pageSize;
     }
-    @Override public boolean supports(SemanticQuery query) { return query instanceof SemanticQuery.ClassMembers || query instanceof SemanticQuery.DistinctStudents; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.ClassMembers.class, SemanticQuery.DistinctStudents.class);
+    }
     @Override
     public Class<? extends Values> valueType(SemanticQuery query) {
         return query instanceof SemanticQuery.ClassMembers members && !members.countOnly()

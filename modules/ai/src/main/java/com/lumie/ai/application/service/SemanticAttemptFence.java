@@ -6,8 +6,10 @@ import com.lumie.ai.domain.exception.AiException;
 import com.lumie.ai.domain.exception.AiErrorCode;
 import java.time.Instant;
 import java.util.Objects;
+import org.springframework.stereotype.Component;
 
 /** Shared conversation-before-turn locking and immutable attempt checks; never renews a lease. */
+@Component
 final class SemanticAttemptFence {
     private final SemanticTurnPersistencePort persistence;
     SemanticAttemptFence(SemanticTurnPersistencePort persistence) { this.persistence=Objects.requireNonNull(persistence); }

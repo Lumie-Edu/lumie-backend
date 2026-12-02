@@ -22,12 +22,10 @@ import com.lumie.exam.api.ExamChatbotService;
 import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -40,8 +38,8 @@ public class SemanticAssignmentRecipientHistoryReader implements SemanticDomainR
     private final StudentService students;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof AssignmentRecipientHistory;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(AssignmentRecipientHistory.class);
     }
 
     @Override
@@ -71,7 +69,6 @@ public class SemanticAssignmentRecipientHistoryReader implements SemanticDomainR
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

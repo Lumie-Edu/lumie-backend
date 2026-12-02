@@ -18,6 +18,7 @@ import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,9 +26,8 @@ public class SemanticScheduleReader implements SemanticDomainReader {
     private static final String POPULATION = "assistant_weekly_reminders";
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.ScheduleInputDraft || query instanceof SemanticQuery.SchedulePreview
-                || query instanceof SemanticQuery.SchedulePolicy;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.ScheduleInputDraft.class, SemanticQuery.SchedulePreview.class, SemanticQuery.SchedulePolicy.class);
     }
 
 

@@ -25,11 +25,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class SemanticDurableSelectionTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticAuthorizationService policy=mock(SemanticAuthorizationService.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final SemanticQuery query=new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("김민준",false,null),null,0);
     private final PendingSlot slot=new PendingSlot(0,Slot.STUDENT,0);
     private final Resource resource=new Resource(Kind.STUDENT,112,"김민준",List.of("B반"));

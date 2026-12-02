@@ -69,14 +69,14 @@ class SemanticStudentDisclosureTest {
         var turn=new ChatbotTurn(conversation,41L,"fixture","fixture","학생 조회",null,Instant.now().plusSeconds(45));
         turn.completeWithAuthorization(mapper.createObjectNode().put("text","김민준 · A반"),proof,Instant.now());
         var policy=mock(SemanticAuthorizationService.class);when(policy.current(41L)).thenReturn(after);
-        var service=new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(mapper),new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+        var service=new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(),new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         assertThat(service.canView(turn,41L)).isFalse();
         when(policy.current(41L)).thenReturn(new AccessScope(7,41,"OWNER",List.of(),List.of(),true));
         assertThat(service.canView(turn,41L)).isTrue();
     }
 
     @Test void compactingAnOldIdentityPayloadDoesNotInventVerifiedClassAuthority() {
-        var mapper=new ObjectMapper().findAndRegisterModules();var store=new SemanticEvidenceStore(mapper);
+        var mapper=new ObjectMapper().findAndRegisterModules();var store=new SemanticEvidenceStore();
         var binding=new Binding(new PendingSlot(0,Slot.STUDENT,0),new Resource(Kind.STUDENT,111,"김민준",List.of("A반")));
         var previous=new AccessScope(7,41,"INSTRUCTOR",List.of(),List.of(111L),true);var now=Instant.now();var plan=UUID.randomUUID();
         var result=new Result(query.metric(),query,"student_identity",List.of(binding),new Identified("김민준","STUDENT",List.of("A반")),previous,now,true);
@@ -96,7 +96,7 @@ class SemanticStudentDisclosureTest {
     }
 
     @Test void malformedOldStudentValuesAreHiddenBothBeforeAndAfterCompaction() {
-        var mapper=new ObjectMapper().findAndRegisterModules();var store=new SemanticEvidenceStore(mapper);
+        var mapper=new ObjectMapper().findAndRegisterModules();var store=new SemanticEvidenceStore();
         var material=prepared();var plan=UUID.randomUUID();var now=Instant.now();
         var malformed=new Result(query.metric(),query,"student_identity",material.resources(),new Count(1),before,now,true);
         var doc=new Document(2,1,"0".repeat(64),UUID.randomUUID(),0,"fixture-read",List.of(plan),
@@ -106,7 +106,7 @@ class SemanticStudentDisclosureTest {
         var answer=mapper.createObjectNode().put("text","stored student response");
         turn.complete(answer,now);store.write(turn,doc);
         var policy=mock(SemanticAuthorizationService.class);when(policy.current(41L)).thenReturn(before);
-        var service=new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(mapper),store,policy,List.of(reader),mapper);
+        var service=new SemanticExecutionService(mock(SemanticTurnPersistencePort.class),new SemanticStateStore(),store,policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         assertThat(service.canView(turn,41L)).isFalse();
         store.compactCompleted(turn);
         assertThat(service.canView(turn,41L)).isFalse();
@@ -133,7 +133,7 @@ class SemanticStudentDisclosureTest {
         verify(classes).getEnrolledClassesForStudents("synthetic-a",List.of(111L));
     }
     @Test void sharedStudentRedactionRemainsAvailableInTheTypedClaimProjection() {
-        var mapper=new ObjectMapper().findAndRegisterModules();var states=new SemanticStateStore(mapper);
+        var mapper=new ObjectMapper().findAndRegisterModules();var states=new SemanticStateStore();
         var material=prepared();
         var conversation=new ChatbotConversation(41L,"projection",Instant.now().plusSeconds(3600));
         org.springframework.test.util.ReflectionTestUtils.setField(conversation,"id",3L);
@@ -147,7 +147,7 @@ class SemanticStudentDisclosureTest {
         when(persistence.findIdentity(12L)).thenReturn(Optional.of(new SemanticTurnPersistencePort.TurnIdentity(3L,41L)));
         when(persistence.lockConversation(3L,41L)).thenReturn(Optional.of(conversation));when(persistence.lockTurn(12L)).thenReturn(Optional.of(turn));
         when(policy.current(41L)).thenReturn(after);
-        var service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),policy,List.of(reader),mapper);
+        var service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),policy,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
         clearInvocations(students);
         var projection=service.claimProjection(12L,1,token);
         assertThat(projection.taskReadDisposition()).isEqualTo(TaskReadDisposition.AVAILABLE);

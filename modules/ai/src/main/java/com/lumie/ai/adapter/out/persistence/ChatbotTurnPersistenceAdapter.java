@@ -2,6 +2,7 @@ package com.lumie.ai.adapter.out.persistence;
 
 import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
 import com.lumie.ai.domain.entity.ChatbotTurn;
+import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -20,7 +21,7 @@ public class ChatbotTurnPersistenceAdapter implements ChatbotTurnPersistencePort
     @Override public Optional<ChatbotTurn> findByIdForUpdate(Long id) { return repository.findByIdForUpdate(id); }
     @Override public Optional<ChatbotTurn> findByConversationIdAndIdempotencyKey(Long conversationId,String idempotencyKey) { return repository.findByConversationIdAndIdempotencyKey(conversationId,idempotencyKey); }
     @Override public Page<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,Pageable pageable) { return repository.findAllByConversationIdOrderByCreatedAtDesc(conversationId,pageable); }
-    @Override public boolean existsByConversationIdAndStatusIn(Long conversationId,Iterable<String> statuses) { return repository.existsByConversationIdAndStatusIn(conversationId,statuses); }
+    @Override public boolean existsByConversationIdAndStatusIn(Long conversationId,Iterable<Status> statuses) { return repository.existsByConversationIdAndStatusIn(conversationId,statuses); }
     @Override
     public void lockAdmission(long tenantId, long ownerId) {
         repository.lockAdmission(tenantId, ownerId);
@@ -34,6 +35,6 @@ public class ChatbotTurnPersistenceAdapter implements ChatbotTurnPersistencePort
         return repository.findFirstByConversationIdAndOwnerIdAndOriginNotOrderByCreatedAtDescIdDesc(
                 conversationId,ownerId,ChatbotTurn.Origin.SCHEDULE_DELIVERY);
     }
-    @Override public long countByOwnerIdAndStatusIn(Long ownerId,Iterable<String> statuses) { return repository.countByOwnerIdAndStatusIn(ownerId,statuses); }
+    @Override public long countByOwnerIdAndStatusIn(Long ownerId,Iterable<Status> statuses) { return repository.countByOwnerIdAndStatusIn(ownerId,statuses); }
     @Override public ChatbotTurn saveAndFlush(ChatbotTurn turn) { return repository.saveAndFlush(turn); }
 }

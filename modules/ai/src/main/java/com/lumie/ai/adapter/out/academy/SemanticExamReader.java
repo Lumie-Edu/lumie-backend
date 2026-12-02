@@ -17,6 +17,7 @@ import com.lumie.ai.domain.exception.AiErrorCode;
 import java.util.List;
 import java.util.ArrayList;
 import java.time.Instant;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -25,7 +26,9 @@ public class SemanticExamReader implements SemanticDomainReader {
     private final ClassService classes;
     private final SemanticClassTargets classTargets;
     private final SemanticReferenceResolver resolver;
-    @Override public boolean supports(SemanticQuery query) { return query instanceof SemanticQuery.FindExam || query instanceof SemanticQuery.ExamStatistics; }
+    @Override public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.FindExam.class, SemanticQuery.ExamStatistics.class);
+    }
     @Override public Class<? extends Values> valueType(SemanticQuery query) { return query instanceof SemanticQuery.FindExam?Identified.class:ExamStats.class; }
     @Override public Material prepare(SemanticQuery query,int index,AccessScope scope,SemanticConversationState state) {
         if (!supports(query)) throw new AiException(AiErrorCode.INVALID_TOOL);

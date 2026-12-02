@@ -3,6 +3,7 @@ package com.lumie.ai.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,8 @@ import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.exam.api.ExamService;
 import com.lumie.staff.api.StaffService;
 import com.lumie.student.api.StudentService;
+import com.lumie.ai.domain.exception.AiErrorCode;
+import com.lumie.ai.domain.exception.AiException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -50,14 +53,16 @@ class ChatbotTurnServiceTest {
     @Mock private ExamService examService;
     @Mock private AssignmentService assignmentService;
     @Mock private SemanticExecutionService semanticExecution;
+    @Mock private SemanticAttemptFence attempts;
 
     private ChatbotTurnService service;
 
     @BeforeEach
     void setUp() {
-        service = new ChatbotTurnService(conversations, turns, outbox,
-                new ObjectMapper().findAndRegisterModules(), authService, students, staffService,
-                classService, examService, assignmentService,semanticExecution);
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var legacy = new LegacyChatbotSupport(mapper, students, staffService, classService, examService, assignmentService);
+        service = new ChatbotTurnService(conversations, turns, outbox, mapper, authService, staffService,
+                semanticExecution, legacy, attempts);
         TenantContextHolder.setTenant("tenant-a");
         TenantContextHolder.setTenantId(7L);
         UserContextHolder.setUserId(41L);
@@ -79,7 +84,7 @@ class ChatbotTurnServiceTest {
         var finished=Instant.now().minusSeconds(120);
         turn.completeWithAuthorization(response,proof,finished);
         var event=java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(event,12L)).thenReturn(Optional.of(new ChatbotOutbox(turn,1,event,mapper.createObjectNode())));
         assertThat(service.claim(12L,event,1).claimStatus()).isEqualTo("completed");
         assertThat(turn.getStatus()).isEqualTo("COMPLETED");
@@ -91,7 +96,7 @@ class ChatbotTurnServiceTest {
     @Test
     void rejectsBlankMessageBeforeCreatingTurnOrOutbox() {
         assertThatThrownBy(() -> service.createTurn(3L, "request-1", "   ", null))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+                .isInstanceOf(AiException.class);
 
         verify(conversations, never()).findByIdAndOwnerId(any(), any());
         verify(turns, never()).saveAndFlush(any());
@@ -108,7 +113,7 @@ class ChatbotTurnServiceTest {
                 """));
         var turn = new ChatbotTurn(conversation,41L,"request-private-state","hash","학생 현황",null,Instant.now().plusSeconds(30));
         var eventId = java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(eventId,12L)).thenReturn(Optional.of(
                 new ChatbotOutbox(turn,1,eventId,mapper.createObjectNode())));
         var claim = service.claim(12L,eventId,1);
@@ -142,7 +147,7 @@ class ChatbotTurnServiceTest {
         when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L)).thenReturn(Optional.of(conversation));
         when(turns.findByConversationIdAndIdempotencyKey(3L, "request-1"))
                 .thenReturn(Optional.empty());
-        when(turns.existsByConversationIdAndStatusIn(3L, java.util.List.of("PENDING", "PROCESSING")))
+        when(turns.existsByConversationIdAndStatusIn(3L, java.util.List.of(ChatbotTurn.Status.PENDING, ChatbotTurn.Status.PROCESSING)))
                 .thenReturn(false);
         when(turns.saveAndFlush(any(ChatbotTurn.class))).thenAnswer(invocation -> {
             ChatbotTurn turn = invocation.getArgument(0);
@@ -178,7 +183,7 @@ class ChatbotTurnServiceTest {
         when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L)).thenReturn(Optional.of(conversation));
 
         assertThatThrownBy(() -> service.createTurn(3L, "request-2", "다른 시험을 보여줘", "handle-43"))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+                .isInstanceOf(AiException.class);
 
         verify(turns, never()).saveAndFlush(any());
         verify(outbox, never()).save(any());
@@ -189,7 +194,7 @@ class ChatbotTurnServiceTest {
         when(conversations.findByIdAndOwnerIdForUpdate(3L,41L)).thenReturn(Optional.of(conversation));
         assertThat(conversation.getContextJson()).isNull();
         assertThatThrownBy(() -> service.createTurn(3L,"unknown-selection","조회","unknown-handle"))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+                .isInstanceOf(AiException.class);
         verify(turns,never()).saveAndFlush(any());verify(outbox,never()).save(any());
         org.mockito.Mockito.verifyNoInteractions(semanticExecution);
     }
@@ -205,8 +210,8 @@ class ChatbotTurnServiceTest {
         ReflectionTestUtils.setField(claimed, "id", 13L);
         String attempt = claimed.claim(now, now.plusSeconds(30));
         UUID eventId = UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(pending));
-        when(turns.findByIdForUpdate(13L)).thenReturn(Optional.of(claimed));
+        when(attempts.lock(12L)).thenReturn(pending);
+        when(attempts.lock(13L)).thenReturn(claimed);
         when(outbox.findByEventIdAndTurnId(eventId, 12L)).thenReturn(Optional.of(
                 new ChatbotOutbox(pending, 1, eventId, new ObjectMapper().createObjectNode())));
         when(authService.getActiveUserRole(41L)).thenReturn(Optional.empty());
@@ -224,7 +229,7 @@ class ChatbotTurnServiceTest {
         var now=Instant.now();var conversation=new ChatbotConversation(41L,"failed-terminal",now.plusSeconds(3600));
         var turn=new ChatbotTurn(conversation,41L,"failed-terminal","hash","question",null,now.minusSeconds(1));
         var finished=now.minusSeconds(2);turn.failPermanently(finished);var event=java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(event,12L)).thenReturn(Optional.of(new ChatbotOutbox(turn,1,event,new ObjectMapper().createObjectNode())));
         assertThat(service.claim(12L,event,1).claimStatus()).isEqualTo("completed");
         assertThat(turn.getStatus()).isEqualTo("FAILED");assertThat(turn.getFinishedAt()).isEqualTo(finished);assertThat(turn.getGeneration()).isEqualTo(1);
@@ -238,7 +243,7 @@ class ChatbotTurnServiceTest {
         ReflectionTestUtils.setField(turn,"id",12L);
         if (scenario.equals("second_generation")) turn.scheduleRetry(now.plusSeconds(45));
         turn.claim(now,now.plusSeconds(15));int generation=turn.getGeneration();var event=java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(event,12L)).thenReturn(Optional.of(new ChatbotOutbox(turn,generation,event,new ObjectMapper().createObjectNode())));
         if (!scenario.equals("second_generation")) when(authService.getActiveUserRole(41L)).thenReturn(scenario.equals("inactive")?Optional.empty():Optional.of("OWNER"));
         var response=service.fail(12L,event,generation);
@@ -262,7 +267,7 @@ class ChatbotTurnServiceTest {
         AtomicReference<ChatbotTurn> savedTurn = new AtomicReference<>();
         when(turns.findByConversationIdAndIdempotencyKey(3L, "request-3"))
                 .thenAnswer(invocation -> Optional.ofNullable(savedTurn.get()));
-        when(turns.existsByConversationIdAndStatusIn(3L, java.util.List.of("PENDING", "PROCESSING")))
+        when(turns.existsByConversationIdAndStatusIn(3L, java.util.List.of(ChatbotTurn.Status.PENDING, ChatbotTurn.Status.PROCESSING)))
                 .thenReturn(false);
         when(turns.saveAndFlush(any(ChatbotTurn.class))).thenAnswer(invocation -> {
             ChatbotTurn turn = invocation.getArgument(0);
@@ -291,7 +296,7 @@ class ChatbotTurnServiceTest {
                 "활성 학생 수는?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(students.countActiveStudents("tenant-a")).thenReturn(3L);
 
         var result = service.read(12L, 1, attempt,
@@ -312,7 +317,7 @@ class ChatbotTurnServiceTest {
                 "아직 아무도 안 본 E0 시험 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.searchChatbotExams("tenant-a", "E0")).thenReturn(List.of(
                 new ExamService.ChatbotExamData(501L, "E0", "GRADED", "ABSOLUTE", "NINE_GRADE", null)));
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
@@ -341,7 +346,7 @@ class ChatbotTurnServiceTest {
                 "아직 아무도 안 본 E0 시험 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.searchChatbotExams("tenant-a", "E0")).thenReturn(List.of(
                 new ExamService.ChatbotExamData(501L, "E0", "GRADED", "ABSOLUTE", "NINE_GRADE", null)));
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
@@ -368,7 +373,7 @@ class ChatbotTurnServiceTest {
                 "A1 과제 제출률 알려줘.", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(classService.getAllClasses("tenant-a", 0, 50)).thenReturn(
                 new ClassService.ClassListData(
                         List.of(new ClassService.ClassData(303L, "A반", 7L, 9L, null, null)), 1, 0, 50));
@@ -412,7 +417,7 @@ class ChatbotTurnServiceTest {
                 "E0 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
                 new ExamService.ChatbotExamStatisticsData(0, null, Map.of(), "2026-11-25T00:00:00Z"));
 
@@ -437,7 +442,7 @@ class ChatbotTurnServiceTest {
                 "E0 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
                 new ExamService.ChatbotExamStatisticsData(4, 75.0, Map.of(60, 1L, 70, 1L, 80, 1L, 90, 1L), "2026-11-25T00:00:00Z"));
 
@@ -462,7 +467,7 @@ class ChatbotTurnServiceTest {
                 "E0 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
                 new ExamService.ChatbotExamStatisticsData(4, 75.0, Map.of(60, 1L, 70, 1L, 80, 1L, 90, 1L), "2026-11-25T00:00:00Z"));
 
@@ -487,7 +492,7 @@ class ChatbotTurnServiceTest {
                 "E0 평균은?", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(examService.getChatbotExamStatistics("tenant-a", 501L)).thenReturn(
                 new ExamService.ChatbotExamStatisticsData(4, 75.0, Map.of(60, 1L, 70, 1L, 80, 1L, 90, 1L), "2026-11-25T00:00:00Z"));
 
@@ -519,7 +524,7 @@ class ChatbotTurnServiceTest {
                 "김민준 학생 찾아줘.", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         var evidence = new ChatbotTurnService.EvidenceResponse("candidate-evidence", "ambiguous", "complete",
                 "authorized active students", Instant.now(), Map.of("candidates", List.of(
                         Map.of("handle", "opaque-a", "name", "김민준", "classNames", List.of("A반")),
@@ -540,7 +545,7 @@ class ChatbotTurnServiceTest {
                 "김민준 학생 찾아줘.", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         var evidence = new ChatbotTurnService.EvidenceResponse("candidate-evidence", "success", "complete",
                 "current active students", Instant.now(), Map.of("count", 3));
         turn.replaceEvidence(new ObjectMapper().findAndRegisterModules().valueToTree(evidence));
@@ -560,7 +565,7 @@ class ChatbotTurnServiceTest {
                 "김민준 학생 찾아줘.", null, Instant.now().plusSeconds(30));
         String attempt = turn.claim(Instant.now(), Instant.now().plusSeconds(12));
         ReflectionTestUtils.setField(turn, "id", 12L);
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         var evidence = new ChatbotTurnService.EvidenceResponse("candidate-evidence", "empty", "complete",
                 "assignment recipient roster", Instant.now(), Map.of("recipientCount", 0, "submittedCount", 0, "unsubmitted", List.of()));
         turn.replaceEvidence(new ObjectMapper().findAndRegisterModules().valueToTree(evidence));
@@ -579,11 +584,13 @@ class ChatbotTurnServiceTest {
         ChatbotTurn turn = new ChatbotTurn(conversation, 41L, "request-5", "hash",
                 "시험 평균을 알려줘.", null, Instant.now().plusSeconds(30));
         ReflectionTestUtils.setField(turn, "id", 14L);
-        ReflectionTestUtils.setField(turn, "status", "FAILED");
+        ReflectionTestUtils.setField(turn, "status", ChatbotTurn.Status.FAILED);
         ReflectionTestUtils.setField(turn, "generation", 2);
         ReflectionTestUtils.setField(turn, "finishedAt", Instant.now());
         when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L)).thenReturn(Optional.of(conversation));
         when(turns.findByIdForUpdate(14L)).thenReturn(Optional.of(turn));
+
+        when(turns.findLatestInteractive(3L, 41L)).thenReturn(Optional.of(turn));
 
         var first = service.retryTurn(3L, 14L, "retry-key-1");
         var duplicate = service.retryTurn(3L, 14L, "retry-key-1");
@@ -592,6 +599,71 @@ class ChatbotTurnServiceTest {
         assertThat(first.generation()).isEqualTo(3);
         assertThat(duplicate.duplicate()).isTrue();
         verify(outbox).save(any(ChatbotOutbox.class));
+    }
+
+    @Test
+    void retryAcquiresOwnerAdmissionBeforeLockingTheConversation() {
+        var failed = failedTurnForRetry();
+        when(turns.findLatestInteractive(3L, 41L)).thenReturn(Optional.of(failed));
+
+        service.retryTurn(3L, 14L, "retry-key");
+
+        var lockOrder = inOrder(turns, conversations);
+        lockOrder.verify(turns).lockAdmission(7L, 41L);
+        lockOrder.verify(conversations).findByIdAndOwnerIdForUpdate(3L, 41L);
+        lockOrder.verify(turns).findByIdForUpdate(14L);
+    }
+
+    @Test
+    void retryRejectsAnOlderFailedTurnEvenWhenTheNewerTurnIsComplete() {
+        var failed = failedTurnForRetry();
+        var newer = new ChatbotTurn(failed.getConversation(), 41L, "newer", "hash", "최근 질문",
+                null, Instant.now().plusSeconds(30));
+        ReflectionTestUtils.setField(newer, "id", 15L);
+        newer.complete(new ObjectMapper().createObjectNode(), Instant.now());
+        when(turns.findLatestInteractive(3L, 41L)).thenReturn(Optional.of(newer));
+
+        assertConflict(() -> service.retryTurn(3L, 14L, "retry-key"));
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void retryRejectsAnotherActiveTurnInTheConversation() {
+        failedTurnForRetry();
+        when(turns.existsByConversationIdAndStatusIn(3L, List.of(ChatbotTurn.Status.PENDING, ChatbotTurn.Status.PROCESSING)))
+                .thenReturn(true);
+
+        assertConflict(() -> service.retryTurn(3L, 14L, "retry-key"));
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void retryDistinguishesAnExistingKeyFromANewRequest() {
+        var failed = failedTurnForRetry();
+        failed.explicitRetry("original-retry", Instant.now().plusSeconds(45));
+
+        assertThat(service.retryTurn(3L, 14L, "original-retry").duplicate()).isTrue();
+        assertConflict(() -> service.retryTurn(3L, 14L, "new-retry"));
+        verify(outbox, never()).save(any());
+    }
+
+    private ChatbotTurn failedTurnForRetry() {
+        when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
+        var conversation = new ChatbotConversation(41L, "retry-conversation", Instant.now().plusSeconds(60));
+        ReflectionTestUtils.setField(conversation, "id", 3L);
+        var turn = new ChatbotTurn(conversation, 41L, "original-request", "hash", "이전 질문",
+                null, Instant.now().plusSeconds(30));
+        ReflectionTestUtils.setField(turn, "id", 14L);
+        turn.failPermanently(Instant.now());
+        when(conversations.findByIdAndOwnerIdForUpdate(3L, 41L)).thenReturn(Optional.of(conversation));
+        when(turns.findByIdForUpdate(14L)).thenReturn(Optional.of(turn));
+        return turn;
+    }
+
+    private static void assertConflict(Runnable operation) {
+        assertThatThrownBy(operation::run)
+                .isInstanceOfSatisfying(AiException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(AiErrorCode.CONVERSATION_STATE_CONFLICT));
     }
 
     @Test void newTurnUsesTheAgreedFortyFiveSecondServerDeadline() {
@@ -615,7 +687,7 @@ class ChatbotTurnServiceTest {
         var conversation=new ChatbotConversation(41L,"lease-fixture",Instant.now().plusSeconds(3600));
         var turn=new ChatbotTurn(conversation,41L,"lease-turn","fingerprint","조회 요청",null,Instant.now().plusSeconds(45));
         var event=java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(event,12L)).thenReturn(Optional.of(new ChatbotOutbox(turn,1,event,mapper.createObjectNode())));
         var started=Instant.now();
         assertThat(service.claim(12L,event,1).claimStatus()).isEqualTo("claimed");
@@ -626,7 +698,7 @@ class ChatbotTurnServiceTest {
         var turn=new ChatbotTurn(conversation,41L,"late-failure","hash","question",null,now.minusSeconds(1));
         ReflectionTestUtils.setField(turn,"id",12L);turn.claim(now.minusSeconds(30),now.plusSeconds(15));
         var event=java.util.UUID.randomUUID();
-        when(turns.findByIdForUpdate(12L)).thenReturn(Optional.of(turn));
+        when(attempts.lock(12L)).thenReturn(turn);
         when(outbox.findByEventIdAndTurnId(event,12L)).thenReturn(Optional.of(new ChatbotOutbox(turn,1,event,new ObjectMapper().createObjectNode())));
         when(authService.getActiveUserRole(41L)).thenReturn(Optional.of("OWNER"));
         var result=service.fail(12L,event,1);

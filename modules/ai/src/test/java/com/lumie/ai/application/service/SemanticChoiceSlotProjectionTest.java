@@ -22,11 +22,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class SemanticChoiceSlotProjectionTest {
     private final ObjectMapper mapper=new ObjectMapper().findAndRegisterModules();
-    private final SemanticStateStore states=new SemanticStateStore(mapper);
+    private final SemanticStateStore states=new SemanticStateStore();
     private final SemanticTurnPersistencePort persistence=mock(SemanticTurnPersistencePort.class);
     private final SemanticDomainReader reader=mock(SemanticDomainReader.class);
     private final SemanticAuthorizationService authorization=mock(SemanticAuthorizationService.class);
-    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(mapper),authorization,List.of(reader),mapper);
+    private final SemanticExecutionService service=new SemanticExecutionService(persistence,states,new SemanticEvidenceStore(),authorization,SemanticReaderTestFixtures.lookup(reader), mapper, new SemanticReadTransactions());
     private final AccessScope scope=new AccessScope(7,41,"OWNER",List.of(),List.of(),true);
     private ChatbotConversation conversation;
     private String token;

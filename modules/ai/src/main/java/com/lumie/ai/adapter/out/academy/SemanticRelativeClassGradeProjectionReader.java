@@ -21,12 +21,10 @@ import com.lumie.exam.api.ExamChatbotService.GradeOutcome;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -37,8 +35,8 @@ public class SemanticRelativeClassGradeProjectionReader implements SemanticDomai
     private final AuthService accounts;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof RelativeClassGradeProjection;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(RelativeClassGradeProjection.class);
     }
 
     @Override
@@ -68,7 +66,6 @@ public class SemanticRelativeClassGradeProjectionReader implements SemanticDomai
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

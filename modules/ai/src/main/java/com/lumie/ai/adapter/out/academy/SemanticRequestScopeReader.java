@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.format.TextStyle;
 import java.util.Locale;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,8 +24,8 @@ public class SemanticRequestScopeReader implements SemanticDomainReader {
     private static final List<String> ROLES = List.of("OWNER", "MANAGER", "INSTRUCTOR");
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.SummaryScopeRequirements || query instanceof SemanticQuery.WeeklyAnalysisRequirements;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.SummaryScopeRequirements.class, SemanticQuery.WeeklyAnalysisRequirements.class);
     }
 
     @Override

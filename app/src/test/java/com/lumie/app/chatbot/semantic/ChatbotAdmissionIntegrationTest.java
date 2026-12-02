@@ -6,6 +6,7 @@ import com.lumie.ai.application.service.ChatbotTurnService;
 import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.tenant.UserContextHolder;
+import com.lumie.ai.domain.exception.AiException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -16,7 +17,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
 
 @Tag("integration")
 class ChatbotAdmissionIntegrationTest extends SemanticApiTestBase {
@@ -60,13 +60,38 @@ class ChatbotAdmissionIntegrationTest extends SemanticApiTestBase {
         }
     }
 
+    @Test
+    void concurrentConversationCreationReplaysTheSameKey() throws Exception {
+        String key = UUID.randomUUID().toString();
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        java.util.concurrent.Callable<Long> create = () -> {
+            ready.countDown();
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                throw new AssertionError("Concurrent fixture did not start");
+            }
+            return asOwner(() -> turns.createConversation(key)).conversationId();
+        };
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(create);
+            var second = executor.submit(create);
+            try {
+                assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            } finally {
+                start.countDown();
+            }
+            assertThat(first.get(20, TimeUnit.SECONDS)).isEqualTo(second.get(20, TimeUnit.SECONDS));
+        }
+    }
+
     private int submit(long conversationId) {
         try {
             var turn = turns.createTurn(conversationId, UUID.randomUUID().toString(), "현재 학생 수", null);
             assertThat(turn.status()).isEqualTo("PENDING");
             return 202;
-        } catch (ResponseStatusException error) {
-            return error.getStatusCode().value();
+        } catch (AiException error) {
+            return error.getErrorCode().getStatus();
         }
     }
 

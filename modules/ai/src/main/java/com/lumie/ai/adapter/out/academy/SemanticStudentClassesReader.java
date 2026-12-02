@@ -18,12 +18,10 @@ import com.lumie.classroom.api.ClassService;
 import com.lumie.student.api.StudentService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class SemanticStudentClassesReader implements SemanticDomainReader {
@@ -45,8 +43,8 @@ public class SemanticStudentClassesReader implements SemanticDomainReader {
     }
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof StudentClasses;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(StudentClasses.class);
     }
 
     @Override
@@ -76,7 +74,6 @@ public class SemanticStudentClassesReader implements SemanticDomainReader {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ, readOnly = true)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope)
                 || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {

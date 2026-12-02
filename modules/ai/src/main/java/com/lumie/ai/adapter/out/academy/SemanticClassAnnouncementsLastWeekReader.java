@@ -19,9 +19,6 @@ import com.lumie.content.api.ContentChatbotService;
 import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,6 +26,7 @@ import java.time.ZoneId;
 import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -39,8 +37,8 @@ public class SemanticClassAnnouncementsLastWeekReader implements SemanticDomainR
     private final AuthService accounts;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof ClassAnnouncementsLastWeek;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(ClassAnnouncementsLastWeek.class);
     }
 
     @Override
@@ -70,7 +68,6 @@ public class SemanticClassAnnouncementsLastWeekReader implements SemanticDomainR
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

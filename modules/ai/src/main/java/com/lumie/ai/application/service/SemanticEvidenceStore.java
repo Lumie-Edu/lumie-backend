@@ -1,7 +1,5 @@
 package com.lumie.ai.application.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lumie.ai.application.dto.SemanticJson;
 import com.lumie.ai.application.dto.response.SemanticExecution.Document;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.dto.request.SemanticQuery;
@@ -16,8 +14,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class SemanticEvidenceStore {
-    private final ObjectMapper mapper;
-    public SemanticEvidenceStore(ObjectMapper mapper) { this.mapper=SemanticJson.strictCopy(mapper); }
     public Optional<Document> load(ChatbotTurn turn) {
         if (turn.getEvidenceJson()==null || turn.getEvidenceJson().isNull()) return Optional.empty();
         if ("output_authorization".equals(turn.getEvidenceJson().path("documentType").asText())) return Optional.empty();
@@ -31,13 +27,13 @@ public final class SemanticEvidenceStore {
         return Optional.of(decode(json,OutputDocument.class));
     }
     private <T> T decode(JsonNode json,Class<T> type) {
-        try { return mapper.convertValue(json,type); }
+        try { return SemanticStorageJson.decode(json, type); }
         catch (IllegalArgumentException error) {
             // Persistence diagnostics never include serialized facts or resource labels.
             throw new AiException(AiErrorCode.INVALID_TOOL);
         }
     }
-    public void write(ChatbotTurn turn,Document document) { turn.replaceEvidence(mapper.valueToTree(document)); }
+    public void write(ChatbotTurn turn,Document document) { turn.replaceEvidence(SemanticStorageJson.encode(document)); }
     public void compactCompleted(ChatbotTurn turn) {
         try {
             if (loadOutput(turn).isPresent()) {
@@ -77,7 +73,7 @@ public final class SemanticEvidenceStore {
                 notice.choices().stream().map(choice -> CanonicalReference.from(choice.resource())).distinct().toList(),notice.authorization())).toList();
         var proof=new OutputDocument(2,"output_authorization",document.generation(),document.tokenDigest(),kind,
                 document.completionId(),document.completionFingerprint(),scopes,notices);
-        turn.completeWithAuthorization(response,mapper.valueToTree(proof),finishedAt);
+        turn.completeWithAuthorization(response,SemanticStorageJson.encode(proof),finishedAt);
     }
     private SemanticQuery.StudentTarget authorizationStudent(SemanticQuery.StudentTarget student) {
         return student==null?null:new SemanticQuery.StudentTarget(null,true,student.className());

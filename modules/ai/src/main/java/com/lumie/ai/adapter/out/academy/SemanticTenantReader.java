@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -27,11 +28,9 @@ public class SemanticTenantReader implements SemanticDomainReader {
     private final TenantService tenants;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof SemanticQuery.CurrentTenantIdentity
-                || query instanceof SemanticQuery.CurrentTenantBranding
-                || query instanceof SemanticQuery.TenantRenameGuard
-                || query instanceof SemanticQuery.TenantDeletionGuard;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(SemanticQuery.CurrentTenantIdentity.class, SemanticQuery.CurrentTenantBranding.class, SemanticQuery.TenantRenameGuard.class,
+                SemanticQuery.TenantDeletionGuard.class);
     }
 
 

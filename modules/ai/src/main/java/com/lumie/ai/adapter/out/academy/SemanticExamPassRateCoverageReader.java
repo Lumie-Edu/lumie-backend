@@ -18,12 +18,10 @@ import com.lumie.exam.api.ExamChatbotService;
 import com.lumie.exam.api.ExamChatbotService.ExamPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -33,8 +31,8 @@ public class SemanticExamPassRateCoverageReader implements SemanticDomainReader 
     private final AuthService accounts;
 
     @Override
-    public boolean supports(SemanticQuery query) {
-        return query instanceof ExamPassRateCoverage;
+    public Set<Class<? extends SemanticQuery>> queryTypes() {
+        return Set.of(ExamPassRateCoverage.class);
     }
 
     @Override
@@ -64,7 +62,6 @@ public class SemanticExamPassRateCoverageReader implements SemanticDomainReader 
     }
 
     @Override
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW, isolation = Isolation.REPEATABLE_READ)
     public Result read(ResolvedPlan plan, AccessScope scope) {
         if (!authorize(plan, scope) || accounts.getActiveUserRole(scope.actorId()).filter(scope.role()::equals).isEmpty()) {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);

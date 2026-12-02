@@ -1,22 +1,16 @@
 package com.lumie.ai.adapter.in.web;
 
-import com.lumie.ai.application.service.ChatbotScheduleConfirmation;
-import com.lumie.ai.application.service.ChatbotStaffTerminationConfirmation;
+import com.lumie.ai.application.service.ChatbotMessageService;
 import com.lumie.ai.application.service.ChatbotTurnService;
-import com.lumie.ai.domain.exception.AiErrorCode;
-import com.lumie.ai.domain.exception.AiException;
-import com.lumie.ai.domain.vo.ScheduleConfirmationCommand;
-import com.lumie.ai.domain.vo.StaffTerminationConfirmationCommand;
-import com.lumie.ai.domain.vo.ClassEnrollmentConfirmationCommand;
-import com.lumie.ai.domain.vo.AnnouncementPublicationConfirmationCommand;
-import com.lumie.ai.application.service.ChatbotAnnouncementPublicationConfirmation;
-import com.lumie.ai.application.service.ChatbotClassEnrollmentConfirmation;
-import com.lumie.ai.application.service.ChatbotReportConfirmation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.net.URI;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -39,31 +33,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class ChatbotController {
 
     private final ChatbotTurnService turns;
-    private final ChatbotScheduleConfirmation scheduleConfirmation;
-    private final ChatbotStaffTerminationConfirmation staffTerminationConfirmation;
-    private final ChatbotClassEnrollmentConfirmation classEnrollmentConfirmation;
-    private final ChatbotReportConfirmation reportConfirmation;
-    private final ChatbotAnnouncementPublicationConfirmation announcementPublication;
+    private final ChatbotMessageService messages;
     private final boolean enabled;
 
     public ChatbotController(
             ChatbotTurnService turns,
-            ChatbotScheduleConfirmation scheduleConfirmation,
-            ChatbotStaffTerminationConfirmation staffTerminationConfirmation,
-            ChatbotClassEnrollmentConfirmation classEnrollmentConfirmation,
-            ChatbotReportConfirmation reportConfirmation,
-            ChatbotAnnouncementPublicationConfirmation announcementPublication,
+            ChatbotMessageService messages,
             @Value("${lumie.ai.chatbot.enabled:false}") boolean enabled) {
         this.turns = turns;
-        this.scheduleConfirmation = scheduleConfirmation;
-        this.staffTerminationConfirmation = staffTerminationConfirmation;
-        this.classEnrollmentConfirmation = classEnrollmentConfirmation;
-        this.reportConfirmation = reportConfirmation;
-        this.announcementPublication = announcementPublication;
+        this.messages = messages;
         this.enabled = enabled;
     }
 
     @PostMapping("/conversations")
+    @ApiResponse(responseCode = "201", description = "Created",
+            headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri-reference")))
     public ResponseEntity<ChatbotTurnService.ConversationResponse> createConversation(
             @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true)
             @RequestHeader("Idempotency-Key") String creationKey) {
@@ -83,7 +67,14 @@ public class ChatbotController {
                 .body(turns.listConversations(page, size));
     }
 
+    @GetMapping("/conversations/{conversationId}")
+    public ResponseEntity<ChatbotTurnService.ConversationResponse> getConversation(@PathVariable Long conversationId) {
+        requireEnabled();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(turns.getConversation(conversationId));
+    }
+
     @DeleteMapping("/conversations/{conversationId}")
+    @ApiResponse(responseCode = "204", description = "No Content", content = @Content)
     public ResponseEntity<Void> deleteConversation(@PathVariable Long conversationId) {
         requireEnabled();
         turns.deleteConversation(conversationId);
@@ -101,36 +92,16 @@ public class ChatbotController {
     }
 
     @PostMapping("/conversations/{conversationId}/turns")
+    @ApiResponse(responseCode = "200", description = "Completed")
+    @ApiResponse(responseCode = "202", description = "Accepted",
+            headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri-reference")))
     public ResponseEntity<ChatbotTurnService.TurnResponse> createTurn(
             @PathVariable Long conversationId,
             @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true)
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody TurnRequest request) {
         requireEnabled();
-        var command = ScheduleConfirmationCommand.parse(request.message());
-        var staffApproval = StaffTerminationConfirmationCommand.parse(request.message());
-        var enrollmentApproval = ClassEnrollmentConfirmationCommand.parse(request.message());
-        var noticeApproval = AnnouncementPublicationConfirmationCommand.parse(request.message());
-        if ((command.isPresent() || staffApproval.isPresent() || enrollmentApproval.isPresent() || noticeApproval.isPresent())
-                && request.selectionHandle() != null) {
-            throw new AiException(AiErrorCode.SEMANTIC_REQUEST_INVALID);
-        }
-        ChatbotTurnService.TurnResponse turn;
-        if (noticeApproval.isPresent()) {
-            turn = announcementPublication.confirm(conversationId, idempotencyKey, noticeApproval.orElseThrow());
-        } else if (enrollmentApproval.isPresent()) {
-            turn = classEnrollmentConfirmation.confirm(conversationId, idempotencyKey, enrollmentApproval.orElseThrow());
-        } else if (staffApproval.isPresent()) {
-            turn = staffTerminationConfirmation.confirm(conversationId, idempotencyKey, staffApproval.orElseThrow());
-        } else if (command.isPresent()) {
-            turn = scheduleConfirmation.confirm(conversationId, idempotencyKey, command.orElseThrow());
-        } else {
-            var report = request.selectionHandle() == null
-                    ? reportConfirmation.handle(conversationId, idempotencyKey, request.message())
-                    : java.util.Optional.<ChatbotTurnService.TurnResponse>empty();
-            turn = report.orElseGet(() -> turns.createTurn(
-                    conversationId, idempotencyKey, request.message(), request.selectionHandle()));
-        }
+        var turn = messages.submit(conversationId, idempotencyKey, request.message(), request.selectionHandle());
         URI location = URI.create("/v1/chatbot/conversations/" + conversationId + "/turns/" + turn.turnId());
         HttpStatus status = "COMPLETED".equals(turn.status())
                 ? HttpStatus.OK : HttpStatus.ACCEPTED;
@@ -150,6 +121,9 @@ public class ChatbotController {
     }
 
     @PostMapping("/conversations/{conversationId}/turns/{turnId}/retry")
+    @ApiResponse(responseCode = "200", description = "Completed")
+    @ApiResponse(responseCode = "202", description = "Accepted",
+            headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri-reference")))
     public ResponseEntity<ChatbotTurnService.TurnResponse> retryTurn(
             @PathVariable Long conversationId,
             @PathVariable Long turnId,
