@@ -197,4 +197,61 @@ class SemanticEvidenceStoreBoundaryTest {
         assertThat(turn.getEvidenceJson().findValue("values")).isNull();
     }
 
+
+    private record ApprovalPreview(SemanticQuery query, Values values, String population,
+            java.util.function.Function<OutputScope, Object> approval, Object expectedTarget) {}
+
+    static java.util.stream.Stream<ApprovalPreview> writePreviews() {
+        var staff = new StaffTerminationTarget(12L, 22L, 6L);
+        var enrollment = new EnrollmentTarget(31L, 32L,
+                new com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget(42L, 7L, "A반"));
+        var report = new ReportTarget(51L, "a".repeat(64));
+        var date = java.time.LocalDate.of(2026, 12, 3);
+        var notice = new ClassCancellationNoticeTarget(42L, "A반", date, "휴강 안내", "휴강 일정을 알립니다.");
+        return java.util.stream.Stream.of(
+                new ApprovalPreview(new SemanticQuery.StaffTerminationPreview("가상 직원"),
+                        new StaffTerminationEvidence(StaffTerminationOutcome.READY, "가상 직원", staff),
+                        "staff_termination_preview", OutputScope::staffTerminationApproval, staff),
+                new ApprovalPreview(new SemanticQuery.ClassEnrollmentPreview("가상 학생", "A반"),
+                        new ClassEnrollmentEvidence(ClassEnrollmentOutcome.READY, "가상 학생", "A반", enrollment),
+                        "class_enrollment_preview", OutputScope::classEnrollmentApproval, enrollment),
+                new ApprovalPreview(new SemanticQuery.ReportGenerationPreview("기말고사"),
+                        new ReportGenerationPreviewEvidence(ReportPreviewOutcome.READY, "기말고사", 2, report),
+                        "report_generation_preview", OutputScope::reportPreviewApproval, report),
+                new ApprovalPreview(new SemanticQuery.ClassCancellationNoticePreview("A반"),
+                        new ClassCancellationNoticeEvidence(ClassCancellationNoticeOutcome.READY, "A반", date, notice),
+                        "class_cancellation_notice_preview", OutputScope::classCancellationNoticeApproval, notice));
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("writePreviews")
+    void writeApprovalRequiresCompleteEvidenceAndBindsTheExactPreparedPlan(ApprovalPreview preview) {
+        var planId = UUID.randomUUID();
+        var evidenceId = UUID.randomUUID();
+        var owner = new AccessScope(7L, 41L, "OWNER", List.of(), List.of(), true);
+        for (boolean complete : List.of(false, true)) {
+            var turn = completed();
+            var result = new Result(preview.query().metric(), preview.query(), preview.population(), List.of(),
+                    preview.values(), owner, Instant.now(), complete);
+            var doc = document("verified-preparation", List.of(planId),
+                    List.of(new Evidence(evidenceId.toString(), planId, "read", 0, result)));
+            store.write(turn, doc);
+            store.compactCompleted(turn);
+            var output = store.loadOutput(turn).orElseThrow().scopes().getFirst();
+            if (complete) {
+                var expected = switch (preview.expectedTarget()) {
+                    case StaffTerminationTarget value -> new StaffTerminationApproval(evidenceId, planId, value);
+                    case EnrollmentTarget value -> new ClassEnrollmentApproval(evidenceId, planId, value);
+                    case ReportTarget value -> new ReportPreviewApproval(planId, value);
+                    case ClassCancellationNoticeTarget value -> new ClassCancellationNoticeApproval(evidenceId, planId, value);
+                    default -> throw new IllegalArgumentException("Unsupported preview target");
+                };
+                assertThat(preview.approval().apply(output)).isEqualTo(expected);
+            } else {
+                assertThat(preview.approval().apply(output)).isNull();
+            }
+            assertThat(turn.getEvidenceJson().findValue("values")).isNull();
+            assertThat(output.authorization().stamp()).isEqualTo(owner.stamp());
+        }
+    }
 }

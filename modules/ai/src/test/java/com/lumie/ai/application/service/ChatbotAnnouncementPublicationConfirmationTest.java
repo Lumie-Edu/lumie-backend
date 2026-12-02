@@ -41,7 +41,7 @@ class ChatbotAnnouncementPublicationConfirmationTest {
     private static final long CONVERSATION = 20;
     private static final long VERSION = 3;
     private static final String KEY = "confirm-notice";
-    private static final String POPULATION = "class_cancellation_preview";
+    private static final String POPULATION = "class_cancellation_notice_preview";
     private final UUID previewId = UUID.randomUUID();
     private final Instant now = Instant.now();
     private final ObjectMapper mapper = new ObjectMapper();

@@ -83,4 +83,60 @@ class SemanticAssignmentReaderTest {
         verify(assignments,never()).getChatbotSubmissionSummary(anyString(),anyLong(),any());
     }
 
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "wrong_total", "duplicate_recipients", "unknown_unsubmitted", "wrong_unsubmitted_count", "outside_scope"
+    })
+    void inconsistentOrOverbroadAssignmentRosterCannotReachStudentLookup(String mismatch) {
+        var instructor = new AccessScope(7, 41, "INSTRUCTOR", List.of(301L), List.of(1L, 3L), true);
+        var plan = plan(true, instructor);
+        var summary = switch (mismatch) {
+            case "wrong_total" -> new AssignmentService.ChatbotSubmissionSummary(3, 1, 33.3, List.of(3L), List.of(1L, 3L));
+            case "duplicate_recipients" -> new AssignmentService.ChatbotSubmissionSummary(2, 1, 50.0, List.of(1L), List.of(1L, 1L));
+            case "unknown_unsubmitted" -> new AssignmentService.ChatbotSubmissionSummary(2, 1, 50.0, List.of(9L), List.of(1L, 3L));
+            case "wrong_unsubmitted_count" -> new AssignmentService.ChatbotSubmissionSummary(2, 1, 50.0, List.of(), List.of(1L, 3L));
+            case "outside_scope" -> new AssignmentService.ChatbotSubmissionSummary(2, 1, 50.0, List.of(9L), List.of(1L, 9L));
+            default -> throw new IllegalArgumentException("Unknown roster case");
+        };
+        when(assignments.getChatbotSubmissionSummary("synthetic-a", 601L, List.of(1L, 3L))).thenReturn(summary);
+        assertThatThrownBy(() -> reader.read(plan, instructor))
+                .isInstanceOf(com.lumie.common.exception.BusinessException.class);
+        verifyNoInteractions(students);
+    }
+
+    @Test
+    void missingStudentNameDoesNotRemoveARecordedNonSubmitter() {
+        var plan = plan(true, owner);
+        when(assignments.getChatbotSubmissionSummary("synthetic-a", 601L, null)).thenReturn(
+                new AssignmentService.ChatbotSubmissionSummary(2, 1, 50.0, List.of(3L), List.of(1L, 3L)));
+        when(students.getStudentsByIds("synthetic-a", List.of(3L))).thenReturn(
+                new StudentService.StudentListData(List.of(), 0, 0, 1));
+        var result = reader.read(plan, owner);
+        assertThat(result.values()).isEqualTo(new SubmissionStats(2, 1, 50.0, List.of(new StudentRow(3L, null, false))));
+        assertThat(reader.render(result)).contains("미제출 1명", "이름 확인 불가");
+    }
+
+    @Test
+    void assignmentDisambiguationPreservesDeadlineWithoutReadingSubmissions() {
+        TenantContextHolder.setTenant("synthetic-a");
+        TenantContextHolder.setTenantId(7L);
+        var query = new SemanticQuery.FindAssignment(new SemanticQuery.Target("가상 과제", false));
+        var one = new AssignmentService.ChatbotAssignmentDescriptor(601L, "가상 과제", List.of(301L), "2026-12-31", null);
+        var two = new AssignmentService.ChatbotAssignmentDescriptor(602L, "가상 과제", List.of(302L), null, "2026-10-01");
+        var state = SemanticContextTransitions.begin(
+                com.lumie.ai.application.dto.response.SemanticConversationState.empty(0), List.of(query));
+        when(assignments.findExactChatbotAssignments("synthetic-a", "가상 과제", null, null)).thenReturn(
+                new AssignmentService.ChatbotAssignmentMatches(List.of(one, two), 2, true),
+                new AssignmentService.ChatbotAssignmentMatches(List.of(one, two), 21, false));
+        var choices = reader.prepare(query, 0, owner, state);
+        assertThat(choices.resolution()).isEqualTo(Resolution.SELECTION);
+        assertThat(choices.choices()).extracting(choice -> choice.resource().disambiguators())
+                .containsExactly(List.of("마감: 2026-12-31"), List.of("등록: 2026-10-01"));
+        var overflow = reader.prepare(query, 0, owner, state);
+        assertThat(overflow.resolution()).isEqualTo(Resolution.LIMITED);
+        assertThat(overflow.choices()).isEmpty();
+        verify(assignments, never()).getChatbotSubmissionSummary(anyString(), anyLong(), any());
+        verifyNoInteractions(students);
+    }
 }

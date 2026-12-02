@@ -147,4 +147,67 @@ class SemanticStudentReaderTest {
         }
         verifyNoInteractions(exams);
     }
+
+    @Test
+    void boundedHistoryKeepsPassFailAndDisclosesThePaginationCap() {
+        var paged = new SemanticStudentReader(students, identities, classes, exams, new SemanticReferenceResolver(), 2);
+        var plan = historyPlan(2);
+        var passing = new ExamService.ChatbotHistoryScore(42L, 501L, "기말", 90, null, true, "PASS_FAIL", null);
+        var failing = new ExamService.ChatbotHistoryScore(42L, 502L, "중간", 70, null, false, "PASS_FAIL", null);
+        var graded = new ExamService.ChatbotHistoryScore(42L, 503L, "정기", 80, 2, null, "GRADED", null);
+        var stored = new ExamService.ChatbotHistoryScore(42L, 504L, "보충", 75, 3, null, "GRADED", null);
+        when(exams.getChatbotStudentHistory("synthetic-a", 42L, null, 2, 2))
+                .thenReturn(new ExamService.ChatbotScoreHistory(List.of(passing, failing), 9, 2, 2, true));
+        when(exams.getChatbotStudentHistory("synthetic-a", 42L, null, 3, 2))
+                .thenReturn(new ExamService.ChatbotScoreHistory(List.of(graded, stored), 9, 3, 2, true));
+        var result = paged.read(plan, owner);
+        var evidence = (StudentScores) result.values();
+        assertThat(result.complete()).isFalse();
+        assertThat(evidence.truncated()).isTrue();
+        assertThat(evidence.scores()).extracting(ScoreRow::examId).containsExactly(501L, 502L, 503L, 504L);
+        assertThat(paged.render(result)).contains("학업 등급 산출 불가 · P", "학업 등급 산출 불가 · NP", "일부이며 안전 조회 한도");
+        verify(exams, never()).getChatbotStudentHistory("synthetic-a", 42L, null, 4, 2);
+    }
+
+    @Test
+    void exactFinalPageCanBeCompleteWithoutReturningAnEarlierPage() {
+        var paged = new SemanticStudentReader(students, identities, classes, exams, new SemanticReferenceResolver(), 2);
+        var plan = historyPlan(3);
+        when(exams.getChatbotStudentHistory("synthetic-a", 42L, null, 3, 2))
+                .thenReturn(new ExamService.ChatbotScoreHistory(List.of(scoreRow(501L, 80)), 7, 3, 2, false));
+        var result = paged.read(plan, owner);
+        var evidence = (StudentScores) result.values();
+        assertThat(result.complete()).isTrue();
+        assertThat(evidence.truncated()).isFalse();
+        assertThat(evidence.scores()).hasSize(1);
+        verify(exams, never()).getChatbotStudentHistory("synthetic-a", 42L, null, 2, 2);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"wrong_page", "wrong_size", "changed_total", "conflicting_score", "missing_row"})
+    void conflictingPageEvidenceCannotBeRenderedAsAnOfficialScoreHistory(String fault) {
+        var paged = new SemanticStudentReader(students, identities, classes, exams, new SemanticReferenceResolver(), 2);
+        var plan = historyPlan(0);
+        when(exams.getChatbotStudentHistory("synthetic-a", 42L, null, 0, 2))
+                .thenReturn(new ExamService.ChatbotScoreHistory(List.of(scoreRow(501L, 80), scoreRow(502L, 90)), 3, 0, 2, true));
+        var nextRows = switch (fault) {
+            case "conflicting_score" -> List.of(scoreRow(501L, 82));
+            case "missing_row" -> List.<ExamService.ChatbotHistoryScore>of();
+            default -> List.of(scoreRow(503L, 70));
+        };
+        when(exams.getChatbotStudentHistory("synthetic-a", 42L, null, 1, 2))
+                .thenReturn(new ExamService.ChatbotScoreHistory(nextRows, fault.equals("changed_total") ? 4 : 3,
+                        fault.equals("wrong_page") ? 0 : 1, fault.equals("wrong_size") ? 50 : 2, false));
+        assertThatThrownBy(() -> paged.read(plan, owner)).isInstanceOf(BusinessException.class);
+    }
+
+    private ResolvedPlan historyPlan(int page) {
+        when(students.findActiveChatbotIdentity(42L)).thenReturn(Optional.of(new StudentService.ActiveStudentIdentity(42L, 1042L)));
+        var query = new SemanticQuery.StudentScores(new SemanticQuery.StudentTarget("김민준", false, null), null, page);
+        return new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(studentRef()), "student_exam_results", owner.stamp());
+    }
+
+    private static ExamService.ChatbotHistoryScore scoreRow(long examId, int score) {
+        return new ExamService.ChatbotHistoryScore(42L, examId, "공식 시험", score, 2, null, "GRADED", null);
+    }
 }

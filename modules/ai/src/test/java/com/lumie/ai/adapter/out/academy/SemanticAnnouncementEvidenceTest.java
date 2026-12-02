@@ -5,6 +5,7 @@ import com.lumie.ai.application.dto.response.SemanticConversationState;
 import com.lumie.ai.application.dto.response.SemanticConversationState.ResolvedPlan;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
 import com.lumie.ai.application.port.out.SemanticDomainReader;
+import com.lumie.ai.application.service.ClassCancellationNoticeTargets;
 import com.lumie.ai.domain.exception.AiException;
 import com.lumie.auth.api.AuthService;
 import com.lumie.classroom.api.ClassService;
@@ -165,6 +166,47 @@ class SemanticAnnouncementEvidenceTest {
         assertThat(limited.complete()).isFalse();
         assertThat(weekly.render(limited)).contains("한국 시간", "주간 공지 50", "일부 공지만")
                 .doesNotContain("주간 공지 51");
+    }
+
+    @Test
+    void cancellationPreviewRequiresCurrentRoleAndAnUnambiguousClass() {
+        var preview = new SemanticClassCancellationNoticePreviewReader(new ClassCancellationNoticeTargets(classes), accounts);
+        var query = new SemanticQuery.ClassCancellationNoticePreview(CLASS);
+        var state = SemanticConversationState.empty(0);
+        assertThat(preview.prepare(query, 0, owner, state).resolution()).isEqualTo(Resolution.READY);
+        assertThat(preview.prepare(query, 0, instructor, state).resolution()).isEqualTo(Resolution.LIMITED);
+        assertThatThrownBy(() -> preview.prepare(new SemanticQuery.ClassCancellationNoticePreview(null), 0, owner, state))
+                .isInstanceOf(AiException.class);
+        when(accounts.getActiveUserRole(ACTOR)).thenReturn(Optional.of("INSTRUCTOR"));
+        assertThatThrownBy(() -> lookup(preview, query, "class_cancellation_notice_preview")).isInstanceOf(AiException.class);
+        verifyNoInteractions(classes, content);
+
+        when(accounts.getActiveUserRole(ACTOR)).thenReturn(Optional.of("OWNER"));
+        when(classes.findExactChatbotClasses(TENANT, CLASS, null)).thenReturn(new ChatbotClassMatches(List.of(), 0), classMatches(2));
+        var absent = lookup(preview, query, "class_cancellation_notice_preview");
+        assertThat(absent.complete()).isFalse();
+        assertThat(preview.render(absent)).contains("반을 찾지 못했습니다");
+        var ambiguous = lookup(preview, query, "class_cancellation_notice_preview");
+        assertThat(ambiguous.complete()).isFalse();
+        assertThat(preview.render(ambiguous)).contains("여러 개");
+    }
+
+    @Test
+    void cancellationDateAndAudienceFollowTheSeoulCalendarForTheExactClass() {
+        when(classes.findExactChatbotClasses(TENANT, CLASS, null)).thenReturn(classMatches(1));
+        var targets = new ClassCancellationNoticeTargets(classes);
+        var beforeMidnight = targets.resolve(CLASS, Instant.parse("2026-12-02T14:59:59Z"));
+        var afterMidnight = targets.resolve(CLASS, Instant.parse("2026-12-02T15:00:00Z"));
+        assertThat(beforeMidnight.target().cancellationDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 3));
+        assertThat(afterMidnight.target().cancellationDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 4));
+        assertThat(afterMidnight.target().classId()).isEqualTo(CLASS_ID);
+
+        var preview = new SemanticClassCancellationNoticePreviewReader(targets, accounts);
+        var result = lookup(preview, new SemanticQuery.ClassCancellationNoticePreview(CLASS), "class_cancellation_notice_preview");
+        var payload = (ClassCancellationNoticeEvidence) result.values();
+        assertThat(payload.target().cancellationDate()).isEqualTo(result.asOf().atZone(SEOUL).toLocalDate().plusDays(1));
+        assertThat(preview.render(result)).contains("A반에만 공개할", "미리보기", payload.target().cancellationDate().toString());
+        verifyNoInteractions(content);
     }
 
     private static ChatbotClassMatches classMatches(long total) {

@@ -103,7 +103,7 @@ class SemanticAnswerRendererTest {
     void exposesAWriteConfirmationOnlyForAnUnambiguousCompletePreview() {
         var query = new SemanticQuery.ClassCancellationNoticePreview("A반");
         var previewId = UUID.randomUUID();
-        var plan = new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), "class_cancellation_preview", owner.stamp());
+        var plan = new ResolvedPlan(UUID.randomUUID(), 0, query, List.of(), "class_cancellation_notice_preview", owner.stamp());
         var date = LocalDate.of(2026, 12, 2);
         var target = new ClassCancellationNoticeTarget(15L, "A반", date, "제목", "내용");
         var ready = new ClassCancellationNoticeEvidence(ClassCancellationNoticeOutcome.READY, "A반", date, target);

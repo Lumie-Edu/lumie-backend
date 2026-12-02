@@ -56,6 +56,35 @@ class SemanticContextTransitionsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void maximumAndGradeScaleFollowUpsCannotOverwriteTheOriginalScoreOrExam() {
+        var namedExam = new SemanticQuery.Target("기말고사", false);
+        var boundExam = new Binding(examSlot, new Resource(Kind.EXAM, 42L, "기말고사", List.of()));
+        var incomplete = new SemanticQuery.ExamGradeProjection(namedExam, SemanticQuery.GradingType.ABSOLUTE, 5, 80, null);
+        var waiting = waitForCondition(SemanticConversationState.empty(0), incomplete, List.of(boundExam),
+                Scope.CURRENT, SemanticPendingField.MAX_SCORE);
+        var satisfied = new SemanticQuery.ExamGradeProjection(namedExam, SemanticQuery.GradingType.ABSOLUTE, 5, 80, 100);
+        assertThat(resume(waiting, List.of(satisfied), Scope.UNSPECIFIED).activeTask()).containsExactly(satisfied);
+        assertThat(resume(waiting, List.of(satisfied), Scope.UNSPECIFIED).selectedRefs()).containsExactly(boundExam);
+        assertThatThrownBy(() -> resume(waiting, List.of(new SemanticQuery.ExamGradeProjection(
+                namedExam, SemanticQuery.GradingType.ABSOLUTE, 5, 90, 100)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        var unknownScale = new SemanticQuery.ExamGradeProjection(namedExam, SemanticQuery.GradingType.RELATIVE, null, 90, 100);
+        var scale = waitForCondition(SemanticConversationState.empty(0), unknownScale, List.of(boundExam),
+                Scope.CURRENT, SemanticPendingField.SCALE);
+        var nine = new SemanticQuery.ExamGradeProjection(namedExam, SemanticQuery.GradingType.RELATIVE, 9, 90, 100);
+        assertThat(resume(scale, List.of(nine), Scope.CURRENT).activeTask()).containsExactly(nine);
+        assertThatThrownBy(() -> resume(scale, List.of(new SemanticQuery.ExamGradeProjection(
+                namedExam, SemanticQuery.GradingType.ABSOLUTE, 9, 90, 100)), Scope.CURRENT))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        var contextOnly = new SemanticQuery.ExamGradeProjection(new SemanticQuery.Target(null, true),
+                SemanticQuery.GradingType.RELATIVE, null, 90, 100);
+        assertThatThrownBy(() -> waitForCondition(SemanticConversationState.empty(0), contextOnly,
+                List.of(boundExam), Scope.CURRENT, SemanticPendingField.SCALE)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void pendingStatisticsConditionCannotChangeTheAuthorizedCohort() {
         var exam=new SemanticQuery.Target("E1",false);
         var group=new SemanticQuery.Target("A반",false);

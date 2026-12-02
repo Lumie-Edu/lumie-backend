@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -134,6 +135,54 @@ class ChatbotClassEnrollmentConfirmationTest {
 
         assertThatThrownBy(() -> service.confirm(CONVERSATION, "request", previewId)).isInstanceOf(AiException.class);
         verify(classes).enrollConfirmed(classroom, STUDENT);
+        verify(turns, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void approvedChangeReturnsOneReceiptAndCannotBeRepeatedOrReassigned() {
+        when(targets.resolve(query)).thenReturn(ready(target));
+        when(students.lockActiveStudentAccountLink(STUDENT, ACCOUNT)).thenReturn(true);
+        when(classes.enrollConfirmed(classroom, STUDENT)).thenReturn(true);
+        var receipt = new java.util.concurrent.atomic.AtomicReference<ChatbotTurn>();
+        when(turns.findByConversationIdAndIdempotencyKey(CONVERSATION, "confirmed"))
+                .thenAnswer(call -> Optional.ofNullable(receipt.get()));
+        when(turns.saveAndFlush(any())).thenAnswer(call -> {
+            ChatbotTurn saved = call.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 101L);
+            receipt.set(saved);
+            return saved;
+        });
+
+        var approved = service.confirm(CONVERSATION, "confirmed", previewId);
+        assertThat(approved.turnId()).isEqualTo(101L);
+        assertThat(approved.duplicate()).isFalse();
+        assertThat(approved.response().path("templateCode").asText()).isEqualTo("class_enrollment_confirmed");
+        verify(states).write(conversation, VERSION, SemanticConversationState.empty(VERSION));
+
+        var replay = service.confirm(CONVERSATION, "confirmed", previewId);
+        assertThat(replay.duplicate()).isTrue();
+        assertThat(replay.response()).isEqualTo(approved.response());
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "confirmed", UUID.randomUUID()))
+                .isInstanceOf(AiException.class);
+        UserContextHolder.setUserRole(Role.INSTRUCTOR);
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "confirmed", previewId))
+                .isInstanceOf(AiException.class);
+        var ordered = org.mockito.Mockito.inOrder(students, classes, turns);
+        ordered.verify(students).lockActiveStudentAccountLink(STUDENT, ACCOUNT);
+        ordered.verify(classes).enrollConfirmed(classroom, STUDENT);
+        ordered.verify(turns).saveAndFlush(any());
+        verify(turns).saveAndFlush(any());
+    }
+
+    @Test
+    void proofMustStillBelongToALiveOwnedConversation() {
+        conversation.renewExpiration(now.minusSeconds(1));
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "valid", previewId))
+                .isInstanceOf(AiException.class);
+        when(conversations.findByIdAndOwnerIdForUpdate(CONVERSATION, OWNER)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.confirm(CONVERSATION, "valid", previewId))
+                .isInstanceOf(AiException.class);
+        verifyNoInteractions(targets, students, classes);
         verify(turns, never()).saveAndFlush(any());
     }
 

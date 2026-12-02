@@ -128,4 +128,54 @@ class SemanticClassReaderTest {
         assertThat(reader.authorizeTarget(query,ref,scope)).isFalse();
         verifyNoInteractions(classes,students);
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"wrong_count", "duplicate_ids", "missing_link", "unrelated_link", "missing_account"})
+    void inconsistentCohortOrAccountLinksNeverReachNameLookup(String fault) {
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0);
+        var reference = new Binding(new PendingSlot(0, Slot.CLASS, 0), new Resource(Kind.CLASS, 301, "A반", List.of()));
+        var plan = plan(query, List.of(reference), "current_class_members");
+        when(classes.getChatbotClass("synthetic-a", 301L)).thenReturn(
+                Optional.of(new ClassService.ClassData(301L, "A반", 7L, null, null, null)));
+        var expected = List.of(7L, 8L);
+        var cohort = switch (fault) {
+            case "wrong_count" -> new ClassService.CurrentStudentCohort(expected, 3);
+            case "duplicate_ids" -> new ClassService.CurrentStudentCohort(List.of(7L, 7L), 2);
+            default -> new ClassService.CurrentStudentCohort(expected, 2);
+        };
+        when(classes.getChatbotCurrentCohort("synthetic-a", List.of(301L), null)).thenReturn(cohort);
+        var firstLink = new StudentService.StudentAccountLink(7L, 17L);
+        if (!fault.equals("wrong_count") && !fault.equals("duplicate_ids")) {
+            var links = switch (fault) {
+                case "missing_link" -> List.of(firstLink);
+                case "unrelated_link" -> List.of(firstLink, new StudentService.StudentAccountLink(99L, 199L));
+                case "missing_account" -> List.of(firstLink, new StudentService.StudentAccountLink(8L, null));
+                default -> throw new IllegalArgumentException("Unknown cohort case");
+            };
+            when(students.findAccountLinksByStudentIds(expected)).thenReturn(links);
+        }
+        assertThatThrownBy(() -> reader.read(plan, owner))
+                .isInstanceOf(com.lumie.common.exception.BusinessException.class);
+        verifyNoInteractions(accounts);
+    }
+
+    @Test
+    void permittedInstructorCountUsesOnlyTheScopedCohortAndNeverReadsNames() {
+        var instructor = new AccessScope(7, 41, "INSTRUCTOR", List.of(301L), List.of(7L, 8L), true);
+        var query = new SemanticQuery.ClassMembers(new SemanticQuery.Target("A반", false), 0, true);
+        var reference = new Binding(new PendingSlot(0, Slot.CLASS, 0), new Resource(Kind.CLASS, 301, "A반", List.of()));
+        var base = plan(query, List.of(reference), "current_class_members");
+        var authorized = new ResolvedPlan(base.id(), 0, query, base.resources(), base.population(), instructor.stamp());
+        when(classes.getChatbotClass("synthetic-a", 301L)).thenReturn(
+                Optional.of(new ClassService.ClassData(301L, "A반", 7L, null, null, null)));
+        when(classes.getChatbotCurrentCohort("synthetic-a", List.of(301L), List.of(7L, 8L)))
+                .thenReturn(new ClassService.CurrentStudentCohort(List.of(7L), 1));
+
+        var result = reader.read(authorized, instructor);
+        assertThat(result.values()).isEqualTo(new Count(1));
+        assertThat(result.authorization().studentIds()).containsExactly(7L);
+        assertThat(reader.render(result)).contains("현재 허용된 A반", "1명");
+        verify(classes, never()).countChatbotCurrentStudents(anyString(), anyList());
+        verifyNoInteractions(accounts, students);
+    }
 }

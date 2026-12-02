@@ -1,6 +1,8 @@
 package com.lumie.ai.application.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lumie.ai.application.service.ChatbotTurnService.EvidenceResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.exception.AiException;
@@ -185,6 +187,88 @@ class LegacyChatbotScopeTest {
                     .containsEntry("truncated", page == 3);
             assertThat((List<?>) pageResult.data().get("students")).hasSize(50);
         }
+    }
+
+    @Test
+    void assignmentHistoryRequiresProofOfTheCurrentInstructorClassAndAllVisibleRecipients() {
+        seedInstructor();
+        var subject = turn("미제출 학생은?");
+        String scope = "assignment recipient roster";
+        JsonNode stored = mapper.valueToTree(Map.of("scope", scope, "text", ACTIVE.studentName()));
+        assertRestricted(subject, stored);
+
+        storeProof(subject, "official exam results", Map.of("classId", 11L));
+        assertRestricted(subject, stored);
+
+        storeProof(subject, scope, Map.of("instructorScope", true, "visibilityStudentIds", List.of(21L)));
+        assertRestricted(subject, stored);
+        storeProof(subject, scope, Map.of("classId", 12L, "instructorScope", true, "visibilityStudentIds", List.of(21L)));
+        assertRestricted(subject, stored);
+        storeProof(subject, scope, Map.of("classId", 11L, "instructorScope", false, "visibilityStudentIds", List.of(21L)));
+        assertRestricted(subject, stored);
+        storeProof(subject, scope, Map.of("classId", 11L, "instructorScope", true));
+        assertRestricted(subject, stored);
+        storeProof(subject, scope, Map.of("classId", 11L, "instructorScope", true, "visibilityStudentIds", List.of(21L, 23L)));
+        assertRestricted(subject, stored);
+
+        storeProof(subject, scope, Map.of("classId", 11L, "instructorScope", true, "visibilityStudentIds", List.of(21L)));
+        assertThat(legacy.history(subject, OWNER, INSTRUCTOR, stored).response()).isEqualTo(stored);
+        when(students.getStudentsByIds(TENANT, List.of(21L, 22L))).thenReturn(studentList(List.of(WITHDRAWN)));
+        assertRestricted(subject, stored);
+    }
+
+    @Test
+    void expiredCandidateMappingsAndFormerClassmatesCannotReappearInHistory() {
+        seedInstructor();
+        var subject = turn("동명이인 학생 찾아 줘");
+        subject.getConversation().updateContext(mapper.valueToTree(Map.of("candidateMappings", List.of(
+                Map.of("resourceId", 21L, "handle", "current"),
+                Map.of("resourceId", 22L, "handle", "withdrawn"),
+                Map.of("resourceId", 23L, "handle", "outside")))));
+        JsonNode stored = mapper.valueToTree(Map.of(
+                "scope", "authorized active students", "asOf", now.toString(),
+                "choices", List.of(Map.of("handle", "current", "name", ACTIVE.studentName()),
+                        Map.of("handle", "withdrawn", "name", WITHDRAWN.studentName()),
+                        Map.of("handle", "outside", "name", OUTSIDE.studentName()),
+                        Map.of("handle", "replaced-candidate", "name", "이전 후보"))));
+        JsonNode result = legacy.history(subject, OWNER, INSTRUCTOR, stored).response();
+        assertThat(result.path("choices").size()).isOne();
+        assertThat(result.path("choices").get(0).path("handle").asText()).isEqualTo("current");
+        assertThat(result.path("text").asText()).contains(ACTIVE.studentName(), "KST")
+                .doesNotContain(WITHDRAWN.studentName(), OUTSIDE.studentName(), "이전 후보");
+
+        subject.getConversation().updateContext(mapper.createObjectNode());
+        assertThat(legacy.history(subject, OWNER, INSTRUCTOR, stored).response().path("choices").isEmpty()).isTrue();
+    }
+
+    @Test
+    void oldCountAndRosterAreReauthorizedAgainstCurrentEnrollment() {
+        seedInstructor();
+        var subject = turn("담당 학생은?");
+        String scope = "students in assigned active classes";
+        JsonNode count = mapper.valueToTree(Map.of("scope", scope, "count", 3));
+        var recounted = legacy.history(subject, OWNER, INSTRUCTOR, count).response();
+        assertThat(recounted.path("count").asInt()).isOne();
+
+        JsonNode roster = mapper.valueToTree(Map.of("scope", scope, "items", List.of(
+                Map.of("id", 21L, "studentName", ACTIVE.studentName()),
+                Map.of("id", 22L, "studentName", WITHDRAWN.studentName()),
+                Map.of("id", 23L, "studentName", OUTSIDE.studentName()))));
+        var filtered = legacy.history(subject, OWNER, INSTRUCTOR, roster).response();
+        assertThat(filtered.path("items").size()).isOne();
+        assertThat(filtered.path("text").asText()).isEqualTo(ACTIVE.studentName());
+        assertRestricted(subject, mapper.valueToTree(Map.of("scope", scope, "text", "재검증할 원본 행이 없음")));
+        assertRestricted(subject, mapper.valueToTree(Map.of("scope", "official exam results", "count", 3)));
+    }
+
+    private void storeProof(ChatbotTurn subject, String scope, Map<String, Object> data) {
+        subject.replaceEvidence(mapper.valueToTree(new EvidenceResponse("roster", "success", "complete", scope, now, data)));
+    }
+
+    private void assertRestricted(ChatbotTurn subject, JsonNode stored) {
+        var response = legacy.history(subject, OWNER, INSTRUCTOR, stored).response();
+        assertThat(response.path("templateCode").asText()).isEqualTo("limited");
+        assertThat(response.toString()).doesNotContain(ACTIVE.studentName(), OUTSIDE.studentName());
     }
 
     private void seedInstructor() {
