@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Tag("integration")
 class StudentWithdrawalHistoryDatabaseTest extends SemanticApiTestBase {
@@ -21,7 +20,7 @@ class StudentWithdrawalHistoryDatabaseTest extends SemanticApiTestBase {
     private final StudentService students;
     private final AuthService accounts;
 
-    StudentWithdrawalHistoryDatabaseTest(@Autowired StudentCommandService commands, StudentService students, AuthService accounts) {
+    StudentWithdrawalHistoryDatabaseTest(StudentCommandService commands, StudentService students, AuthService accounts) {
         this.commands = commands;
         this.students = students;
         this.accounts = accounts;

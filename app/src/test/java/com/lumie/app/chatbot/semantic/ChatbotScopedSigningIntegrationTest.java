@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -14,7 +13,7 @@ class ChatbotScopedSigningIntegrationTest extends SemanticApiTestBase {
     static final String KEY = "synthetic-assistant-dedicated-signing-key";
     private final MockMvc mvc;
 
-    ChatbotScopedSigningIntegrationTest(@Autowired MockMvc mvc) {
+    ChatbotScopedSigningIntegrationTest(MockMvc mvc) {
         this.mvc = mvc;
     }
 

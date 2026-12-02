@@ -16,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.server.ResponseStatusException;
 
 @Tag("integration")
@@ -24,7 +23,7 @@ class ChatbotAdmissionIntegrationTest extends SemanticApiTestBase {
     private static final int CONCURRENT_REQUESTS = 6;
     private final ChatbotTurnService turns;
 
-    ChatbotAdmissionIntegrationTest(@Autowired ChatbotTurnService turns) {
+    ChatbotAdmissionIntegrationTest(ChatbotTurnService turns) {
         this.turns = turns;
     }
 

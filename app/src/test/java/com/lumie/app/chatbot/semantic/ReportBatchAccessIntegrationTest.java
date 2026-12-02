@@ -20,7 +20,6 @@ import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -39,7 +38,7 @@ class ReportBatchAccessIntegrationTest extends SemanticApiTestBase {
     @MockitoBean
     private OmrStoragePort storage;
 
-    ReportBatchAccessIntegrationTest(@Autowired MockMvc mvc, AuthSessionService auth, SessionConfig sessions) {
+    ReportBatchAccessIntegrationTest(MockMvc mvc, AuthSessionService auth, SessionConfig sessions) {
         this.mvc = mvc;
         this.auth = auth;
         this.sessions = sessions;

@@ -4,6 +4,7 @@ import com.lumie.app.LumieApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.TestConstructor;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.lifecycle.Startables;
@@ -11,6 +12,7 @@ import org.testcontainers.lifecycle.Startables;
 /** Real domain services, migrations, restricted pools, authentication and internal HMAC. */
 @SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 abstract class SemanticApiTestBase {
     static final String HMAC_SECRET = "semantic-acceptance-only-secret-32-bytes";
     static final SemanticFixtureDatabase DATABASE = migratedDatabase();

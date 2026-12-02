@@ -5,14 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 /** Infrastructure prerequisite only; does not duplicate a user acceptance scenario. */
 @Tag("integration")
 class SemanticApiInfrastructureTest extends SemanticApiTestBase {
     private final DataSource dataSource;
 
-    SemanticApiInfrastructureTest(@Autowired DataSource dataSource) { this.dataSource = dataSource; }
+    SemanticApiInfrastructureTest(DataSource dataSource) { this.dataSource = dataSource; }
 
     @Test void realApplicationStartsWithMigratedRestrictedPool() throws Exception {
         try (var connection = dataSource.getConnection(); var statement = connection.createStatement();

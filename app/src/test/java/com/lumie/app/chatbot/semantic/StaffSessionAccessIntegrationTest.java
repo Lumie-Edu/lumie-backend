@@ -20,7 +20,6 @@ import com.lumie.staff.api.StaffTerminationService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -37,7 +36,7 @@ class StaffSessionAccessIntegrationTest extends SemanticApiTestBase {
     private final StaffService staff;
     private final StaffTerminationService termination;
 
-    StaffSessionAccessIntegrationTest(@Autowired MockMvc mvc, AuthSessionService auth, SessionConfig sessions,
+    StaffSessionAccessIntegrationTest(MockMvc mvc, AuthSessionService auth, SessionConfig sessions,
                                       StaffService staff, StaffTerminationService termination) {
         this.mvc = mvc;
         this.auth = auth;
