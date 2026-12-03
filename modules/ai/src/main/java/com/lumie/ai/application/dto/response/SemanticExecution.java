@@ -473,7 +473,17 @@ public final class SemanticExecution {
         public IdentityHintsView { hints=List.copyOf(hints); }
     }
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Answer(int semanticVersion,String templateCode,String text,String scope,Instant asOf,Long count,List<StudentRow> items,List<ChoiceView> choices) {
-        public Answer { if (items!=null) items=List.copyOf(items); if (choices!=null) choices=List.copyOf(choices); }
+    public record Answer(int semanticVersion,String templateCode,String text,String scope,Instant asOf,Long count,
+                         List<StudentRow> items,List<ChoiceView> choices,List<ChatbotVisual> visuals) {
+        public Answer(int semanticVersion,String templateCode,String text,String scope,Instant asOf,Long count,
+                      List<StudentRow> items,List<ChoiceView> choices) {
+            this(semanticVersion,templateCode,text,scope,asOf,count,items,choices,null);
+        }
+
+        public Answer {
+            if (items!=null) items=List.copyOf(items);
+            if (choices!=null) choices=List.copyOf(choices);
+            visuals=visuals==null || visuals.isEmpty() ? null : List.copyOf(visuals);
+        }
     }
 }

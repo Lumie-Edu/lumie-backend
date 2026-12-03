@@ -174,7 +174,10 @@ final class SemanticAnswerRenderer {
         Long count=document.evidence().size()==1 && document.evidence().getFirst().result().values() instanceof Count value ? value.count() : null;
         List<StudentRow> items=document.evidence().size()==1 && document.evidence().getFirst().result().values() instanceof Students rows ? rows.students() : null;
         var choices=choiceViews(document.notices());
-        return new Answer(2,"facts",text,document.evidence().size()==1 ? document.evidence().getFirst().result().population() : "multiple_read_facts",asOf,count,items,choices.isEmpty()?null:choices);
+        var visuals = document.evidence().stream().map(Evidence::result)
+                .flatMap(result -> ChatbotVisualComposer.compose(result, metricLabel(result.query())).stream()).toList();
+        return new Answer(2,"facts",text,document.evidence().size()==1 ? document.evidence().getFirst().result().population() : "multiple_read_facts",
+                asOf,count,items,choices.isEmpty()?null:choices,visuals);
     }
     private String metricLabel(SemanticQuery query) {
         return switch(query) {

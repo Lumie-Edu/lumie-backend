@@ -226,6 +226,38 @@ class SemanticAnswerRendererTest {
         assertThat(result.choices()).isNull();
     }
 
+    @Test
+    void visualizesOnlyVerifiedFactsAndKeepsTheTextFallback() {
+        var exam = new SemanticQuery.ExamStatistics(new SemanticQuery.Target("모의고사", false), List.of(), null);
+        var students = new SemanticQuery.ActiveList(true, 0);
+        var examFact = new Result(exam.metric(), exam, "exam", List.of(),
+                new ExamStats(3, 83.0, List.of(new ScoreBand("80–89", 2, 66.7), new ScoreBand("90–100", 1, 33.3))),
+                owner, asOf, true);
+        var roster = new Result(students.metric(), students, "roster", List.of(),
+                new Students(List.of(new StudentRow(123L, "테스트 학생", true)), 1, 0, 0, 50, false, false),
+                owner, asOf, true);
+        var answer = renderer.render(document(List.of(
+                new Evidence("exam", UUID.randomUUID(), "exam", 0, examFact),
+                new Evidence("roster", UUID.randomUUID(), "roster", 1, roster)), List.of()),
+                Template.EVIDENCE, List.of());
+        var visuals = SemanticStorageJson.encode(answer).path("visuals");
+
+        assertThat(answer.text()).contains("확인된 조회 결과", "조회 기준");
+        assertThat(visuals.size()).isEqualTo(5);
+        assertThat(visuals.path(0).path("type").asText()).isEqualTo("metrics");
+        assertThat(visuals.path(1).path("points").path(0).path("value").asInt()).isEqualTo(2);
+        assertThat(visuals.path(2).path("rows").path(1).path(2).asText()).isEqualTo("33.3%");
+        assertThat(visuals.path(3).path("metrics").path(0).path("value").asText()).isEqualTo("1명");
+        assertThat(visuals.path(4).path("rows").path(0).path(0).asText()).isEqualTo("테스트 학생");
+        assertThat(visuals.toString()).doesNotContain("123");
+    }
+
+    @Test
+    void leavesClarificationsAndUnavailableEvidenceWithoutVisuals() {
+        var clarification = renderer.conditionClarification(SemanticPendingField.SCORE);
+        assertThat(SemanticStorageJson.encode(clarification).has("visuals")).isFalse();
+    }
+
     private static Document document(List<Evidence> facts, List<Notice> notices) {
         return new Document(2, 1, "0".repeat(64), UUID.randomUUID(), 0, "fixture-prepared",
                 facts.stream().map(Evidence::planId).toList(), facts, null, null, notices);
