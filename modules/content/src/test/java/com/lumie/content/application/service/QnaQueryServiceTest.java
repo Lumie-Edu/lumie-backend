@@ -69,6 +69,24 @@ class QnaQueryServiceTest {
     }
 
     @Test
+    void pagedStaffAndStudentListsForwardThePageQuery() {
+        var pageable = PageQuery.of(0, 20, List.of());
+        given(qnaBoardRepository.findByQnaUserId(100L, pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+        given(qnaBoardRepository.findByIsAnsweredFalse(pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+        given(qnaBoardRepository.searchByUser(100L, "질문", true, pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+
+        assertThat(queryService.listQnasByUser(100L, pageable).items()).isEmpty();
+        assertThat(queryService.listUnansweredQnas(pageable).items()).isEmpty();
+
+        UserContextHolder.setUserRole(Role.STUDENT);
+        UserContextHolder.setUserId(100L);
+        assertThat(queryService.listMyQnas("질문", true, pageable).items()).isEmpty();
+    }
+
+    @Test
     @DisplayName("목록에서 작성자 학생을 찾을 수 없으면 '삭제된 학생'으로 반환한다")
     void listQnas_deletedStudentName() {
         QnaBoard qna = qna(1L, 100L);

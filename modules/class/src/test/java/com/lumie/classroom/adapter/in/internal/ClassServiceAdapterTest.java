@@ -49,6 +49,33 @@ class ClassServiceAdapterTest {
     }
 
     @Test
+    void studentAndAllClassLookupsReturnPagedResults() {
+        TenantContextHolder.setTenant("target-tenant");
+        TenantContextHolder.setTenantId(1L);
+        given(classQueryService.getClassesByStudent(org.mockito.ArgumentMatchers.eq(20L),
+                org.mockito.ArgumentMatchers.any())).willAnswer(invocation -> {
+                    PageQuery page = invocation.getArgument(1);
+                    assertThat(page.page()).isZero();
+                    assertThat(page.size()).isEqualTo(10);
+                    return PageResult.of(List.of(), page, 0);
+                });
+        var students = classServiceAdapter.getClassesByStudent("target-tenant", 20L, 0, 10);
+        assertThat(students.classes()).isEmpty();
+        assertThat(students.totalCount()).isZero();
+
+        given(classQueryService.listClasses(org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any())).willAnswer(invocation -> {
+                    PageQuery page = invocation.getArgument(2);
+                    assertThat(page.page()).isEqualTo(1);
+                    assertThat(page.size()).isEqualTo(5);
+                    return PageResult.of(List.of(), page, 0);
+                });
+        var all = classServiceAdapter.getAllClasses("target-tenant", 1, 5);
+        assertThat(all.classes()).isEmpty();
+        assertThat(all.totalCount()).isZero();
+    }
+
+    @Test
     void enrollmentLookups_setAndRestoreFullTenantContext() {
         TenantContextHolder.setTenant("original-tenant");
         TenantContextHolder.setTenantId(99L);

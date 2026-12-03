@@ -262,6 +262,49 @@ class AssignmentQueryServiceTest {
         assertThat(response.gradeValue()).isNull();
     }
 
+    @Test
+    void getStudentGradesReturnsAnEmptyPageWhenNoRecipientsExist() throws Exception {
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(buildAssignment(1L)));
+        given(recipientRepository.findByAssignmentId(1L)).willReturn(List.of());
+
+        var result = queryService.getStudentGrades(1L, null, null, null, null, pageable);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.total()).isZero();
+    }
+
+    @Test
+    void getStudentGradesSupportsScoreDateAndDefaultSorts() throws Exception {
+        Assignment assignment = buildAssignment(1L);
+        AssignmentRecipient first = AssignmentRecipient.create(1L, 42L);
+        AssignmentRecipient second = AssignmentRecipient.create(1L, 43L);
+        setField(first, "id", 100L);
+        setField(second, "id", 101L);
+        AssignmentSubmission low = AssignmentSubmission.createForRecipient(1L, 42L, 100L);
+        low.submitExam(java.util.Map.of("1", "1"), 1000L, 40);
+        AssignmentSubmission high = AssignmentSubmission.createForRecipient(1L, 43L, 101L);
+        high.submitExam(java.util.Map.of("1", "2"), 1001L, 80);
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(assignment));
+        given(recipientRepository.findByAssignmentId(1L)).willReturn(List.of(first, second));
+        given(studentService.getStudentsByIds("test-tenant", List.of(42L, 43L)))
+                .willReturn(new StudentService.StudentListData(List.of(), 0, 0, 0));
+        given(classService.getEnrolledClassesForStudents("test-tenant", List.of(42L, 43L))).willReturn(List.of());
+        given(examService.getStudentGradesForAssignment("test-tenant", 10L)).willReturn(List.of());
+        given(submissionRepository.findAllByAssignmentId(1L)).willReturn(List.of(low, high));
+
+        var scoreOrder = PageQuery.of(0, 20,
+                List.of(new PageQuery.Order("totalScore", PageQuery.Direction.DESC)));
+        var scoreResults = queryService.getStudentGrades(1L, null, null, null, null, scoreOrder);
+        assertThat(scoreResults.items()).extracting(row -> row.score()).containsExactly(80, 40);
+
+        var dateOrder = PageQuery.of(0, 20,
+                List.of(new PageQuery.Order("submittedAt", PageQuery.Direction.ASC)));
+        assertThat(queryService.getStudentGrades(1L, null, null, null, null, dateOrder).items()).hasSize(2);
+        assertThat(queryService.getStudentGrades(1L, null, null, null, null,
+                PageQuery.of(0, 20, List.of())).items()).hasSize(2);
+    }
+
     private void stubCurrentResults() {
         given(examService.getResultsForAssignment(eq("test-tenant"), any()))
                 .willReturn(java.util.Map.of(90L, new ExamService.AssignmentResultData(

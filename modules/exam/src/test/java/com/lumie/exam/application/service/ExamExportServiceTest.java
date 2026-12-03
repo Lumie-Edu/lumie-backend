@@ -141,6 +141,18 @@ class ExamExportServiceTest {
     }
 
     @Test
+    void prepareCsvForExamAcceptsNoRequestedSort() throws Exception {
+        Exam exam = ExamFixtures.aGradedExam(2);
+        ReflectionTestUtils.setField(exam, "id", 1L);
+        given(examRepository.findById(1L)).willReturn(Optional.of(exam));
+        given(resultRepository.findByExamId(1L)).willReturn(List.of());
+
+        var csv = service.prepareCsvForExam(1L, null, null, null, null);
+
+        assertThat(csv.rows()).isEmpty();
+    }
+
+    @Test
     @DisplayName("prepareCsvForExam: P/NP의 과거 숫자 등급 대신 합불 판정을 내보낸다")
     void prepareCsvForExam_passFailUsesPassStatusInsteadOfLegacyGrade() throws Exception {
         Exam exam = Exam.create("단어 시험", ExamCategory.PASS_FAIL, GradingType.ABSOLUTE,

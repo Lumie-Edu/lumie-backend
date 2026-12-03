@@ -92,7 +92,15 @@ jobs:
             --rename academy_assistant=chatbot --rename academy.assistant=chatbot \
             --rename academyassistant=chatbot --rename ACADEMY_ASSISTANT=CHATBOT \
             --rename Assistant=Chatbot --rename assistant=chatbot \
-            --extract modules/ai/src/main/java/com/lumie/ai/application/service/ChatbotTurnService.java=modules/ai/src/main/java/com/lumie/ai/application/service/LegacyChatbotSupport.java
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/ChatbotTurnService.java=modules/ai/src/main/java/com/lumie/ai/application/service/LegacyChatbotSupport.java \
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/LegacyChatbotSupport.java=modules/ai/src/main/java/com/lumie/ai/application/service/LegacyChatbotEvidenceRenderer.java \
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/ChatbotTurnService.java=modules/ai/src/main/java/com/lumie/ai/application/service/ChatbotTurnProjection.java \
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/SemanticContextTransitions.java=modules/ai/src/main/java/com/lumie/ai/application/service/SemanticTargetSlots.java \
+            --extract modules/ai/src/main/java/com/lumie/ai/application/service/SemanticContextTransitions.java=modules/ai/src/main/java/com/lumie/ai/application/service/SemanticResultScope.java \
+            --extract modules/assignment/src/main/java/com/lumie/assignment/application/service/AssignmentQueryService.java=modules/assignment/src/main/java/com/lumie/assignment/application/service/StudentSubmissionProjection.java \
+            --extract modules/exam/src/main/java/com/lumie/exam/application/service/ExamSummaryStatisticsService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ExamDashboardProjection.java \
+            --extract modules/exam/src/main/java/com/lumie/exam/application/service/ResultCommandService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ManualAnswerGrading.java \
+            --extract modules/exam/src/main/java/com/lumie/exam/application/service/ReportJobService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ReportArchiveNames.java
 
       - name: Log in to Zot for integration fixtures
         uses: docker/login-action@v3
