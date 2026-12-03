@@ -24,6 +24,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -38,6 +39,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -90,6 +92,17 @@ class AssignmentControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.examName").value("수학 숙제"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void listStudentGradesReturnsPagedEnvelope() throws Exception {
+        given(queryService.getStudentGrades(eq(1L), isNull(), isNull(), isNull(), isNull(), any(PageQuery.class)))
+                .willAnswer(invocation -> PageResult.of(List.of(), invocation.getArgument(5), 0));
+
+        mockMvc.perform(get("/v1/assignments/1/student-grades"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test

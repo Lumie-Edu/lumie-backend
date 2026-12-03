@@ -21,13 +21,12 @@ public class BillingOperationLockJdbcAdapter implements BillingOperationLockPort
 
     @Override
     public boolean tryAcquire(Long tenantId, String operationType, String idempotencyKey) {
-        Integer inserted = requiresNewTx.execute(status -> jdbcTemplate.update(
+        return requiresNewTx.execute(status -> jdbcTemplate.update(
                 """
                 INSERT INTO public.billing_operation_locks (tenant_id, operation_type, idempotency_key)
                 VALUES (?, ?, ?)
                 ON CONFLICT DO NOTHING
-                """, tenantId, operationType, idempotencyKey));
-        return inserted != null && inserted > 0;
+                """, tenantId, operationType, idempotencyKey)) > 0;
     }
 
     @Override

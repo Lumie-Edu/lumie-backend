@@ -5,6 +5,7 @@ import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.common.auth.Role;
 import com.lumie.content.domain.entity.QnaBoard;
 import com.lumie.content.domain.entity.QnaComment;
+import com.lumie.content.application.dto.response.QnaBoardResponse;
 import com.lumie.content.application.port.out.QnaBoardPersistencePort;
 import com.lumie.staff.api.StaffService;
 import com.lumie.student.api.StudentService;
@@ -66,6 +67,14 @@ class QnaQueryServiceTest {
                 .singleElement().satisfies(response -> assertThat(response.commentCount()).isEqualTo(3));
 
         org.mockito.Mockito.verify(qna, org.mockito.Mockito.never()).getComments();
+    }
+
+    @Test
+    void responseHandlesLegacyQnaRowsWithoutACommentCollection() {
+        QnaBoard board = qna(1L, 100L);
+        ReflectionTestUtils.setField(board, "comments", null);
+
+        assertThat(QnaBoardResponse.from(board, "Rumi").commentCount()).isZero();
     }
 
     @Test

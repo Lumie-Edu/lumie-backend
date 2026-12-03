@@ -305,6 +305,41 @@ class AssignmentQueryServiceTest {
                 PageQuery.of(0, 20, List.of())).items()).hasSize(2);
     }
 
+    @Test
+    void currentStudentAssignmentLoadsQuestionResultsForAnOfficialSubmission() throws Exception {
+        UserContextHolder.setUserId(7L);
+        Assignment assignment = buildAssignment(1L);
+        AssignmentSubmission submission = AssignmentSubmission.create(1L, 42L);
+        submission.submitExam(java.util.Map.of("1", "1"), 900L, 50);
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(assignment));
+        given(submissionRepository.findFirstByAssignmentIdAndStudentId(1L, 42L))
+                .willReturn(Optional.of(submission));
+        given(recipientService.canSubmit(1L, 42L)).willReturn(true);
+        given(studentService.getStudentsByUserIds("test-tenant", List.of(7L)))
+                .willReturn(new StudentService.StudentListData(
+                        List.of(new StudentService.StudentData(42L, 7L, "Rumi", null, true, null, null)),
+                        1, 0, 1));
+        given(examService.getExamForAssignment("test-tenant", 10L)).willReturn(Optional.empty());
+        given(examService.getQuestionResultsForAssignment("test-tenant", 900L)).willReturn(List.of());
+
+        try {
+            var result = queryService.getCurrentStudentAssignment(1L);
+            assertThat(result.submission()).isNotNull();
+            assertThat(result.questionResults()).isEmpty();
+        } finally {
+            UserContextHolder.clear();
+        }
+    }
+
+    @Test
+    void questionResultsAreSuppressedWhenAssignmentHidesThem() {
+        Assignment assignment = Assignment.create(Instant.parse("2099-04-15T23:59:00Z"), 100, null,
+                AssignmentStatus.ACTIVE, SubmissionMode.EXAM_MANUAL, EvaluationMode.EXAM_AUTO,
+                10L, true, true, false, false, false);
+
+        assertThat(StudentSubmissionProjection.questionResults(assignment, List.of())).isEmpty();
+    }
+
     private void stubCurrentResults() {
         given(examService.getResultsForAssignment(eq("test-tenant"), any()))
                 .willReturn(java.util.Map.of(90L, new ExamService.AssignmentResultData(
