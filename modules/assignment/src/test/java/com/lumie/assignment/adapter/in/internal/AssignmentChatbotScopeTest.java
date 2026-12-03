@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.internal;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
@@ -121,8 +123,8 @@ class AssignmentChatbotScopeTest {
         when(classes.getClass("tenant-a", 4L)).thenReturn(Optional.empty());
         when(classes.getClass("tenant-a", 3L)).thenReturn(Optional.of(new ClassService.ClassData(3L, "A반", 7L,
                 2L, null, null)));
-        when(queries.getAssignmentsByClass(3L, PageRequest.of(0, 50)))
-                .thenReturn(new PageImpl<>(List.of(unnamed, unrelated, match)));
+        when(queries.getAssignmentsByClass(3L, SpringPaging.from(PageRequest.of(0, 50))))
+                .thenReturn(SpringPaging.from(new PageImpl<>(List.of(unnamed, unrelated, match))));
         assertThat(adapter.searchChatbotAssignments("tenant-a", List.of(4L, 3L), " ALGEBRA ", 0, 1))
                 .containsExactly(new ChatbotAssignmentData(11L, "Algebra 1", 3L, "A반"));
         assertThat(adapter.searchChatbotAssignments("tenant-a", List.of(3L), null, 0, 2))

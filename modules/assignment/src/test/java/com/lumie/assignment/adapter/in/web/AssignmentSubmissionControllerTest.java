@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.lumie.assignment.application.dto.request.CreateSubmissionRequest;
@@ -21,7 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -67,7 +69,7 @@ class AssignmentSubmissionControllerTest {
     @DisplayName("GET /v1/assignments/{assignmentId}/submissions - 제출 목록 조회 시 200을 반환한다")
     void getSubmissions_returns200() throws Exception {
         SubmissionResponse submission = buildSubmissionResponse(10L);
-        Page<SubmissionResponse> page = new PageImpl<>(List.of(submission), PageRequest.of(0, 20), 1);
+        PageResult<SubmissionResponse> page = SpringPaging.from(new PageImpl<>(List.of(submission), PageRequest.of(0, 20), 1));
 
         given(queryService.getSubmissions(eq(1L), any())).willReturn(page);
 
@@ -145,7 +147,7 @@ class AssignmentSubmissionControllerTest {
     @DisplayName("GET /v1/assignments/{assignmentId}/submissions/student/{studentId} - 학생별 제출 조회 시 200을 반환한다")
     void getStudentSubmissions_returns200() throws Exception {
         SubmissionResponse submission = buildSubmissionResponse(10L);
-        Page<SubmissionResponse> page = new PageImpl<>(List.of(submission), PageRequest.of(0, 20), 1);
+        PageResult<SubmissionResponse> page = SpringPaging.from(new PageImpl<>(List.of(submission), PageRequest.of(0, 20), 1));
 
         given(queryService.getStudentSubmissions(eq(1L), eq(42L), any())).willReturn(page);
 

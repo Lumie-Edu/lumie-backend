@@ -1,5 +1,9 @@
 package com.lumie.classroom.adapter.in.internal;
 
+import com.lumie.common.paging.PageResult;
+
+import com.lumie.common.paging.PageQuery;
+
 import com.lumie.classroom.application.service.ClassCommandService;
 import com.lumie.classroom.application.service.ClassQueryService;
 import com.lumie.common.tenant.TenantContextHolder;
@@ -33,13 +37,13 @@ class ClassServiceAdapterTest {
         TenantContextHolder.setTenantId(1L);
         given(classQueryService.getClassesByTeacher(org.mockito.ArgumentMatchers.eq(7L),org.mockito.ArgumentMatchers.any()))
                 .willAnswer(invocation -> {
-                    org.springframework.data.domain.Pageable page=invocation.getArgument(1);
-                    assertThat(page.getPageNumber()).isEqualTo(1);
-                    assertThat(page.getPageSize()).isEqualTo(50);
-                    var order=page.getSort().getOrderFor("id");
+                    PageQuery page=invocation.getArgument(1);
+                    assertThat(page.page()).isEqualTo(1);
+                    assertThat(page.size()).isEqualTo(50);
+                    var order=com.lumie.common.adapter.paging.SpringPaging.sort(page.orders()).getOrderFor("id");
                     assertThat(order).isNotNull();
                     assertThat(order.isAscending()).isTrue();
-                    return org.springframework.data.domain.Page.empty(page);
+                    return PageResult.of(java.util.List.of(), page, 0);
                 });
         classServiceAdapter.getClassesByTeacher("target-tenant",7L,1,50);
     }

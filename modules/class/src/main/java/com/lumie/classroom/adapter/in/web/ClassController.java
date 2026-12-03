@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.AuthorizationGuard;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,7 +14,7 @@ import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -45,7 +47,7 @@ public class ClassController {
             @RequestParam(required = false) String search,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        Page<ClassResponse> response = queryService.listClasses(teacherId, search, pageable);
+        PageResult<ClassResponse> response = queryService.listClasses(teacherId, search, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
@@ -53,7 +55,7 @@ public class ClassController {
     @AllowedSortFields({"createdAt", "name"})
     public ResponseEntity<PageResponse<ClassResponse>> getClassesForCurrentStudent(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Page<ClassResponse> response = queryService.getClassesForCurrentStudent(pageable);
+        PageResult<ClassResponse> response = queryService.getClassesForCurrentStudent(SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
@@ -87,7 +89,7 @@ public class ClassController {
             @PathVariable Long teacherId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        Page<ClassResponse> response = queryService.getClassesByTeacher(teacherId, pageable);
+        PageResult<ClassResponse> response = queryService.getClassesByTeacher(teacherId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
@@ -97,7 +99,7 @@ public class ClassController {
             @PathVariable Long studentId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        Page<ClassResponse> response = queryService.getClassesByStudent(studentId, pageable);
+        PageResult<ClassResponse> response = queryService.getClassesByStudent(studentId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 }

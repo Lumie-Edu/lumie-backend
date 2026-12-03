@@ -15,8 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -111,14 +110,14 @@ class ContentPersistenceAdapterIntegrationTest {
         classTargets.saveAll(List.of(target));
         classTargets.flush();
 
-        var page = PageRequest.of(0, 10, Sort.unsorted());
-        assertThat(announcements.findAcademyWide(page).getContent()).extracting(Announcement::getId)
+        var page = PageQuery.of(0, 10, List.of());
+        assertThat(announcements.findAcademyWide(page).items()).extracting(Announcement::getId)
                 .contains(global.getId(), foreign.getId()).doesNotContain(targeted.getId(), otherTenant.getId());
-        assertThat(announcements.findVisibleToClasses(List.of(77L), page).getContent())
+        assertThat(announcements.findVisibleToClasses(List.of(77L), page).items())
                 .extracting(Announcement::getId).contains(targeted.getId(), global.getId());
-        assertThat(announcements.findAcademyWideByIsAsset(true, page).getContent())
+        assertThat(announcements.findAcademyWideByIsAsset(true, page).items())
                 .extracting(Announcement::getId).contains(global.getId());
-        assertThat(announcements.findVisibleToClassesByIsAsset(false, List.of(77L), page).getContent())
+        assertThat(announcements.findVisibleToClassesByIsAsset(false, List.of(77L), page).items())
                 .extracting(Announcement::getId).containsExactly(targeted.getId());
         assertThat(announcements.findImportantAcademyWide()).extracting(Announcement::getId)
                 .contains(global.getId());
@@ -126,9 +125,9 @@ class ContentPersistenceAdapterIntegrationTest {
                 .extracting(Announcement::getId).contains(global.getId(), foreign.getId());
         assertThat(announcements.findByIsItImportantAnnouncementTrue()).extracting(Announcement::getId)
                 .contains(global.getId(), foreign.getId());
-        assertThat(announcements.findAllOrderByImportantDescCreatedAtDesc(page).getTotalElements()).isEqualTo(3);
+        assertThat(announcements.findAllOrderByImportantDescCreatedAtDesc(page).total()).isEqualTo(3);
         assertThat(announcements.findByIsItAssetAnnouncementOrderByImportantDescCreatedAtDesc(true, page)
-                .getTotalElements()).isEqualTo(2);
+                .total()).isEqualTo(2);
         announcements.deleteById(foreign.getId());
         announcements.flush();
         assertThat(announcements.existsById(foreign.getId())).isFalse();
@@ -180,15 +179,20 @@ class ContentPersistenceAdapterIntegrationTest {
         qnaBoards.save(alpha);
         qnaBoards.flush();
 
-        var page = PageRequest.of(0, 10);
+        var page = PageQuery.of(0, 10, List.of());
         assertThat(qnaBoards.findByIdWithComments(alpha.getId()).orElseThrow().getComments()).hasSize(1);
-        assertThat(qnaBoards.findByQnaUserId(101L, page).getContent()).contains(alpha, foreign);
-        assertThat(qnaBoards.findByIsAnsweredFalse(page).getContent()).contains(beta);
-        assertThat(qnaBoards.findByIsAnswered(true, page).getContent()).contains(alpha);
+        assertThat(qnaBoards.findByQnaUserId(101L, page).items()).contains(alpha, foreign);
+        assertThat(qnaBoards.findByIsAnsweredFalse(page).items()).contains(beta);
+        assertThat(qnaBoards.findByIsAnswered(true, page).items()).contains(alpha);
         assertThat(qnaBoards.countByIsAnsweredFalseAndCreatedAtBefore(Instant.now().plusSeconds(1))).isEqualTo(2);
-        assertThat(qnaBoards.search("alpha", List.of(102L), null, page).getContent()).contains(alpha, beta);
-        assertThat(qnaBoards.searchByUser(101L, "alpha", null, page).getContent()).contains(alpha, foreign);
+        assertThat(qnaBoards.search("alpha", List.of(102L), null, page).items()).contains(alpha, beta);
+        assertThat(qnaBoards.searchByUser(101L, "alpha", null, page).items()).contains(alpha, foreign);
         assertThat(qnaBoards.findById(-1L)).isEmpty();
+        assertThat(qnaBoards.countCommentsByBoardIds(List.of(alpha.getId(), beta.getId())))
+                .containsExactlyEntriesOf(java.util.Map.of(alpha.getId(), 1));
+        assertThat(qnaBoards.countCommentsByBoardIds(List.of())).isEmpty();
+        bindTenant(2L);
+        assertThat(qnaBoards.countCommentsByBoardIds(List.of(alpha.getId()))).isEmpty();
     }
 
     @Test
@@ -208,9 +212,9 @@ class ContentPersistenceAdapterIntegrationTest {
 
     @Test
     void reviewPersistencePreservesCrudAndPaging() {
-        var page = PageRequest.of(0, 10);
+        var page = PageQuery.of(0, 10, List.of());
         Review review = reviews.save(Review.create("Reviewer", "Title", "Content"));
-        assertThat(reviews.findAll(page).getContent()).containsExactly(review);
+        assertThat(reviews.findAll(page).items()).containsExactly(review);
         assertThat(reviews.existsById(review.getId())).isTrue();
         reviews.deleteById(review.getId());
         assertThat(reviews.existsById(review.getId())).isFalse();

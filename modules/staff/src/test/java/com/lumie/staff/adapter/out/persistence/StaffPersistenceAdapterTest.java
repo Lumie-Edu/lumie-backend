@@ -1,5 +1,7 @@
 package com.lumie.staff.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.staff.domain.entity.Staff;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -59,9 +61,9 @@ class StaffPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(staff), PageRequest.of(2, 7, Sort.by(Sort.Direction.DESC, "canonicalName")), 1));
 
-        var result = adapter.search(true, "jo", requested);
+        var result = adapter.search(true, "jo", SpringPaging.from(requested));
 
-        assertThat(result.getContent()).containsExactly(staff);
+        assertThat(result.items()).containsExactly(staff);
         verify(repository).findAll(any(Specification.class), org.mockito.ArgumentMatchers.<Pageable>argThat(pageable ->
                 pageable.getPageNumber() == 2 && pageable.getPageSize() == 7
                         && pageable.getOffset() == 14
@@ -73,8 +75,8 @@ class StaffPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
         var asc = Sort.by(Sort.Order.asc("employmentStatus"), Sort.Order.desc("id"));
         var desc = Sort.by(Sort.Order.desc("employmentStatus"));
-        adapter.search(true, null, PageRequest.of(0, 10, asc));
-        adapter.search(false, null, PageRequest.of(0, 10, desc));
+        adapter.search(true, null, SpringPaging.from(PageRequest.of(0, 10, asc)));
+        adapter.search(false, null, SpringPaging.from(PageRequest.of(0, 10, desc)));
         ArgumentCaptor<Pageable> pages = ArgumentCaptor.forClass(Pageable.class);
         verify(repository, times(2)).findAll(any(Specification.class), pages.capture());
 
@@ -89,7 +91,7 @@ class StaffPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(Page.empty(PageRequest.of(0, 2)));
 
-        adapter.searchExcludingUserId(true, null, 7L, requested);
+        adapter.searchExcludingUserId(true, null, 7L, SpringPaging.from(requested));
 
         verify(repository).findAll(any(Specification.class), org.mockito.ArgumentMatchers.<Pageable>argThat(pageable ->
                 pageable.getPageNumber() == 1 && pageable.getPageSize() == 2 && pageable.getOffset() == 1
@@ -101,7 +103,7 @@ class StaffPersistenceAdapterTest {
         Pageable requested = new OffsetPageableForTest(2, 5, 7, Sort.by("name"));
         when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
 
-        adapter.searchExcludingUserId(true, null, 7L, requested);
+        adapter.searchExcludingUserId(true, null, 7L, SpringPaging.from(requested));
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).findAll(any(Specification.class), captor.capture());
@@ -115,7 +117,7 @@ class StaffPersistenceAdapterTest {
         assertThat(actual.hasPrevious()).isTrue();
 
         Pageable firstPage = new OffsetPageableForTest(0, 5, 0, Sort.by("name"));
-        adapter.searchExcludingUserId(true, null, 7L, firstPage);
+        adapter.searchExcludingUserId(true, null, 7L, SpringPaging.from(firstPage));
         ArgumentCaptor<Pageable> pages = ArgumentCaptor.forClass(Pageable.class);
         verify(repository, times(2)).findAll(any(Specification.class), pages.capture());
         assertThat(pages.getAllValues().get(1).previousOrFirst().getPageNumber()).isZero();
@@ -127,9 +129,9 @@ class StaffPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
 
         adapter.searchExcludingUserId(true, " Teacher ", 7L,
-                PageRequest.of(0, 10, Sort.by("name")));
-        adapter.searchExcludingUserId(null, "   ", null, PageRequest.of(0, 10));
-        adapter.searchExcludingUserId(null, null, null, Pageable.unpaged());
+                SpringPaging.from(PageRequest.of(0, 10, Sort.by("name"))));
+        adapter.searchExcludingUserId(null, "   ", null, SpringPaging.from(PageRequest.of(0, 10)));
+        adapter.searchExcludingUserId(null, null, null, SpringPaging.from(Pageable.unpaged()));
 
         ArgumentCaptor<Specification<Staff>> specs = ArgumentCaptor.forClass((Class) Specification.class);
         verify(repository, times(3)).findAll(specs.capture(), any(Pageable.class));

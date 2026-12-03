@@ -60,7 +60,7 @@ class LegacyChatbotScopeTest {
     private final ExamService exams = mock(ExamService.class);
     private final AssignmentService assignments = mock(AssignmentService.class);
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-    private final LegacyChatbotSupport legacy = new LegacyChatbotSupport(mapper, students, staff, classes, exams, assignments);
+    private final LegacyChatbotSupport legacy = new LegacyChatbotSupport(mapper, new LegacyChatbotEvidenceRenderer(mapper), students, staff, classes, exams, assignments);
     private final Instant now = Instant.parse("2026-12-02T00:00:00Z");
 
     @BeforeEach

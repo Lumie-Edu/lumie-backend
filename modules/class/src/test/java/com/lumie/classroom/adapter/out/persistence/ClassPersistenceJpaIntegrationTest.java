@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.application.port.out.ClassEnrollmentPersistencePort;
 import com.lumie.classroom.application.port.out.ClassPersistencePort;
 import com.lumie.classroom.domain.entity.ClassEnrollment;
@@ -112,9 +114,9 @@ class ClassPersistenceJpaIntegrationTest {
         entityManager.clear();
 
         var page = classes.findEnrolledClassesByStudentIdAndStatus(
-                99L, EnrollmentStatus.ENROLLED, PageRequest.of(0, 1));
-        assertThat(page.getTotalElements()).isEqualTo(1);
-        assertThat(page.getContent()).extracting(ClassEntity::getName).containsExactly("Enrolled");
+                99L, EnrollmentStatus.ENROLLED, SpringPaging.from(PageRequest.of(0, 1)));
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items()).extracting(ClassEntity::getName).containsExactly("Enrolled");
         assertThat(classes.findByIdWithLock(enrolled.getId())).isPresent();
         assertThat(classes.findByIdWithLock(-1L)).isEmpty();
     }
@@ -130,7 +132,7 @@ class ClassPersistenceJpaIntegrationTest {
         assertThat(classes.findById(ownClass.getId())).isEmpty();
         assertThat(enrollments.findById(ownEnrollment.getId())).isEmpty();
         assertThat(classes.findEnrolledClassesByStudentIdAndStatus(
-                99L, EnrollmentStatus.ENROLLED, PageRequest.of(0, 10))).isEmpty();
+                99L, EnrollmentStatus.ENROLLED, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
 
         jdbc.execute("SET LOCAL app.tenant_id = ''");
         assertThat(classes.findById(ownClass.getId())).isEmpty();

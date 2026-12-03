@@ -2,6 +2,8 @@ package com.lumie.exam.application.service;
 
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.tenant.RlsTenantTransactionBinder;
+import com.lumie.exam.adapter.out.persistence.SpringExamTenantTransactionAdapter;
+import com.lumie.exam.application.port.out.ExamTenantTransactionPort;
 import com.lumie.exam.api.ExamService;
 import com.lumie.exam.application.dto.request.UpdateResultPhoneRequest;
 import com.lumie.exam.application.dto.request.OmrBatchConfirmRequest;
@@ -78,6 +80,8 @@ class ResultCommandServiceTest {
     @Mock
     private TransactionTemplate transactionTemplate;
     @Mock
+    private ExamTenantTransactionPort tenantTransaction;
+    @Mock
     private RlsTenantTransactionBinder tenantTransactionBinder;
     @Mock
     private ExamQueryService examQueryService;
@@ -96,6 +100,8 @@ class ResultCommandServiceTest {
             TransactionCallback<?> callback = invocation.getArgument(0);
             return callback.doInTransaction(null);
         });
+        var adapter = new SpringExamTenantTransactionAdapter(transactionTemplate, tenantTransactionBinder);
+        lenient().when(tenantTransaction.execute(any())).thenAnswer(invocation -> adapter.execute(invocation.getArgument(0)));
     }
 
     @AfterEach

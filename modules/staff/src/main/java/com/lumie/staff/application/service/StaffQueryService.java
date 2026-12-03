@@ -14,10 +14,8 @@ import com.lumie.common.cache.CacheConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,32 +65,32 @@ public class StaffQueryService {
         return enrich(staff);
     }
 
-    public Page<StaffResponse> getAllStaff(StaffFilterRequest filter, Pageable pageable) {
+    public PageResult<StaffResponse> getAllStaff(StaffFilterRequest filter, PageQuery pageable) {
         var tenantOwner = authService.getTenantOwner();
         var visibleOwner = tenantOwner
                 .filter(owner -> filter == null || filter.isActive() == null || filter.isActive())
                 .filter(owner -> matchesSearch(owner, filter == null ? null : filter.search()));
         boolean ownerVisible = visibleOwner.isPresent();
-        Pageable staffPageable = pageable;
+        PageQuery staffPageable = pageable;
         if (ownerVisible) {
-            long employeeOffset = Math.max(0, pageable.getOffset() - 1);
-            int employeePageSize = pageable.getPageNumber() == 0
-                    ? Math.max(1, pageable.getPageSize() - 1)
-                    : pageable.getPageSize();
-            staffPageable = new RosterPageable(
-                    pageable.getPageNumber(), employeePageSize, pageable.getSort(), employeeOffset);
+            long employeeOffset = Math.max(0, pageable.offset() - 1);
+            int employeePageSize = pageable.page() == 0
+                    ? Math.max(1, pageable.size() - 1)
+                    : pageable.size();
+            staffPageable = new PageQuery(
+                    pageable.page(), employeePageSize, employeeOffset, pageable.orders());
         }
-        Page<Staff> page = staffRepository.searchExcludingUserId(
+        PageResult<Staff> page = staffRepository.searchExcludingUserId(
                 filter == null ? null : filter.isActive(),
                 filter == null ? null : filter.search(),
                 tenantOwner.map(AuthService.TenantOwnerData::userId).orElse(null),
                 staffPageable);
-        Map<Long, String> seeds = avatarSeedsFor(page.getContent());
-        List<StaffResponse> responses = page.getContent().stream()
+        Map<Long, String> seeds = avatarSeedsFor(page.items());
+        List<StaffResponse> responses = page.items().stream()
                 .map(s -> StaffResponse.from(s, seeds.get(s.getUserId())))
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
-        if (ownerVisible && pageable.getPageNumber() == 0) {
-            if (pageable.getPageSize() == 1) responses.clear();
+        if (ownerVisible && pageable.page() == 0) {
+            if (pageable.size() == 1) responses.clear();
             var owner = visibleOwner.orElseThrow();
             Map<Long, String> ownerSeed = authService.getAvatarSeeds(List.of(owner.userId()));
             responses.add(0, new StaffResponse(-owner.userId(), owner.userId(), owner.userLoginId(), owner.name(),
@@ -100,8 +98,8 @@ public class StaffQueryService {
                     com.lumie.staff.domain.vo.EmploymentStatus.ACTIVE, ownerSeed.get(owner.userId()),
                     owner.createdAt(), owner.updatedAt()));
         }
-        long total = page.getTotalElements() + (ownerVisible ? 1 : 0);
-        return new PageImpl<>(responses, pageable, total);
+        long total = page.total() + (ownerVisible ? 1 : 0);
+        return PageResult.of(responses, pageable, total);
     }
 
     private boolean matchesSearch(com.lumie.auth.api.AuthService.TenantOwnerData owner, String search) {
@@ -110,22 +108,6 @@ public class StaffQueryService {
         return (owner.name() != null && owner.name().toLowerCase(java.util.Locale.ROOT).contains(query))
                 || (owner.userLoginId() != null && owner.userLoginId().toLowerCase(java.util.Locale.ROOT).contains(query))
                 || (owner.email() != null && owner.email().toLowerCase(java.util.Locale.ROOT).contains(query));
-    }
-
-    private record RosterPageable(int pageNumber, int pageSize, Sort sort, long offset) implements Pageable {
-        @Override public boolean isPaged() { return true; }
-        @Override public boolean isUnpaged() { return false; }
-        @Override public int getPageNumber() { return pageNumber; }
-        @Override public int getPageSize() { return pageSize; }
-        @Override public long getOffset() { return offset; }
-        @Override public Sort getSort() { return sort; }
-        @Override public Pageable next() { return new RosterPageable(pageNumber + 1, pageSize, sort, offset + pageSize); }
-        @Override public Pageable previousOrFirst() { return hasPrevious() ? new RosterPageable(pageNumber - 1, pageSize, sort, Math.max(0, offset - pageSize)) : first(); }
-        @Override public Pageable first() { return new RosterPageable(0, pageSize, sort, 0); }
-        @Override public Pageable withPage(int nextPage) {
-            return new RosterPageable(nextPage, pageSize, sort, (long) nextPage * pageSize);
-        }
-        @Override public boolean hasPrevious() { return pageNumber > 0; }
     }
 
     private StaffResponse enrich(Staff staff) {

@@ -1,5 +1,9 @@
 package com.lumie.exam.application.port.out;
 
+import com.lumie.common.paging.PageResult;
+
+import com.lumie.common.paging.PageQuery;
+
 import com.lumie.exam.domain.entity.ExamResult;
 
 import java.util.Collection;
@@ -35,7 +39,7 @@ public interface ExamResultPersistencePort {
     List<ExamResult> findByExamIdAndStudentIdIsNotNull(Long examId);
 
     List<ExamResult> findByStudentId(Long studentId);
-    org.springframework.data.domain.Page<ExamResult> findChatbotHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable);
+    PageResult<ExamResult> findChatbotHistory(Long studentId,Long examId,PageQuery pageable);
 
     List<ExamResult> findByStudentIdIn(Collection<Long> studentIds);
 

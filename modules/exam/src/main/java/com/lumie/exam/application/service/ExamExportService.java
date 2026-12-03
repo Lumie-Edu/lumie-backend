@@ -14,8 +14,7 @@ import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.domain.vo.ExamSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,7 +74,7 @@ public class ExamExportService {
         Long classId,
         Boolean hasActiveEnrollment,
         Boolean isActive,
-        Sort sort
+        List<PageQuery.Order> sort
     ) {
         Exam exam = examRepository.findById(examId)
             .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
@@ -91,8 +90,8 @@ public class ExamExportService {
         ));
     }
 
-    private static Sort normalizeSort(Sort sort) {
-        return sort == null ? Sort.unsorted() : sort;
+    private static List<PageQuery.Order> normalizeSort(List<PageQuery.Order> sort) {
+        return sort == null ? List.of() : sort;
     }
 
     private void writeTenantWideRows(CsvWriter csv, Exam exam) {
@@ -116,7 +115,7 @@ public class ExamExportService {
         Long classId,
         Boolean hasActiveEnrollment,
         Boolean isActive,
-        Sort sort
+        List<PageQuery.Order> sort
     ) {
         if (results.isEmpty()) {
             return List.of();
@@ -131,9 +130,9 @@ public class ExamExportService {
                 classId,
                 hasActiveEnrollment,
                 isActive,
-                Pageable.unpaged(sort)
+                PageQuery.unpaged(sort)
             )
-            .getContent()
+            .items()
             .stream()
             .collect(Collectors.toMap(
                 StudentGradeResponse::resultId,

@@ -1,5 +1,7 @@
 package com.lumie.exam.application.service;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.application.dto.request.ExamAnswerRegradeConfirmRequest;
 import com.lumie.exam.application.port.out.ExamAnswerKeyRevisionPersistencePort;
@@ -191,15 +193,15 @@ class ExamRegradePersistenceTest {
                 Map.of("1", new ExamAnswerKeyRevision.AnswerChange("2", "4")),
                 Map.of("name", new ExamAnswerKeyRevision.AnswerChange("Regrade", "Renamed")),
                 2, 1, 3);
-        var page = PageRequest.of(0, 10);
+        var page = SpringPaging.from(PageRequest.of(0, 10));
         when(examRepository.findById(5L)).thenReturn(Optional.of(exam));
-        when(revisionRepository.findByExamId(5L, page)).thenReturn(new PageImpl<>(List.of(revision)));
+        when(revisionRepository.findByExamId(5L, page)).thenReturn(SpringPaging.from(new PageImpl<>(List.of(revision))));
 
         var history = service.history(5L, page);
 
-        assertThat(history.getContent()).hasSize(1);
-        assertThat(history.getContent().getFirst().actorUserId()).isEqualTo(10L);
-        assertThat(history.getContent().getFirst().changedFields()).containsKey("name");
+        assertThat(history.items()).hasSize(1);
+        assertThat(history.items().getFirst().actorUserId()).isEqualTo(10L);
+        assertThat(history.items().getFirst().changedFields()).containsKey("name");
     }
 
     @Test

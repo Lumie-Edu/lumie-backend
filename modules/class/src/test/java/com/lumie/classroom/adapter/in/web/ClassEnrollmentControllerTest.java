@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.UserContextHolder;
 
@@ -22,7 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -90,7 +92,7 @@ class ClassEnrollmentControllerTest {
     void instructorCanEnterEveryEnrollmentHandler() throws Exception {
         UserContextHolder.setUserRole(Role.INSTRUCTOR);
         given(queryService.getEnrollments(eq(1L), any()))
-                .willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0)));
 
         for (Method handler : ClassEnrollmentController.class.getDeclaredMethods()) {
             if (Arrays.stream(handler.getDeclaredAnnotations())
@@ -126,7 +128,7 @@ class ClassEnrollmentControllerTest {
     @DisplayName("GET /v1/classes/{classId}/enrollments - 수강생 목록 조회 시 200을 반환한다")
     void getEnrollments_returns200() throws Exception {
         ClassEnrollmentResponse enrollment = buildEnrollmentResponse(10L);
-        Page<ClassEnrollmentResponse> page = new PageImpl<>(List.of(enrollment), PageRequest.of(0, 20), 1);
+        PageResult<ClassEnrollmentResponse> page = SpringPaging.from(new PageImpl<>(List.of(enrollment), PageRequest.of(0, 20), 1));
 
         given(queryService.getEnrollments(eq(1L), any())).willReturn(page);
 

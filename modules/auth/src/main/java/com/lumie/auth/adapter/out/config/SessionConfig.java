@@ -1,8 +1,10 @@
 package com.lumie.auth.adapter.out.config;
 
+import com.lumie.auth.application.service.SessionLifetime;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
@@ -25,4 +27,9 @@ public class SessionConfig {
 
     /** Empty in production: only the exact browser origin is accepted. */
     private List<String> csrfAllowedOrigins = List.of();
+
+    @Bean
+    SessionLifetime sessionLifetime() {
+        return new SessionLifetime(expiration);
+    }
 }

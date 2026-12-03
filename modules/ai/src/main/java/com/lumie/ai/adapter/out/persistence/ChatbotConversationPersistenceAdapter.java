@@ -4,8 +4,9 @@ import com.lumie.ai.application.port.out.ChatbotConversationPersistencePort;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,7 +20,7 @@ public class ChatbotConversationPersistenceAdapter implements ChatbotConversatio
     @Override public Optional<ChatbotConversation> findByIdAndOwnerId(Long id,Long ownerId) { return repository.findByIdAndOwnerId(id,ownerId); }
     @Override public Optional<ChatbotConversation> findByIdAndOwnerIdForUpdate(Long id,Long ownerId) { return repository.findByIdAndOwnerIdForUpdate(id,ownerId); }
     @Override public Optional<ChatbotConversation> findByOwnerIdAndCreationKey(Long ownerId,String creationKey) { return repository.findByOwnerIdAndCreationKey(ownerId,creationKey); }
-    @Override public Page<ChatbotConversation> findAllByOwnerIdAndExpiresAtAfterOrderByUpdatedAtDesc(Long ownerId,Instant now,Pageable pageable) { return repository.findAllByOwnerIdAndExpiresAtAfterOrderByUpdatedAtDesc(ownerId,now,pageable); }
+    @Override public PageResult<ChatbotConversation> findAllByOwnerIdAndExpiresAtAfterOrderByUpdatedAtDesc(Long ownerId,Instant now,PageQuery pageable) { return SpringPaging.from(repository.findAllByOwnerIdAndExpiresAtAfterOrderByUpdatedAtDesc(ownerId,now, SpringPaging.toPageable(pageable))); }
     @Override public ChatbotConversation saveAndFlush(ChatbotConversation conversation) { return repository.saveAndFlush(conversation); }
     @Override public void delete(ChatbotConversation conversation) { repository.delete(conversation); }
 }

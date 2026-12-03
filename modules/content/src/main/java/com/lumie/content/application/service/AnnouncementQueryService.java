@@ -18,8 +18,8 @@ import com.lumie.content.application.port.out.AnnouncementPersistencePort;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,14 +43,14 @@ public class AnnouncementQueryService {
     private final StudentService studentService;
     private final ClassService classService;
 
-    public Page<AnnouncementResponse> listAnnouncements(Boolean isAsset, Pageable pageable) {
+    public PageResult<AnnouncementResponse> listAnnouncements(Boolean isAsset, PageQuery pageable) {
         log.debug("Listing announcements with pagination, isAsset={}", isAsset);
 
         List<Long> visibleClassIds = currentStudentClassIdsOrNull();
-        Page<Announcement> page = findVisibleAnnouncements(isAsset, visibleClassIds, pageable);
+        PageResult<Announcement> page = findVisibleAnnouncements(isAsset, visibleClassIds, pageable);
 
-        Map<Long, String> authorNames = resolveAuthorNames(page.getContent());
-        Map<Long, List<Long>> classIdsByAnnouncementId = resolveClassTargets(page.getContent());
+        Map<Long, String> authorNames = resolveAuthorNames(page.items());
+        Map<Long, List<Long>> classIdsByAnnouncementId = resolveClassTargets(page.items());
         return page.map(a -> AnnouncementResponse.from(
                 a,
                 authorNameOrFallback(a.getAuthorId(), authorNames),
@@ -144,10 +144,10 @@ public class AnnouncementQueryService {
         return isStudentUser() ? List.of() : classIds;
     }
 
-    private Page<Announcement> findVisibleAnnouncements(
+    private PageResult<Announcement> findVisibleAnnouncements(
             Boolean isAsset,
             List<Long> visibleClassIds,
-            Pageable pageable) {
+            PageQuery pageable) {
         if (visibleClassIds == null) {
             return isAsset != null
                     ? announcementRepository.findByIsItAssetAnnouncementOrderByImportantDescCreatedAtDesc(isAsset, pageable)

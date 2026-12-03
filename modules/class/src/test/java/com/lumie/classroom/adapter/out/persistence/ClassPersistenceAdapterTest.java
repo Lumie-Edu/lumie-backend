@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,11 +49,11 @@ class ClassPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), org.mockito.ArgumentMatchers.eq(pageable))).thenReturn(page);
 
         assertThat(adapter.findByIdWithLock(3L)).isEmpty();
-        assertThat(adapter.findByTeacherId(12L, pageable)).isSameAs(page);
-        assertThat(adapter.findEnrolledClassesByStudentIdAndStatus(7L, status, pageable)).isSameAs(page);
+        assertThat(adapter.findByTeacherId(12L, SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(page));
+        assertThat(adapter.findEnrolledClassesByStudentIdAndStatus(7L, status, SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(page));
         assertThat(adapter.findAllByTeacherId(12L)).isEmpty();
         assertThat(adapter.existsByTeacherId(12L)).isFalse();
-        assertThat(adapter.findAll(criteria, pageable)).isSameAs(page);
+        assertThat(adapter.findAll(criteria, SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(page));
         assertThat(adapter.findById(3L)).isEmpty();
         assertThat(adapter.findAllById(ids)).isEmpty();
         assertThat(adapter.count()).isZero();
@@ -86,7 +88,7 @@ class ClassPersistenceAdapterTest {
         when(repository.findAll(any(Specification.class), org.mockito.ArgumentMatchers.eq(pageable)))
                 .thenReturn(Page.empty(pageable));
 
-        adapter.findAll(new ClassSearchCriteria(12L, "Math"), pageable);
+        adapter.findAll(new ClassSearchCriteria(12L, "Math"), SpringPaging.from(pageable));
 
         var root = mock(Root.class);
         var query = mock(CriteriaQuery.class);
@@ -118,8 +120,8 @@ class ClassPersistenceAdapterTest {
         var pageable = PageRequest.of(0, 5);
         when(repository.findAll(any(Specification.class), org.mockito.ArgumentMatchers.eq(pageable)))
                 .thenReturn(Page.empty(pageable));
-        adapter.findAll(new ClassSearchCriteria(null, null), pageable);
-        adapter.findAll(new ClassSearchCriteria(null, "  "), pageable);
+        adapter.findAll(new ClassSearchCriteria(null, null), SpringPaging.from(pageable));
+        adapter.findAll(new ClassSearchCriteria(null, "  "), SpringPaging.from(pageable));
 
         var root = mock(Root.class);
         var query = mock(CriteriaQuery.class);

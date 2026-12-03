@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -76,16 +78,16 @@ class AssignmentSubmissionPersistenceAdapterTest {
         AssignmentSubmission other = repository.save(AssignmentSubmission.create(102L, 7L));
         repository.flush();
 
-        assertThat(adapter.findByAssignmentId(101L, PageRequest.of(0, 1)).getTotalElements()).isEqualTo(2);
-        assertThat(adapter.findByAssignmentId(999L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByAssignmentId(101L, SpringPaging.from(PageRequest.of(0, 1))).total()).isEqualTo(2);
+        assertThat(adapter.findByAssignmentId(999L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         assertThat(adapter.findAllByAssignmentId(101L)).hasSize(2);
         assertThat(adapter.findAllByAssignmentIdIn(List.of(101L, 102L))).hasSize(3);
         assertThat(adapter.findAllByAssignmentIdIn(List.of())).isEmpty();
-        assertThat(adapter.findByStudentId(7L, PageRequest.of(0, 10)).getTotalElements()).isEqualTo(2);
-        assertThat(adapter.findByStudentId(999L, PageRequest.of(0, 10)).getContent()).isEmpty();
-        assertThat(adapter.findByAssignmentIdAndStudentId(101L, 8L, PageRequest.of(0, 10)).getContent())
+        assertThat(adapter.findByStudentId(7L, SpringPaging.from(PageRequest.of(0, 10))).total()).isEqualTo(2);
+        assertThat(adapter.findByStudentId(999L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
+        assertThat(adapter.findByAssignmentIdAndStudentId(101L, 8L, SpringPaging.from(PageRequest.of(0, 10))).items())
                 .containsExactly(graded);
-        assertThat(adapter.findByAssignmentIdAndStudentId(101L, 999L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByAssignmentIdAndStudentId(101L, 999L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         assertThat(adapter.findChatbotSubmissionScore(101L, 8L))
                 .contains(new AssignmentSubmissionPersistencePort.SubmissionScore(80, 900L));
         assertThat(adapter.findChatbotSubmissionScore(101L, 7L))
@@ -106,11 +108,11 @@ class AssignmentSubmissionPersistenceAdapterTest {
         assertThat(adapter.findById(-1L)).isEmpty();
         entityManager.clear();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '12', true)");
-        assertThat(adapter.findByAssignmentId(101L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByAssignmentId(101L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         assertThat(adapter.findById(pending.getId())).isEmpty();
         assertThat(adapter.findChatbotSubmissionScore(101L, 8L)).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '', true)");
-        assertThat(adapter.findByStudentId(7L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByStudentId(7L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '11', true)");
         assertThat(adapter.save(AssignmentSubmission.create(103L, 9L)).getId()).isNotNull();
         assertThat(other.getId()).isNotNull();

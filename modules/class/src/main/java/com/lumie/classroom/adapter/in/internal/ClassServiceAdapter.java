@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.internal;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.application.dto.ClassResponse;
 import com.lumie.classroom.application.service.ClassCommandService;
 import com.lumie.classroom.application.service.ClassQueryService;
@@ -9,7 +11,7 @@ import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.classroom.api.ClassService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
@@ -63,18 +65,18 @@ public class ClassServiceAdapter implements ClassService {
         if (teacherId < 1 || limit < 1 || limit > 201) {
             throw new com.lumie.common.exception.BusinessException(com.lumie.common.exception.CommonErrorCode.INVALID_INPUT);
         }
-        return classQueryService.findChatbotClassesByTeacherId(teacherId, PageRequest.of(0, limit));
+        return classQueryService.findChatbotClassesByTeacherId(teacherId, SpringPaging.from(PageRequest.of(0, limit)));
     }
 
     @Override
     public ClassListData getClassesByTeacher(String tenantSlug, Long teacherId, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
-            Page<ClassResponse> classes = classQueryService.getClassesByTeacher(teacherId,
-                    PageRequest.of(page, size, Sort.by("id")));
+            PageResult<ClassResponse> classes = classQueryService.getClassesByTeacher(teacherId,
+                    SpringPaging.from(PageRequest.of(page, size, Sort.by("id"))));
             Long tenantId = TenantContextHolder.getTenantId();
             return new ClassListData(
-                    classes.getContent().stream().map(r -> toClassData(r, tenantId)).toList(),
-                    classes.getTotalElements(), page, size
+                    classes.items().stream().map(r -> toClassData(r, tenantId)).toList(),
+                    classes.total(), page, size
             );
         });
     }
@@ -82,12 +84,12 @@ public class ClassServiceAdapter implements ClassService {
     @Override
     public ClassListData getClassesByStudent(String tenantSlug, Long studentId, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
-            Page<ClassResponse> classes = classQueryService.getClassesByStudent(studentId,
-                    PageRequest.of(page, size));
+            PageResult<ClassResponse> classes = classQueryService.getClassesByStudent(studentId,
+                    SpringPaging.from(PageRequest.of(page, size)));
             Long tenantId = TenantContextHolder.getTenantId();
             return new ClassListData(
-                    classes.getContent().stream().map(r -> toClassData(r, tenantId)).toList(),
-                    classes.getTotalElements(), page, size
+                    classes.items().stream().map(r -> toClassData(r, tenantId)).toList(),
+                    classes.total(), page, size
             );
         });
     }
@@ -95,12 +97,12 @@ public class ClassServiceAdapter implements ClassService {
     @Override
     public ClassListData getAllClasses(String tenantSlug, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
-            Page<ClassResponse> classes = classQueryService.listClasses(null, null,
-                    PageRequest.of(page, size));
+            PageResult<ClassResponse> classes = classQueryService.listClasses(null, null,
+                    SpringPaging.from(PageRequest.of(page, size)));
             Long tenantId = TenantContextHolder.getTenantId();
             return new ClassListData(
-                    classes.getContent().stream().map(r -> toClassData(r, tenantId)).toList(),
-                    classes.getTotalElements(), page, size
+                    classes.items().stream().map(r -> toClassData(r, tenantId)).toList(),
+                    classes.total(), page, size
             );
         });
     }
@@ -109,9 +111,9 @@ public class ClassServiceAdapter implements ClassService {
     public ChatbotClassMatches findExactChatbotClasses(String tenantSlug,String name,List<Long> allowedClassIds) {
         return TenantContextHolder.withinContext(tenantSlug,() -> {
             var found=classQueryService.findExactChatbotClasses(name,allowedClassIds,
-                    PageRequest.of(0,21,org.springframework.data.domain.Sort.by("id")));
-            return new ChatbotClassMatches(found.getContent().stream().map(row -> new ChatbotClassMatch(
-                    row.id(),row.name(),null,row.createdAt()==null?null:row.createdAt().toString())).toList(),found.getTotalElements());
+                    SpringPaging.from(PageRequest.of(0,21,org.springframework.data.domain.Sort.by("id"))));
+            return new ChatbotClassMatches(found.items().stream().map(row -> new ChatbotClassMatch(
+                    row.id(),row.name(),null,row.createdAt()==null?null:row.createdAt().toString())).toList(),found.total());
         });
     }
 

@@ -1,5 +1,7 @@
 package com.lumie.classroom.application.service;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.application.dto.ClassEnrollmentResponse;
 import com.lumie.classroom.application.dto.ClassResponse;
 import com.lumie.classroom.domain.entity.ClassEnrollment;
@@ -24,10 +26,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.domain.Sort;
 
 import java.util.List;
@@ -111,41 +112,41 @@ class ClassQueryServiceTest {
     @DisplayName("listClasses 성공 시 페이지네이션된 결과를 반환한다")
     void listClasses_success() throws Exception {
         ClassEntity entity = buildClassEntity(1L);
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEntity> page = new PageImpl<>(List.of(entity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEntity> page = PageResult.of(List.of(entity), pageable, 1);
 
         given(classRepository.findAll(any(ClassSearchCriteria.class), eq(pageable))).willReturn(page);
 
-        Page<ClassResponse> response = queryService.listClasses(null, null, pageable);
+        PageResult<ClassResponse> response = queryService.listClasses(null, null, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
     @DisplayName("listClasses 필터 조건을 ClassSearchCriteria로 전달한다")
     void listClasses_withFilters() throws Exception {
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEntity> emptyPage = new PageImpl<>(List.of(), pageable, 0);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEntity> emptyPage = PageResult.of(List.of(), pageable, 0);
 
         given(classRepository.findAll(any(ClassSearchCriteria.class), eq(pageable))).willReturn(emptyPage);
 
-        Page<ClassResponse> response = queryService.listClasses(10L, "수학", pageable);
+        PageResult<ClassResponse> response = queryService.listClasses(10L, "수학", pageable);
 
-        assertThat(response.getContent()).isEmpty();
+        assertThat(response.items()).isEmpty();
     }
 
     @Test
     @DisplayName("getClassesByTeacher 성공 시 해당 강사의 수업 목록을 반환한다")
     void getClassesByTeacher_success() throws Exception {
         ClassEntity entity = buildClassEntity(1L);
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEntity> page = new PageImpl<>(List.of(entity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEntity> page = PageResult.of(List.of(entity), pageable, 1);
 
         given(classRepository.findByTeacherId(10L, pageable)).willReturn(page);
 
-        Page<ClassResponse> response = queryService.getClassesByTeacher(10L, pageable);
+        PageResult<ClassResponse> response = queryService.getClassesByTeacher(10L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
@@ -153,15 +154,15 @@ class ClassQueryServiceTest {
     void getClassesByStudent_success() throws Exception {
         ClassEntity classEntity = buildClassEntity(1L);
 
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEntity> page = new PageImpl<>(List.of(classEntity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEntity> page = PageResult.of(List.of(classEntity), pageable, 1);
 
         given(classRepository.findEnrolledClassesByStudentIdAndStatus(42L, EnrollmentStatus.ENROLLED, pageable))
                 .willReturn(page);
 
-        Page<ClassResponse> response = queryService.getClassesByStudent(42L, pageable);
+        PageResult<ClassResponse> response = queryService.getClassesByStudent(42L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
@@ -181,15 +182,15 @@ class ClassQueryServiceTest {
     void getClassesByStudent_nameSort_queriesClassesByName() throws Exception {
         ClassEntity classEntity = buildClassEntity(1L);
 
-        Pageable requestPageable = PageRequest.of(0, 20, Sort.by("name").ascending());
-        Page<ClassEntity> page = new PageImpl<>(List.of(classEntity), requestPageable, 1);
+        PageQuery requestPageable = SpringPaging.from(PageRequest.of(0, 20, Sort.by("name").ascending()));
+        PageResult<ClassEntity> page = PageResult.of(List.of(classEntity), requestPageable, 1);
 
         given(classRepository.findEnrolledClassesByStudentIdAndStatus(42L, EnrollmentStatus.ENROLLED, requestPageable))
                 .willReturn(page);
 
-        Page<ClassResponse> response = queryService.getClassesByStudent(42L, requestPageable);
+        PageResult<ClassResponse> response = queryService.getClassesByStudent(42L, requestPageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
@@ -197,18 +198,18 @@ class ClassQueryServiceTest {
     void getClassesForCurrentStudent_success() throws Exception {
         ClassEntity classEntity = buildClassEntity(1L);
 
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEntity> page = new PageImpl<>(List.of(classEntity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEntity> page = PageResult.of(List.of(classEntity), pageable, 1);
 
         given(studentService.getStudentsByUserIds("test-tenant", List.of(100L)))
                 .willReturn(studentList(42L));
         given(classRepository.findEnrolledClassesByStudentIdAndStatus(42L, EnrollmentStatus.ENROLLED, pageable))
                 .willReturn(page);
 
-        Page<ClassResponse> response = queryService.getClassesForCurrentStudent(pageable);
+        PageResult<ClassResponse> response = queryService.getClassesForCurrentStudent(pageable);
 
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(response.getContent().get(0).id()).isEqualTo(1L);
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).id()).isEqualTo(1L);
     }
 
     @Test
@@ -217,7 +218,7 @@ class ClassQueryServiceTest {
         given(studentService.getStudentsByUserIds("test-tenant", List.of(100L)))
                 .willReturn(new StudentService.StudentListData(List.of(), 0, 0, 0));
 
-        assertThatThrownBy(() -> queryService.getClassesForCurrentStudent(PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> queryService.getClassesForCurrentStudent(SpringPaging.from(PageRequest.of(0, 20))))
                 .isInstanceOfSatisfying(BusinessException.class, exception ->
                         assertThat(exception.getErrorCode()).isEqualTo(CommonErrorCode.RESOURCE_NOT_FOUND));
     }
@@ -229,15 +230,15 @@ class ClassQueryServiceTest {
         ClassEnrollment enrollment = ClassEnrollment.create(classEntity, 42L);
         ReflectionTestUtils.setField(enrollment, "id", 10L);
 
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<ClassEnrollment> page = new PageImpl<>(List.of(enrollment), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<ClassEnrollment> page = PageResult.of(List.of(enrollment), pageable, 1);
 
         given(enrollmentRepository.findByClassEntityId(1L, pageable)).willReturn(page);
 
-        Page<ClassEnrollmentResponse> response = queryService.getEnrollments(1L, pageable);
+        PageResult<ClassEnrollmentResponse> response = queryService.getEnrollments(1L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(response.getContent().get(0).studentId()).isEqualTo(42L);
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).studentId()).isEqualTo(42L);
     }
 
     @Test

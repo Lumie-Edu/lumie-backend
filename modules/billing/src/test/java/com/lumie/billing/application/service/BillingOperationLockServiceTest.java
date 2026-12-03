@@ -1,5 +1,7 @@
 package com.lumie.billing.application.service;
 
+import com.lumie.billing.adapter.out.persistence.BillingOperationLockJdbcAdapter;
+
 import com.lumie.billing.domain.exception.BillingErrorCode;
 import com.lumie.billing.domain.exception.BillingException;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -47,6 +50,7 @@ class BillingOperationLockServiceTest {
     private DataSource dataSource;
     private JdbcTemplate jdbcTemplate;
     private BillingOperationLockService lockService;
+    private BillingOperationLockJdbcAdapter locks;
 
     private static final Long TENANT_1 = 1L;
     private static final Long TENANT_2 = 2L;
@@ -77,8 +81,37 @@ class BillingOperationLockServiceTest {
     @BeforeEach
     void setup() {
         jdbcTemplate.execute("DELETE FROM public.billing_operation_locks");
-        this.lockService = new BillingOperationLockService(
-                jdbcTemplate, new DataSourceTransactionManager(dataSource));
+        this.locks = new BillingOperationLockJdbcAdapter(jdbcTemplate, new DataSourceTransactionManager(dataSource));
+        this.lockService = new BillingOperationLockService(locks);
+    }
+
+    @Test
+    void cleanupRemovesExpiredLocksOnly() {
+        jdbcTemplate.update("""
+                INSERT INTO public.billing_operation_locks (tenant_id, operation_type, idempotency_key, acquired_at)
+                VALUES (?, ?, 'expired', now() - INTERVAL '16 minutes'), (?, ?, 'current', now() - INTERVAL '14 minutes')
+                """, TENANT_1, SUBSCRIBE, TENANT_2, SUBSCRIBE);
+
+        assertThat(locks.deleteExpired()).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT tenant_id FROM public.billing_operation_locks", Long.class)).containsExactly(TENANT_2);
+    }
+
+    @Test
+    void lockIsVisibleToOtherConnectionsBeforeOuterTransactionCompletes() {
+        var outer = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        var observer = new JdbcTemplate(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        outer.executeWithoutResult(status -> {
+            lockService.executeExclusively(TENANT_1, SUBSCRIBE, "key", () -> {
+                assertThat(observer.queryForObject(
+                        "SELECT count(*) FROM public.billing_operation_locks", Integer.class)).isEqualTo(1);
+                return null;
+            });
+            assertThat(observer.queryForObject(
+                    "SELECT count(*) FROM public.billing_operation_locks", Integer.class)).isZero();
+            status.setRollbackOnly();
+        });
     }
 
     @Test

@@ -327,7 +327,7 @@ public class SemanticExecutionService {
         var valueType = reader(plan.query()).valueType(plan.query());
         if (result == null || !plan.query().metric().equals(result.metric()) || !plan.query().equals(result.query())
                 || !plan.population().equals(result.population()) || !plan.resources().equals(result.resources())
-                || !validResultScope(plan, scope, result) || result.asOf() == null
+                || !SemanticResultScope.matches(plan, scope, result) || result.asOf() == null
                 || valueType == null || !valueType.isInstance(result.values())
                 || (result.complete() && !result.authorization().complete())) {
             throw new AiException(AiErrorCode.SEMANTIC_RESULT_MISMATCH);
@@ -594,46 +594,6 @@ public class SemanticExecutionService {
         if (!scope.covers(result.authorization())) throw denied();
         var historical=new ResolvedPlan(evidence.planId(),evidence.taskIndex(),result.query(),result.resources(),result.population(),result.authorization().stamp());
         if (!reader(result.query()).authorize(historical,scope)) throw denied();
-    }
-    private boolean validResultScope(ResolvedPlan plan,AccessScope current,Result result) {
-        var applied=result.authorization();
-        if (applied==null || !current.covers(applied) || !current.role().equals(applied.role())
-                || applied.classIds().stream().distinct().count()!=applied.classIds().size()
-                || applied.studentIds().stream().distinct().count()!=applied.studentIds().size()) return false;
-        var classes=plan.resources().stream().map(Binding::resource).filter(ref -> ref.kind()==Kind.CLASS).map(Resource::id).collect(java.util.stream.Collectors.toSet());
-        if (plan.query() instanceof SemanticQuery.FindStudent) {
-            plan.resources().stream().map(Binding::resource).filter(ref -> ref.kind()==Kind.STUDENT)
-                    .flatMap(ref -> ref.disclosedClassIds().stream()).forEach(classes::add);
-            if (current.role().equals("INSTRUCTOR") && !result.hasVerifiedStudentDisclosure()) return false;
-        }
-        var students=plan.resources().stream().map(Binding::resource).filter(ref -> ref.kind()==Kind.STUDENT).map(Resource::id).collect(java.util.stream.Collectors.toSet());
-        if (plan.resources().isEmpty()) return current.equals(applied);
-        if (!classes.equals(Set.copyOf(applied.classIds()))) return false;
-        if (!students.isEmpty() && !students.equals(Set.copyOf(applied.studentIds()))) return false;
-        if (result.values() instanceof Students rows) {
-            return rows.totalCount()==applied.studentIds().size()
-                    && rows.students().stream().allMatch(row -> applied.studentIds().contains(row.id()))
-                    && rows.students().stream().map(StudentRow::id).distinct().count()==rows.students().size();
-        }
-        if (plan.query() instanceof SemanticQuery.ClassMembers members && members.countOnly()
-                && result.values() instanceof Count count) {
-            return current.role().equals("INSTRUCTOR")
-                    ? count.count() == applied.studentIds().size()
-                    : applied.studentIds().isEmpty();
-        }
-        if (plan.query() instanceof SemanticQuery.DistinctStudents && result.values() instanceof Count count) {
-            return count.count()==applied.studentIds().size();
-        }
-        if (result.values() instanceof SubmissionStats submission) {
-            return submission.recipientCount()==applied.studentIds().size()
-                    && submission.unsubmitted().stream().allMatch(row -> applied.studentIds().contains(row.id()));
-        }
-        if (result.values() instanceof StudentScores scores) {
-            var exams=plan.resources().stream().map(Binding::resource).filter(ref -> ref.kind()==Kind.EXAM).map(Resource::id).collect(java.util.stream.Collectors.toSet());
-            return scores.studentId()!=null && students.equals(Set.of(scores.studentId())) && scores.totalCount()>=scores.scores().size()
-                    && (exams.isEmpty() || scores.scores().stream().allMatch(row -> exams.contains(row.examId())));
-        }
-        return true;
     }
     private SemanticDomainReader reader(SemanticQuery query) {
         return readers.forQuery(query);

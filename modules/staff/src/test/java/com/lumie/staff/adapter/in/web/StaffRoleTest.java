@@ -1,5 +1,7 @@
 package com.lumie.staff.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,7 +66,7 @@ class StaffRoleTest {
     void instructorCanReadStaffListAndDetails() throws Exception {
         UserContextHolder.setUserRole(Role.INSTRUCTOR);
         given(queryService.getAllStaff(any(), any()))
-                .willReturn(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0));
+                .willReturn(SpringPaging.from(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0)));
         given(queryService.getStaff(42L)).willReturn(new StaffResponse(
                 42L, 10L, "instructor_42", "Instructor", "", null, "INSTRUCTOR", null,
                 true, null, null, null, null));
@@ -170,7 +172,7 @@ class StaffRoleTest {
         UserContextHolder.setUserRole(Role.OWNER);
         org.mockito.BDDMockito.given(queryService.getAllStaff(
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-                .willReturn(new PageImpl<StaffResponse>(java.util.List.of(), PageRequest.of(0, 20), 0));
+                .willReturn(SpringPaging.from(new PageImpl<StaffResponse>(java.util.List.of(), PageRequest.of(0, 20), 0)));
         Object[] controllers = {
                 new StaffController(commandService, queryService),
                 new StaffStatisticsController(statisticsQueryService),

@@ -1,5 +1,7 @@
 package com.lumie.app.security.bdd;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -117,13 +119,13 @@ public class StaffApiAuthorizationSteps {
                     org.mockito.ArgumentMatchers.any(),
                     org.mockito.ArgumentMatchers.any(),
                     org.mockito.ArgumentMatchers.any()))
-                    .willReturn(org.springframework.data.domain.Page.empty());
+                    .willReturn(SpringPaging.from(org.springframework.data.domain.Page.empty()));
             given(staffQueryService.getAllStaff(
                     org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-                    .willReturn(org.springframework.data.domain.Page.empty());
+                    .willReturn(SpringPaging.from(org.springframework.data.domain.Page.empty()));
         }
         given(classQueryService.getClassesForCurrentStudent(org.mockito.ArgumentMatchers.any()))
-                .willReturn(org.springframework.data.domain.Page.empty());
+                .willReturn(SpringPaging.from(org.springframework.data.domain.Page.empty()));
         sessionCookie = new Cookie(sessionConfig.getCookieName(), sessionId);
     }
 

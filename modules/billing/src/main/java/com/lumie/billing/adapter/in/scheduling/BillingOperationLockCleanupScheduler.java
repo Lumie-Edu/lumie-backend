@@ -1,9 +1,11 @@
-package com.lumie.billing.application.service;
+package com.lumie.billing.adapter.in.scheduling;
+
+import com.lumie.billing.application.port.out.BillingOperationLockPort;
+import com.lumie.billing.application.service.BillingOperationLockService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -22,15 +24,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BillingOperationLockCleanupScheduler {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final BillingOperationLockPort locks;
 
     @Scheduled(fixedDelayString = "PT5M")
     @SchedulerLock(name = "billing-operation-lock-cleanup",
                    lockAtMostFor = "PT2M", lockAtLeastFor = "PT30S")
     public void cleanupStaleOperations() {
-        int deleted = jdbcTemplate.update(
-                "DELETE FROM public.billing_operation_locks " +
-                "WHERE acquired_at < now() - INTERVAL '15 minutes'");
+        int deleted = locks.deleteExpired();
         if (deleted > 0) {
             log.warn("Cleaned up {} stale billing operation lock(s)", deleted);
         }

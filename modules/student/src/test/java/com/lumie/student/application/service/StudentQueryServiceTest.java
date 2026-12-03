@@ -11,9 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.util.List;
 
@@ -44,11 +43,11 @@ class StudentQueryServiceTest {
 
     @Test
     void searchStudents_filtersByActiveEnrollmentInClass() {
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         List<Long> enrolledStudentIds = List.of(10L, 20L);
         given(classService.getEnrolledStudentIds("test-tenant", 1L, 7L)).willReturn(enrolledStudentIds);
         given(studentRepository.search(true, null, enrolledStudentIds, null, pageable))
-                .willReturn(Page.empty(pageable));
+                .willReturn(PageResult.of(List.of(), pageable, 0));
 
         studentQueryService.searchStudents(true, null, 7L, null, pageable);
 
@@ -57,11 +56,11 @@ class StudentQueryServiceTest {
 
     @Test
     void searchStudents_excludesStudentsWithActiveEnrollmentForUnassignedFilter() {
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         List<Long> activeEnrollmentStudentIds = List.of(10L, 20L);
         given(classService.getActiveEnrolledStudentIds("test-tenant", 1L)).willReturn(activeEnrollmentStudentIds);
         given(studentRepository.search(isNull(), isNull(), isNull(), eq(activeEnrollmentStudentIds), eq(pageable)))
-                .willReturn(Page.empty(pageable));
+                .willReturn(PageResult.of(List.of(), pageable, 0));
 
         studentQueryService.searchStudents(null, null, null, false, pageable);
 
@@ -70,11 +69,11 @@ class StudentQueryServiceTest {
 
     @Test
     void searchStudents_filtersStudentsWithAnyActiveEnrollment() {
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         List<Long> activeEnrollmentStudentIds = List.of(10L, 20L);
         given(classService.getActiveEnrolledStudentIds("test-tenant", 1L)).willReturn(activeEnrollmentStudentIds);
         given(studentRepository.search(isNull(), isNull(), eq(activeEnrollmentStudentIds), isNull(), eq(pageable)))
-                .willReturn(Page.empty(pageable));
+                .willReturn(PageResult.of(List.of(), pageable, 0));
 
         studentQueryService.searchStudents(null, null, null, true, pageable);
 
@@ -83,11 +82,11 @@ class StudentQueryServiceTest {
 
     @Test
     void searchStudents_prioritizesClassFilterOverEnrollmentState() {
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         List<Long> enrolledStudentIds = List.of(10L);
         given(classService.getEnrolledStudentIds("test-tenant", 1L, 7L)).willReturn(enrolledStudentIds);
         given(studentRepository.search(isNull(), isNull(), eq(enrolledStudentIds), isNull(), eq(pageable)))
-                .willReturn(Page.empty(pageable));
+                .willReturn(PageResult.of(List.of(), pageable, 0));
 
         studentQueryService.searchStudents(null, null, 7L, false, pageable);
 

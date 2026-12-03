@@ -1,10 +1,12 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.exam.application.port.out.ExamTemplatePersistencePort;
 import com.lumie.exam.domain.entity.ExamTemplate;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,7 +20,7 @@ public class ExamTemplatePersistenceAdapter implements ExamTemplatePersistencePo
 
     @Override public Optional<ExamTemplate> findById(Long id) { return jpaRepository.findById(id); }
     @Override public List<ExamTemplate> findAll() { return jpaRepository.findAll(); }
-    @Override public Page<ExamTemplate> findAll(Pageable pageable) { return jpaRepository.findAll(pageable); }
+    @Override public PageResult<ExamTemplate> findAll(PageQuery pageable) { return SpringPaging.from(jpaRepository.findAll(SpringPaging.toPageable(pageable))); }
     @Override public boolean existsById(Long id) { return jpaRepository.existsById(id); }
     @Override public ExamTemplate save(ExamTemplate template) { return jpaRepository.save(template); }
     @Override public void deleteById(Long id) { jpaRepository.deleteById(id); }

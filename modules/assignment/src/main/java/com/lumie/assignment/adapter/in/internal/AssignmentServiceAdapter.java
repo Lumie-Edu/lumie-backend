@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.internal;
 
+import com.lumie.common.paging.PageQuery;
+
 import com.lumie.assignment.application.dto.response.AssignmentResponse;
 import com.lumie.assignment.application.service.AssignmentQueryService;
 import com.lumie.assignment.application.service.ChatbotAssignmentQueryService;
@@ -13,8 +15,7 @@ import com.lumie.assignment.application.port.out.AssignmentSubmissionPersistence
 import com.lumie.classroom.api.ClassService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -133,11 +134,11 @@ public class AssignmentServiceAdapter implements AssignmentService {
     @Override
     public AssignmentListData getAssignmentsByClass(String tenantSlug, Long classId, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
-            Page<AssignmentResponse> assignments = assignmentQueryService.getAssignmentsByClass(classId,
-                    PageRequest.of(page, size));
+            PageResult<AssignmentResponse> assignments = assignmentQueryService.getAssignmentsByClass(classId,
+                    PageQuery.of(page, size, List.of()));
             return new AssignmentListData(
-                    assignments.getContent().stream().map(this::toAssignmentData).toList(),
-                    assignments.getTotalElements(), page, size
+                    assignments.items().stream().map(this::toAssignmentData).toList(),
+                    assignments.total(), page, size
             );
         });
     }

@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.lumie.assignment.application.dto.request.CreateSubmissionRequest;
 import com.lumie.assignment.application.dto.request.UpdateSubmissionRequest;
@@ -13,7 +15,7 @@ import com.lumie.common.auth.AuthorizationGuard;
 import com.lumie.common.auth.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -37,7 +39,7 @@ public class AssignmentSubmissionController {
             @PathVariable Long assignmentId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        Page<SubmissionResponse> response = queryService.getSubmissions(assignmentId, pageable);
+        PageResult<SubmissionResponse> response = queryService.getSubmissions(assignmentId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
@@ -75,7 +77,7 @@ public class AssignmentSubmissionController {
             @PathVariable Long studentId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        Page<SubmissionResponse> response = queryService.getStudentSubmissions(assignmentId, studentId, pageable);
+        PageResult<SubmissionResponse> response = queryService.getStudentSubmissions(assignmentId, studentId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 }

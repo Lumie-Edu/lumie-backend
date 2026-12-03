@@ -15,10 +15,8 @@ import com.lumie.student.domain.exception.StudentErrorCode;
 import com.lumie.student.application.port.out.StudentPersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,27 +75,27 @@ public class StudentQueryService {
                 .map(this::enrich);
     }
 
-    public Page<StudentResponse> getAllActiveStudents(Pageable pageable) {
+    public PageResult<StudentResponse> getAllActiveStudents(PageQuery pageable) {
         return enrichPage(studentRepository.findByIsActive(true, pageable));
     }
 
-    public Page<StudentResponse> getAllStudents(Boolean isActive, Pageable pageable) {
+    public PageResult<StudentResponse> getAllStudents(Boolean isActive, PageQuery pageable) {
         if (isActive == null) {
             return enrichPage(studentRepository.findAll(pageable));
         }
         return enrichPage(studentRepository.findByIsActive(isActive, pageable));
     }
 
-    public Page<StudentResponse> getStudents(Boolean isActive, Pageable pageable) {
+    public PageResult<StudentResponse> getStudents(Boolean isActive, PageQuery pageable) {
         return searchStudents(isActive, null, null, null, pageable);
     }
 
-    public Page<StudentResponse> searchStudents(
+    public PageResult<StudentResponse> searchStudents(
             Boolean isActive,
             String search,
             Long classId,
             Boolean hasActiveEnrollment,
-            Pageable pageable
+            PageQuery pageable
     ) {
         List<Long> includedStudentIds = null;
         List<Long> excludedStudentIds = null;
@@ -109,7 +107,7 @@ public class StudentQueryService {
                     classId
             );
             if (includedStudentIds.isEmpty()) {
-                return Page.empty(pageable);
+                return PageResult.of(List.of(), pageable, 0);
             }
         } else if (hasActiveEnrollment != null) {
             List<Long> activeEnrollmentStudentIds = classService
@@ -119,7 +117,7 @@ public class StudentQueryService {
                     );
             if (Boolean.TRUE.equals(hasActiveEnrollment)) {
                 if (activeEnrollmentStudentIds.isEmpty()) {
-                    return Page.empty(pageable);
+                    return PageResult.of(List.of(), pageable, 0);
                 }
                 includedStudentIds = activeEnrollmentStudentIds;
             } else if (!activeEnrollmentStudentIds.isEmpty()) {
@@ -148,8 +146,8 @@ public class StudentQueryService {
                 .toList();
     }
 
-    private Page<StudentResponse> enrichPage(Page<Student> page) {
-        Map<Long, String> seeds = avatarSeedsFor(page.getContent());
+    private PageResult<StudentResponse> enrichPage(PageResult<Student> page) {
+        Map<Long, String> seeds = avatarSeedsFor(page.items());
         return page.map(s -> StudentResponse.from(s, seeds.get(s.getUserId())));
     }
 
@@ -247,11 +245,11 @@ public class StudentQueryService {
 
             int pageSize = 500;
             int pageNumber = 0;
-            Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by("createdAt").descending());
-            Page<Student> page;
+            PageQuery pageable = PageQuery.of(pageNumber, pageSize, List.of(new PageQuery.Order("createdAt", PageQuery.Direction.DESC)));
+            PageResult<Student> page;
             do {
                 page = studentRepository.findAll(pageable);
-                for (Student s : page.getContent()) {
+                for (Student s : page.items()) {
                     csv.writeRow(toRow(s));
                 }
                 csv.flush();

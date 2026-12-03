@@ -5,15 +5,15 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 public interface AssignmentSubmissionPersistencePort {
-    Page<AssignmentSubmission> findByAssignmentId(Long assignmentId, Pageable pageable);
+    PageResult<AssignmentSubmission> findByAssignmentId(Long assignmentId, PageQuery pageable);
     List<AssignmentSubmission> findAllByAssignmentId(Long assignmentId);
     List<AssignmentSubmission> findAllByAssignmentIdIn(Collection<Long> assignmentIds);
-    Page<AssignmentSubmission> findByStudentId(Long studentId, Pageable pageable);
-    Page<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, Pageable pageable);
+    PageResult<AssignmentSubmission> findByStudentId(Long studentId, PageQuery pageable);
+    PageResult<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, PageQuery pageable);
     Optional<AssignmentSubmission> findFirstByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
     Optional<SubmissionScore> findChatbotSubmissionScore(Long assignmentId, Long studentId);
     Optional<SubmissionScore> submissionScoreForExam(long examId, long studentId);

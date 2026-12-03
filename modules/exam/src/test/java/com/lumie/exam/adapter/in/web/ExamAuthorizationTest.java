@@ -1,5 +1,8 @@
 package com.lumie.exam.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
+
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -97,10 +100,10 @@ class ExamAuthorizationTest {
     @Test
     void instructorCanEnterEveryExamAndTemplateHandler() throws Exception {
         UserContextHolder.setUserRole(Role.INSTRUCTOR);
-        given(examQueryService.listExams(org.mockito.ArgumentMatchers.any(Pageable.class)))
-                .willReturn(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0));
-        given(templateQueryService.listTemplates(org.mockito.ArgumentMatchers.any(Pageable.class)))
-                .willReturn(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0));
+        given(examQueryService.listExams(org.mockito.ArgumentMatchers.any(PageQuery.class)))
+                .willReturn(SpringPaging.from(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0)));
+        given(templateQueryService.listTemplates(org.mockito.ArgumentMatchers.any(PageQuery.class)))
+                .willReturn(SpringPaging.from(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0)));
         Object[] controllers = {
                 new ExamController(examCommandService, examQueryService),
                 new ExamTemplateController(templateCommandService, templateQueryService)

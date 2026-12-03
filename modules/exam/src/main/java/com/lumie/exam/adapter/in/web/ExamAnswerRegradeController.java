@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.AuthorizationGuard;
 import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
@@ -65,6 +67,6 @@ public class ExamAnswerRegradeController {
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        return ResponseEntity.ok(PageResponse.from(examRegradeService.history(examId, pageable)));
+        return ResponseEntity.ok(PageResponse.from(examRegradeService.history(examId, SpringPaging.from(pageable))));
     }
 }

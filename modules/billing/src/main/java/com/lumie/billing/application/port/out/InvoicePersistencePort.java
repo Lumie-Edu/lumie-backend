@@ -2,8 +2,8 @@ package com.lumie.billing.application.port.out;
 
 import com.lumie.billing.domain.entity.Invoice;
 import com.lumie.billing.domain.vo.InvoiceStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,9 +14,9 @@ public interface InvoicePersistencePort {
     Optional<Invoice> findByInvoiceNumber(String invoiceNumber);
     Optional<Invoice> findByOrderId(String orderId);
     /** Paged — use for controller endpoints. */
-    Page<Invoice> findByTenantId(Long tenantId, Pageable pageable);
+    PageResult<Invoice> findByTenantId(Long tenantId, PageQuery pageable);
     /** Paged — use for controller endpoints. */
-    Page<Invoice> findByTenantSlug(String tenantSlug, Pageable pageable);
+    PageResult<Invoice> findByTenantSlug(String tenantSlug, PageQuery pageable);
     /** Unbounded — internal use (scheduler, etc.). */
     List<Invoice> findByTenantId(Long tenantId);
     /** Unbounded — internal use. */

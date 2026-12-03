@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.application.port.out.ClassEnrollmentPersistencePort;
 import com.lumie.classroom.domain.entity.ClassEnrollment;
 import com.lumie.classroom.domain.vo.EnrollmentStatus;
@@ -7,8 +9,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,8 +18,8 @@ import org.springframework.stereotype.Component;
 public class ClassEnrollmentPersistenceAdapter implements ClassEnrollmentPersistencePort {
     private final ClassEnrollmentJpaRepository repository;
 
-    @Override public Page<ClassEnrollment> findByClassEntityId(Long classId, Pageable pageable) {
-        return repository.findByClassEntityId(classId, pageable);
+    @Override public PageResult<ClassEnrollment> findByClassEntityId(Long classId, PageQuery pageable) {
+        return SpringPaging.from(repository.findByClassEntityId(classId, SpringPaging.toPageable(pageable)));
     }
     @Override public List<ClassEnrollment> findByStudentId(Long studentId) {
         return repository.findByStudentId(studentId);
@@ -33,18 +35,18 @@ public class ClassEnrollmentPersistenceAdapter implements ClassEnrollmentPersist
     @Override public List<ClassEnrollment> findByStudentIdInAndStatus(Collection<Long> studentIds, EnrollmentStatus status) {
         return repository.findByStudentIdInAndStatus(studentIds, status);
     }
-    @Override public Page<ClassEnrollment> findByStudentId(Long studentId, Pageable pageable) {
-        return repository.findByStudentId(studentId, pageable);
+    @Override public PageResult<ClassEnrollment> findByStudentId(Long studentId, PageQuery pageable) {
+        return SpringPaging.from(repository.findByStudentId(studentId, SpringPaging.toPageable(pageable)));
     }
-    @Override public Page<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status, Pageable pageable) {
-        return repository.findByStudentIdAndStatus(studentId, status, pageable);
+    @Override public PageResult<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status, PageQuery pageable) {
+        return SpringPaging.from(repository.findByStudentIdAndStatus(studentId, status, SpringPaging.toPageable(pageable)));
     }
     @Override public List<ClassEnrollment> findByClassEntityIdAndStatus(Long classId, EnrollmentStatus status) {
         return repository.findByClassEntityIdAndStatus(classId, status);
     }
     @Override
-    public List<String> findCurrentClassNamesByStudentId(long studentId, Pageable pageable) {
-        return repository.findCurrentClassNamesByStudentId(studentId, pageable);
+    public List<String> findCurrentClassNamesByStudentId(long studentId, PageQuery pageable) {
+        return repository.findCurrentClassNamesByStudentId(studentId, SpringPaging.toPageable(pageable));
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.lumie.student.adapter.in.internal;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -17,7 +19,7 @@ class ChatbotStudentLookupTest {
     private final StudentServiceAdapter adapter = new StudentServiceAdapter(students);
 
     @Test void accountIdsAndStudentPermissionsRemainSeparate() {
-        var page = PageRequest.of(0, 21);
+        var page = SpringPaging.from(PageRequest.of(0, 21));
         var linked = new ActiveStudentIdentity(11L, 1011L);
         when(students.findActiveChatbotIdentitiesByAccountIds(List.of(1011L, 1012L), List.of(11L), page))
                 .thenReturn(List.of(linked));

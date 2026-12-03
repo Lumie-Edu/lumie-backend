@@ -20,8 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -58,14 +58,14 @@ class AnnouncementQueryServiceTest {
     @DisplayName("삭제된 직원 작성자는 '삭제된 직원'으로 반환한다")
     void listAnnouncements_deletedAuthorName() {
         Announcement announcement = announcement(1L, 900L);
-        given(announcementRepository.findAllOrderByImportantDescCreatedAtDesc(PageRequest.of(0, 20)))
-                .willReturn(new PageImpl<>(List.of(announcement), PageRequest.of(0, 20), 1));
+        given(announcementRepository.findAllOrderByImportantDescCreatedAtDesc(PageQuery.of(0, 20, List.of())))
+                .willReturn(PageResult.of(List.of(announcement), PageQuery.of(0, 20, List.of()), 1));
         given(classTargetRepository.findByAnnouncementIdIn(List.of(1L))).willReturn(List.of());
         given(staffService.getStaffByUserId("test-tenant", 900L)).willReturn(Optional.empty());
 
-        var response = queryService.listAnnouncements(null, PageRequest.of(0, 20));
+        var response = queryService.listAnnouncements(null, PageQuery.of(0, 20, List.of()));
 
-        assertThat(response.getContent().get(0).authorName()).isEqualTo("삭제된 직원");
+        assertThat(response.items().get(0).authorName()).isEqualTo("삭제된 직원");
     }
 
     @Test

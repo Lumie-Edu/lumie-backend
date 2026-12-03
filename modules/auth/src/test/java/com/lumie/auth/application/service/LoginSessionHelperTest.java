@@ -1,6 +1,6 @@
 package com.lumie.auth.application.service;
 
-import com.lumie.auth.adapter.out.config.SessionConfig;
+import com.lumie.auth.adapter.out.persistence.SpringSessionRollbackAdapter;
 import com.lumie.auth.application.port.out.SessionPersistencePort;
 import com.lumie.auth.application.port.out.UserLookupPort.UserData;
 import com.lumie.auth.domain.vo.AuthSession;
@@ -10,9 +10,9 @@ import com.lumie.common.auth.Role;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -31,8 +31,12 @@ class LoginSessionHelperTest {
     private static final Long USER_ID = 8L;
 
     @Mock private SessionPersistencePort sessions;
-    @Mock private SessionConfig sessionConfig;
-    @InjectMocks private LoginSessionHelper helper;
+    private LoginSessionHelper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = new LoginSessionHelper(sessions, new SessionLifetime(600), new SpringSessionRollbackAdapter());
+    }
 
     @AfterEach
     void clearSynchronization() {
@@ -44,7 +48,6 @@ class LoginSessionHelperTest {
 
     @Test
     void createsUnknownCategorySessionWithoutLookingUpExistingSessions() {
-        given(sessionConfig.getExpiration()).willReturn(600L);
 
         AuthSession session = helper.create(owner(), TENANT_SLUG, 22L, new SessionMetadata(null, null));
 
@@ -59,7 +62,6 @@ class LoginSessionHelperTest {
 
     @Test
     void skipsRollbackSynchronizationWhenTransactionHasNoSynchronization() {
-        given(sessionConfig.getExpiration()).willReturn(600L);
         TransactionSynchronizationManager.setActualTransactionActive(true);
 
         AuthSession session = helper.create(owner(), TENANT_SLUG, 22L,
@@ -72,7 +74,6 @@ class LoginSessionHelperTest {
     @Test
     void replacesExistingSessionForSameDeviceCategory() {
         AuthSession existing = existingSession(DeviceCategory.PC);
-        given(sessionConfig.getExpiration()).willReturn(600L);
         given(sessions.findSessionIds(TENANT_SLUG, USER_ID)).willReturn(Set.of("old-session"));
         given(sessions.findSessions(TENANT_SLUG, USER_ID, Set.of("old-session")))
                 .willReturn(Map.of("old-session", existing));
@@ -85,7 +86,6 @@ class LoginSessionHelperTest {
     @Test
     void retainsExistingSessionWhenDeviceCategoryDiffers() {
         AuthSession existing = existingSession(DeviceCategory.MOBILE);
-        given(sessionConfig.getExpiration()).willReturn(600L);
         given(sessions.findSessionIds(TENANT_SLUG, USER_ID)).willReturn(Set.of("old-session"));
         given(sessions.findSessions(TENANT_SLUG, USER_ID, Set.of("old-session")))
                 .willReturn(Map.of("old-session", existing));
@@ -97,7 +97,6 @@ class LoginSessionHelperTest {
 
     @Test
     void rollbackDeletesTheSessionWrittenToRedis() {
-        given(sessionConfig.getExpiration()).willReturn(600L);
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
 
@@ -111,7 +110,6 @@ class LoginSessionHelperTest {
 
     @Test
     void commitKeepsTheSessionWrittenToRedis() {
-        given(sessionConfig.getExpiration()).willReturn(600L);
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
 
@@ -125,7 +123,6 @@ class LoginSessionHelperTest {
 
     @Test
     void rollbackCleanupFailureDoesNotEscapeCompletionCallback() {
-        given(sessionConfig.getExpiration()).willReturn(600L);
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
         doThrow(new IllegalStateException("redis unavailable"))

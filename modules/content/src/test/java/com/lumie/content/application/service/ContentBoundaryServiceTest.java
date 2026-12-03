@@ -12,8 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.util.List;
 
@@ -39,14 +39,14 @@ class ContentBoundaryServiceTest {
     void searchOrchestrationPassesTenantScopedStudentIdsToPersistencePort() {
         TenantContextHolder.setTenant("tenant-a");
         UserContextHolder.setUserRole(Role.OWNER);
-        var pageable = PageRequest.of(0, 10);
+        var pageable = PageQuery.of(0, 10, List.of());
         given(studentService.searchUserIds("tenant-a", "algebra")).willReturn(List.of(41L));
         given(qnaBoardPersistence.search("algebra", List.of(41L), null, pageable))
-                .willReturn(new PageImpl<>(List.of(), pageable, 0));
+                .willReturn(PageResult.of(List.of(), pageable, 0));
 
         var result = queryService.listQnas("algebra", null, pageable);
 
-        assertThat(result.getContent()).isEmpty();
+        assertThat(result.items()).isEmpty();
         verify(studentService).searchUserIds("tenant-a", "algebra");
         verify(qnaBoardPersistence).search("algebra", List.of(41L), null, pageable);
     }

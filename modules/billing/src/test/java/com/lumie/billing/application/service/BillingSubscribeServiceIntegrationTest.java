@@ -2,6 +2,7 @@ package com.lumie.billing.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.billing.adapter.out.persistence.BillingKeyJpaRepository;
+import com.lumie.billing.adapter.out.persistence.BillingOperationLockJdbcAdapter;
 import com.lumie.billing.adapter.out.persistence.BillingKeyPersistenceAdapter;
 import com.lumie.billing.adapter.out.persistence.PaymentTransactionPersistenceAdapter;
 import com.lumie.billing.adapter.out.persistence.PlanPersistenceAdapter;
@@ -79,6 +80,7 @@ import static org.mockito.BDDMockito.given;
         SubscriptionPersistenceHelper.class,
         BillingKeyPersistenceHelper.class,
         BillingOperationLockService.class,
+        BillingOperationLockJdbcAdapter.class,
         PaymentTransactionLogger.class,
         BillingSubscribeService.class,
         BillingSubscribeServiceIntegrationTest.MockedPortsConfig.class,

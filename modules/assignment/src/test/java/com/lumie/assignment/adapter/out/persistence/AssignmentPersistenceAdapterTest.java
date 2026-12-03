@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -81,25 +83,25 @@ class AssignmentPersistenceAdapterTest {
         targetRepository.save(AssignmentClassTarget.create(active.getId(), 56L));
         adapter.flush();
 
-        assertThat(adapter.findByTargetClassId(55L, PageRequest.of(0, 1)).getTotalElements()).isEqualTo(2);
-        assertThat(adapter.findByTargetClassId(999L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByTargetClassId(55L, SpringPaging.from(PageRequest.of(0, 1))).total()).isEqualTo(2);
+        assertThat(adapter.findByTargetClassId(999L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         assertThat(adapter.findByIdIn(List.of(active.getId(), overdue.getId()))).hasSize(2);
         assertThat(adapter.findByIdIn(List.of())).isEmpty();
         assertThat(adapter.findActiveByTargetClassId(55L, now)).extracting(Assignment::getId).containsExactly(active.getId());
-        assertThat(adapter.findAll(new AssignmentSearchCriteria(55L, AssignmentStatus.ACTIVE, now), PageRequest.of(0, 10))
-                .getContent()).extracting(Assignment::getId).containsExactly(active.getId());
-        assertThat(adapter.findAll(new AssignmentSearchCriteria(55L, AssignmentStatus.CLOSED, now), PageRequest.of(0, 10))
-                .getContent()).extracting(Assignment::getId).containsExactly(overdue.getId());
-        assertThat(adapter.findAll(new AssignmentSearchCriteria(null, null, now), PageRequest.of(0, 10))
-                .getTotalElements()).isEqualTo(3);
+        assertThat(adapter.findAll(new AssignmentSearchCriteria(55L, AssignmentStatus.ACTIVE, now), SpringPaging.from(PageRequest.of(0, 10)))
+                .items()).extracting(Assignment::getId).containsExactly(active.getId());
+        assertThat(adapter.findAll(new AssignmentSearchCriteria(55L, AssignmentStatus.CLOSED, now), SpringPaging.from(PageRequest.of(0, 10)))
+                .items()).extracting(Assignment::getId).containsExactly(overdue.getId());
+        assertThat(adapter.findAll(new AssignmentSearchCriteria(null, null, now), SpringPaging.from(PageRequest.of(0, 10)))
+                .total()).isEqualTo(3);
         assertThat(adapter.findById(active.getId())).contains(active);
 
         entityManager.clear();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '12', true)");
         assertThat(adapter.findById(active.getId())).isEmpty();
-        assertThat(adapter.findByTargetClassId(55L, PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findByTargetClassId(55L, SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '', true)");
-        assertThat(adapter.findAll(new AssignmentSearchCriteria(null, null, now), PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(adapter.findAll(new AssignmentSearchCriteria(null, null, now), SpringPaging.from(PageRequest.of(0, 10))).items()).isEmpty();
         jdbcTemplate.execute("SELECT set_config('app.tenant_id', '11', true)");
 
         assertThat(adapter.closeOverdueActiveAssignment(active.getId(), now)).isZero();

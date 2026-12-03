@@ -4,26 +4,26 @@ import com.lumie.classroom.domain.entity.ClassEntity;
 import com.lumie.classroom.domain.vo.ClassSearchCriteria;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import com.lumie.classroom.domain.vo.EnrollmentStatus;
 
 public interface ClassPersistencePort {
     Optional<ClassEntity> findByIdWithLock(Long id);
     List<com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget> findExactEnrollmentTargets(
-            String name, Pageable pageable);
-    List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(long teacherId, Pageable pageable);
+            String name, PageQuery pageable);
+    List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(long teacherId, PageQuery pageable);
 
-    Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable);
-    Page<ClassEntity> findEnrolledClassesByStudentIdAndStatus(Long studentId, EnrollmentStatus status, Pageable pageable);
+    PageResult<ClassEntity> findByTeacherId(Long teacherId, PageQuery pageable);
+    PageResult<ClassEntity> findEnrolledClassesByStudentIdAndStatus(Long studentId, EnrollmentStatus status, PageQuery pageable);
     List<ClassEntity> findAllByTeacherId(Long teacherId);
     boolean existsByTeacherId(Long teacherId);
-    Page<ClassEntity> findAll(ClassSearchCriteria criteria, Pageable pageable);
-    Page<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable);
+    PageResult<ClassEntity> findAll(ClassSearchCriteria criteria, PageQuery pageable);
+    PageResult<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, PageQuery pageable);
     List<com.lumie.classroom.api.ClassService.ChatbotClassName> chatbotClassNames(List<Long> classIds);
-    List<Long> findChatbotAssignedClassIds(long teacherId, Pageable pageable);
+    List<Long> findChatbotAssignedClassIds(long teacherId, PageQuery pageable);
 
-    List<Long> findCurrentTeacherIdsByExactClassName(String name, Pageable pageable);
+    List<Long> findCurrentTeacherIdsByExactClassName(String name, PageQuery pageable);
 
     Optional<ChatbotClassRow> findChatbotClassById(Long id);
 

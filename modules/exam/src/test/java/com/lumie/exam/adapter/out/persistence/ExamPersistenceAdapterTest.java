@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.exam.domain.entity.Exam;
 import com.lumie.exam.domain.vo.ExamSource;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
@@ -53,13 +55,13 @@ class ExamPersistenceAdapterTest {
         var page=PageRequest.of(0,21);
         when(jpaRepository.findExactNameBySource("시험",com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT,page)).thenReturn(Page.empty(page));
         when(jpaRepository.findExactVisibleName("시험",List.of(11L),page)).thenReturn(Page.empty(page));
-        assertThat(adapter.findExactName("시험",null,page)).isEmpty();
-        assertThat(adapter.findExactName("시험",List.of(11L),page)).isEmpty();
+        assertThat(adapter.findExactName("시험",null,SpringPaging.from(page)).items()).isEmpty();
+        assertThat(adapter.findExactName("시험",List.of(11L),SpringPaging.from(page)).items()).isEmpty();
         verify(jpaRepository).findExactNameBySource("시험",com.lumie.exam.domain.vo.ExamSource.EXAM_MANAGEMENT,page);
         verify(jpaRepository).findExactVisibleName("시험",List.of(11L),page);
     }
     @Test void emptyStudentPermissionNeverBecomesUnrestrictedExamLookup() {
-        assertThat(adapter.findExactName("시험",List.of(),PageRequest.of(0,21))).isEmpty();
+        assertThat(adapter.findExactName("시험",List.of(),SpringPaging.from(PageRequest.of(0,21))).items()).isEmpty();
         org.mockito.Mockito.verifyNoInteractions(jpaRepository);
     }
 
@@ -76,7 +78,7 @@ class ExamPersistenceAdapterTest {
         when(jpaRepository.findBySource(ExamSource.EXAM_MANAGEMENT, pageable)).thenReturn(page);
         when(jpaRepository.findBySource(ExamSource.EXAM_MANAGEMENT)).thenReturn(List.of());
 
-        assertThat(adapter.findBySource(ExamSource.EXAM_MANAGEMENT, pageable)).isSameAs(page);
+        assertThat(adapter.findBySource(ExamSource.EXAM_MANAGEMENT, SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(page));
         assertThat(adapter.findBySource(ExamSource.EXAM_MANAGEMENT)).isEmpty();
     }
 

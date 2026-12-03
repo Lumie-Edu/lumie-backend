@@ -7,8 +7,8 @@ import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.application.port.out.ExamTemplatePersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +29,7 @@ public class ExamTemplateQueryService {
         return ExamTemplateResponse.from(template);
     }
 
-    public Page<ExamTemplateResponse> listTemplates(Pageable pageable) {
+    public PageResult<ExamTemplateResponse> listTemplates(PageQuery pageable) {
         log.debug("Listing exam templates with pagination");
 
         return examTemplateRepository.findAll(pageable)

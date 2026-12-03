@@ -6,7 +6,9 @@ import com.lumie.staff.application.port.out.StaffPersistencePort;
 import com.lumie.staff.domain.entity.Staff;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.adapter.paging.SpringPaging;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -61,10 +63,10 @@ public class StaffPersistenceAdapter implements StaffPersistencePort {
     @Override public List<Object[]> countGroupedByRoleAndIsActive(Boolean isActive) {
         return repository.countGroupedByRoleAndIsActive(isActive);
     }
-    @Override public Page<Staff> search(Boolean isActive, String search, Pageable pageable) {
-        return searchExcludingUserId(isActive, search, null, pageable);
+    @Override public PageResult<Staff> search(Boolean isActive, String search, PageQuery page) {
+        return searchExcludingUserId(isActive, search, null, page);
     }
-    @Override public Page<Staff> searchExcludingUserId(Boolean isActive, String search, Long excludedUserId, Pageable pageable) {
+    @Override public PageResult<Staff> searchExcludingUserId(Boolean isActive, String search, Long excludedUserId, PageQuery page) {
         Specification<Staff> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (excludedUserId != null) predicates.add(cb.notEqual(root.get("userId"), excludedUserId));
@@ -77,7 +79,8 @@ public class StaffPersistenceAdapter implements StaffPersistencePort {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
-        if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) return repository.findAll(spec, pageable);
+        Pageable pageable = SpringPaging.toPageable(page);
+        if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) return SpringPaging.from(repository.findAll(spec, pageable));
         var orders = pageable.getSort().stream()
                 .map(order -> switch (order.getProperty()) {
                     case "name" -> order.withProperty("canonicalName");
@@ -88,7 +91,7 @@ public class StaffPersistenceAdapter implements StaffPersistencePort {
                 .toList();
         Pageable sortedPageable = new OffsetPageable(pageable.getPageNumber(), pageable.getPageSize(),
                 pageable.getOffset(), Sort.by(orders));
-        return repository.findAll(spec, sortedPageable);
+        return SpringPaging.from(repository.findAll(spec, sortedPageable));
     }
     @Override public Staff save(Staff staff) { return repository.save(staff); }
     @Override public void delete(Staff staff) { repository.delete(staff); }

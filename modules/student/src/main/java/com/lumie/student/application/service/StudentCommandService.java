@@ -19,7 +19,6 @@ import com.lumie.common.util.PhoneNumberUtils;
 import com.lumie.common.validation.PersonNamePolicy;
 import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.TenantContextHolder;
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -52,7 +51,6 @@ public class StudentCommandService {
     private final AuthService authService;
     private final BillingService billingService;
     private final ClassService classService;
-    private final EntityManager entityManager;
     private final ApplicationEventPublisher eventPublisher;
 
     public StudentResponse registerStudent(StudentRequest request) {
@@ -179,7 +177,7 @@ public class StudentCommandService {
 
         Long userId = student.getUserId();
         // Detach so the FK CASCADE from auth-svc deletion does not race the JPA dirty-check.
-        entityManager.detach(student);
+        studentRepository.detachForLinkedAccountDeletion(student);
 
         // Delete user from auth-svc (FK CASCADE automatically deletes student)
         AuthService.DeleteUserResult deleteResult = authService.deleteUser(userId);
@@ -306,7 +304,7 @@ public class StudentCommandService {
         }
 
         // Detach students from persistence context before user deletion
-        toDelete.forEach(entityManager::detach);
+        toDelete.forEach(studentRepository::detachForLinkedAccountDeletion);
 
         int successCount = 0;
         // Delete users from auth-svc (FK CASCADE automatically deletes students)

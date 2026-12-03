@@ -2,7 +2,6 @@ package com.lumie.ai.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lumie.ai.application.port.out.ChatbotConversationPersistencePort;
 import com.lumie.ai.application.port.out.ChatbotOutboxPersistencePort;
 import com.lumie.ai.application.port.out.ChatbotTurnPersistencePort;
@@ -28,8 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,10 +77,10 @@ public class ChatbotTurnService {
             throw new AiException(AiErrorCode.SEMANTIC_ACCESS_DENIED);
         }
         var result = conversations.findAllByOwnerIdAndExpiresAtAfterOrderByUpdatedAtDesc(
-                ownerId, Instant.now(), PageRequest.of(page, size, Sort.by("updatedAt").descending()));
-        return new ConversationPage(result.getContent().stream()
+                ownerId, Instant.now(), PageQuery.of(page, size, List.of(new PageQuery.Order("updatedAt", PageQuery.Direction.DESC))));
+        return new ConversationPage(result.items().stream()
                 .map(item -> new ConversationItem(item.getId(), item.getContextVersion(), item.getUpdatedAt()))
-                .toList(), result.getNumber(), result.getSize(), result.hasNext());
+                .toList(), result.page(), result.size(), result.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -122,14 +120,16 @@ public class ChatbotTurnService {
         }
         requireOwnedActiveConversation(conversationId, ownerId);
         var result = turns.findAllByConversationIdOrderByCreatedAtDesc(
-                conversationId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
-        var semanticTurns = result.getContent().stream().filter(ChatbotTurnService::isSemanticAnswer).toList();
+                conversationId, PageQuery.of(page, size, List.of(
+                        new PageQuery.Order("createdAt", PageQuery.Direction.DESC),
+                        new PageQuery.Order("id", PageQuery.Direction.DESC))));
+        var semanticTurns = result.items().stream().filter(ChatbotTurnProjection::isSemanticAnswer).toList();
         var visibleIds = semanticTurns.isEmpty() ? Set.<Long>of()
                 : semanticExecution.visibleHistoryTurnIds(semanticTurns, ownerId);
-        return new TurnPage(result.getContent().stream()
-                .map(turn -> isSemanticAnswer(turn) ? semanticResponse(turn, visibleIds.contains(turn.getId()))
+        return new TurnPage(result.items().stream()
+                .map(turn -> ChatbotTurnProjection.isSemanticAnswer(turn) ? ChatbotTurnProjection.semanticResponse(turn, visibleIds.contains(turn.getId()))
                         : legacyResponse(turn, ownerId, role))
-                .toList(), result.getNumber(), result.getSize(), result.hasNext());
+                .toList(), result.page(), result.size(), result.hasNext());
     }
 
     @Transactional
@@ -382,13 +382,6 @@ public class ChatbotTurnService {
         return authService.getActiveUserRole(ownerId).orElse(null);
     }
 
-    static TurnResponse restrictedTurnResponse(ChatbotTurn turn) {
-        return new TurnResponse(turn.getId(), turn.getUserMessageId(), turn.getAssistantMessageId(),
-                turn.getRequestText(), turn.getCreatedAt(), turn.getStatus(), turn.getGeneration(), false,
-                JsonNodeFactory.instance.objectNode().put("templateCode", "limited")
-                        .put("text", "현재 권한으로 이 답변을 조회할 수 없습니다."));
-    }
-
     private TurnResponse duplicateTurnResponse(ChatbotTurn turn, Long ownerId) {
         var visible = turnResponse(turn, ownerId);
         return new TurnResponse(visible.turnId(), visible.userMessageId(), visible.assistantMessageId(),
@@ -396,38 +389,21 @@ public class ChatbotTurnService {
     }
 
     private TurnResponse turnResponse(ChatbotTurn turn, Long ownerId) {
-        if (isSemanticAnswer(turn)) return semanticResponse(turn, semanticExecution.canView(turn, ownerId));
+        if (ChatbotTurnProjection.isSemanticAnswer(turn)) return ChatbotTurnProjection.semanticResponse(turn, semanticExecution.canView(turn, ownerId));
         return legacyResponse(turn, ownerId, currentRole(ownerId));
-    }
-
-    private static boolean isSemanticAnswer(ChatbotTurn turn) {
-        return turn.getResponseJson() != null && turn.getResponseJson().path("semanticVersion").asInt() == 2;
-    }
-
-    private TurnResponse semanticResponse(ChatbotTurn turn, boolean visible) {
-        if (!visible) return restrictedTurnResponse(turn);
-        return new TurnResponse(turn.getId(), turn.getUserMessageId(), turn.getAssistantMessageId(),
-                turn.getRequestText(), turn.getCreatedAt(), turn.getStatus(), turn.getGeneration(), false,
-                response(turn.getResponseJson()));
     }
 
     private TurnResponse legacyResponse(ChatbotTurn turn, Long ownerId, String role) {
         if (ChatbotReportConfirmation.isReceipt(turn) && !("OWNER".equals(role) || "MANAGER".equals(role))) {
-            return restrictedTurnResponse(turn);
+            return ChatbotTurnProjection.restrictedTurnResponse(turn);
         }
-        return legacy.history(turn, ownerId, role, response(turn.getResponseJson()));
+        return legacy.history(turn, ownerId, role, ChatbotTurnProjection.response(turn.getResponseJson()));
     }
 
     private void validatePage(int page, int size) {
         if (page < 0 || size < 1 || size > 50) {
             throw new AiException(AiErrorCode.CHATBOT_REQUEST_INVALID, "페이지 크기는 1 이상 50 이하여야 합니다.");
         }
-    }
-
-    private static JsonNode response(JsonNode json) {
-        if (json == null || json.isNull() || json.isMissingNode()) return null;
-        if (!json.isObject()) throw new AiException(AiErrorCode.INVALID_TOOL);
-        return json;
     }
 
     static String fingerprint(String message) {

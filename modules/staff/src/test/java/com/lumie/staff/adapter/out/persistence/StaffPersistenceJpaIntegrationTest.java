@@ -1,5 +1,7 @@
 package com.lumie.staff.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.staff.application.port.out.PermissionPersistencePort;
 import com.lumie.staff.application.port.out.StaffPermissionPersistencePort;
@@ -132,7 +134,7 @@ class StaffPersistenceJpaIntegrationTest {
         Staff loaded = staff.findByUserId(901L).orElseThrow();
         assertThat(loaded.getStaffName()).isEqualTo("Teacher");
         assertThat(loaded.getStaffPhone()).isEqualTo("01087654321");
-        assertThat(staff.search(true, "teacher@example.com", PageRequest.of(0, 10)))
+        assertThat(staff.search(true, "teacher@example.com", SpringPaging.from(PageRequest.of(0, 10))).items())
                 .hasSize(1);
         assertThat(saved.getId()).isNotNull();
     }
@@ -165,10 +167,10 @@ class StaffPersistenceJpaIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(staff.search(null, null, Pageable.unpaged()).getContent()).hasSize(2);
-        assertThat(staff.search(false, " ", PageRequest.of(0, 10, Sort.by("name"))).getContent())
+        assertThat(staff.search(null, null, SpringPaging.from(Pageable.unpaged())).items()).hasSize(2);
+        assertThat(staff.search(false, " ", SpringPaging.from(PageRequest.of(0, 10, Sort.by("name")))).items())
                 .extracting(Staff::getStaffName).containsExactly("Second");
-        assertThat(staff.search(true, "TEACHER", PageRequest.of(0, 10, Sort.by("createdAt"))).getContent())
+        assertThat(staff.search(true, "TEACHER", SpringPaging.from(PageRequest.of(0, 10, Sort.by("createdAt")))).items())
                 .extracting(Staff::getStaffName).containsExactly("Teacher");
     }
 

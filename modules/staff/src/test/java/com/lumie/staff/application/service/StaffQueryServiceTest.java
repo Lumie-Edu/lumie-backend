@@ -1,5 +1,9 @@
 package com.lumie.staff.application.service;
 
+import com.lumie.common.paging.PageQuery;
+
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.auth.api.AuthService;
 import com.lumie.staff.application.dto.request.StaffFilterRequest;
 import com.lumie.staff.application.port.out.StaffPermissionPersistencePort;
@@ -38,11 +42,11 @@ class StaffQueryServiceTest {
 
     @Test
     void unfilteredListUsesRepositorySearchSoNameSortIsMapped() {
-        Pageable pageable = PageRequest.of(0, 20, Sort.by("name").ascending());
+        PageQuery pageable = SpringPaging.from(PageRequest.of(0, 20, Sort.by("name").ascending()));
         given(authService.getTenantOwner()).willReturn(Optional.empty());
-        given(staffRepository.searchExcludingUserId(null, null, null, pageable)).willReturn(Page.empty(pageable));
+        given(staffRepository.searchExcludingUserId(null, null, null, pageable)).willReturn(SpringPaging.from(Page.empty(SpringPaging.toPageable(pageable))));
 
-        assertThat(service.getAllStaff(null, pageable)).isEmpty();
+        assertThat(service.getAllStaff(null, pageable).items()).isEmpty();
 
         verify(staffRepository).searchExcludingUserId(null, null, null, pageable);
         verify(authService).getTenantOwner();
@@ -54,26 +58,26 @@ class StaffQueryServiceTest {
         Staff firstEmployee = Staff.create(20L, "teacher1", "Teacher One", null, null, null);
         given(authService.getTenantOwner()).willReturn(Optional.of(owner));
         given(staffRepository.searchExcludingUserId(eq(true), eq(null), eq(7L),
-                argThat(pageable -> pageable.getPageNumber() == 0 && pageable.getPageSize() == 1
-                        && pageable.getOffset() == 0)))
-                .willReturn(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 2));
+                argThat(pageable -> pageable.page() == 0 && pageable.size() == 1
+                        && pageable.offset() == 0)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 2)));
         given(staffRepository.searchExcludingUserId(eq(true), eq(null), eq(7L),
-                argThat(pageable -> pageable.getPageNumber() == 1 && pageable.getPageSize() == 1
-                        && pageable.getOffset() == 0)))
-                .willReturn(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 2));
+                argThat(pageable -> pageable.page() == 1 && pageable.size() == 1
+                        && pageable.offset() == 0)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 2)));
 
-        var firstPage = service.getAllStaff(new StaffFilterRequest(true, null), PageRequest.of(0, 1));
-        var secondPage = service.getAllStaff(new StaffFilterRequest(true, null), PageRequest.of(1, 1));
+        var firstPage = service.getAllStaff(new StaffFilterRequest(true, null), SpringPaging.from(PageRequest.of(0, 1)));
+        var secondPage = service.getAllStaff(new StaffFilterRequest(true, null), SpringPaging.from(PageRequest.of(1, 1)));
 
-        assertThat(firstPage.getContent()).singleElement()
+        assertThat(firstPage.items()).singleElement()
                 .satisfies(row -> {
                     assertThat(row.role()).isEqualTo("OWNER");
                     assertThat(row.userId()).isEqualTo(7L);
                 });
-        assertThat(firstPage.getTotalElements()).isEqualTo(3);
-        assertThat(secondPage.getContent()).singleElement()
+        assertThat(firstPage.total()).isEqualTo(3);
+        assertThat(secondPage.items()).singleElement()
                 .satisfies(row -> assertThat(row.userId()).isEqualTo(20L));
-        assertThat(secondPage.getTotalElements()).isEqualTo(3);
+        assertThat(secondPage.total()).isEqualTo(3);
     }
 
     @Test
@@ -84,21 +88,21 @@ class StaffQueryServiceTest {
         Staff thirdEmployee = Staff.create(22L, "teacher3", "Teacher Three", null, null, null);
         given(authService.getTenantOwner()).willReturn(Optional.of(owner));
         given(staffRepository.searchExcludingUserId(eq(true), eq(null), eq(7L),
-                argThat(pageable -> pageable.getPageNumber() == 0 && pageable.getPageSize() == 1
-                        && pageable.getOffset() == 0)))
-                .willReturn(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 3));
+                argThat(pageable -> pageable.page() == 0 && pageable.size() == 1
+                        && pageable.offset() == 0)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(firstEmployee), PageRequest.of(0, 1), 3)));
         given(staffRepository.searchExcludingUserId(eq(true), eq(null), eq(7L),
-                argThat(pageable -> pageable.getPageNumber() == 1 && pageable.getPageSize() == 2
-                        && pageable.getOffset() == 1)))
-                .willReturn(new PageImpl<>(List.of(secondEmployee, thirdEmployee), PageRequest.of(0, 2), 3));
+                argThat(pageable -> pageable.page() == 1 && pageable.size() == 2
+                        && pageable.offset() == 1)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(secondEmployee, thirdEmployee), PageRequest.of(0, 2), 3)));
 
-        var firstPage = service.getAllStaff(new StaffFilterRequest(true, null), PageRequest.of(0, 2));
-        var secondPage = service.getAllStaff(new StaffFilterRequest(true, null), PageRequest.of(1, 2));
+        var firstPage = service.getAllStaff(new StaffFilterRequest(true, null), SpringPaging.from(PageRequest.of(0, 2)));
+        var secondPage = service.getAllStaff(new StaffFilterRequest(true, null), SpringPaging.from(PageRequest.of(1, 2)));
 
-        assertThat(firstPage.getContent()).extracting("userId").containsExactly(7L, 20L);
-        assertThat(secondPage.getContent()).extracting("userId").containsExactly(21L, 22L);
-        assertThat(firstPage.getTotalElements()).isEqualTo(4);
-        assertThat(secondPage.getTotalElements()).isEqualTo(4);
+        assertThat(firstPage.items()).extracting("userId").containsExactly(7L, 20L);
+        assertThat(secondPage.items()).extracting("userId").containsExactly(21L, 22L);
+        assertThat(firstPage.total()).isEqualTo(4);
+        assertThat(secondPage.total()).isEqualTo(4);
     }
 
     @Test
@@ -107,38 +111,38 @@ class StaffQueryServiceTest {
         Staff employee = Staff.create(20L, "ownerid-teacher", "Matching Teacher", null, null, null);
         given(authService.getTenantOwner()).willReturn(Optional.of(owner));
         given(staffRepository.searchExcludingUserId(eq(true), eq("ownerid"), eq(7L),
-                argThat(pageable -> pageable.getPageSize() == 1 && pageable.getOffset() == 0)))
-                .willReturn(new PageImpl<>(List.of(employee), PageRequest.of(0, 1), 1));
+                argThat(pageable -> pageable.size() == 1 && pageable.offset() == 0)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(employee), PageRequest.of(0, 1), 1)));
         given(staffRepository.searchExcludingUserId(eq(false), eq("ownerid"), eq(7L),
-                argThat(pageable -> pageable.getPageSize() == 2 && pageable.getOffset() == 0)))
-                .willReturn(Page.empty(PageRequest.of(0, 2)));
+                argThat(pageable -> pageable.size() == 2 && pageable.offset() == 0)))
+                .willReturn(SpringPaging.from(Page.empty(PageRequest.of(0, 2))));
 
         var ownerSearch = service.getAllStaff(
-                new StaffFilterRequest(true, "ownerid"), PageRequest.of(0, 2));
+                new StaffFilterRequest(true, "ownerid"), SpringPaging.from(PageRequest.of(0, 2)));
         var inactiveSearch = service.getAllStaff(
-                new StaffFilterRequest(false, "ownerid"), PageRequest.of(0, 2));
+                new StaffFilterRequest(false, "ownerid"), SpringPaging.from(PageRequest.of(0, 2)));
 
-        assertThat(ownerSearch.getContent()).extracting("userId").containsExactly(7L, 20L);
-        assertThat(ownerSearch.getTotalElements()).isEqualTo(2);
-        assertThat(inactiveSearch.getContent()).isEmpty();
-        assertThat(inactiveSearch.getTotalElements()).isZero();
+        assertThat(ownerSearch.items()).extracting("userId").containsExactly(7L, 20L);
+        assertThat(ownerSearch.total()).isEqualTo(2);
+        assertThat(inactiveSearch.items()).isEmpty();
+        assertThat(inactiveSearch.total()).isZero();
     }
 
     @Test
     void ownerShiftedPageableSupportsPageNavigationAcrossFirstAndLaterPages() {
         given(authService.getTenantOwner()).willReturn(Optional.of(owner()));
         given(authService.getAvatarSeeds(List.of(7L))).willReturn(Map.of(7L, "seed"));
-        given(staffRepository.searchExcludingUserId(eq(null), eq(null), eq(7L), any(Pageable.class)))
-                .willReturn(Page.empty());
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        given(staffRepository.searchExcludingUserId(eq(null), eq(null), eq(7L), any(PageQuery.class)))
+                .willReturn(SpringPaging.from(Page.empty()));
+        ArgumentCaptor<PageQuery> pageableCaptor = ArgumentCaptor.forClass(PageQuery.class);
 
-        service.getAllStaff(null, PageRequest.of(0, 3));
-        service.getAllStaff(null, PageRequest.of(1, 3));
+        service.getAllStaff(null, SpringPaging.from(PageRequest.of(0, 3)));
+        service.getAllStaff(null, SpringPaging.from(PageRequest.of(1, 3)));
 
         verify(staffRepository, org.mockito.Mockito.times(2))
                 .searchExcludingUserId(eq(null), eq(null), eq(7L), pageableCaptor.capture());
-        Pageable firstPage = pageableCaptor.getAllValues().get(0);
-        Pageable secondPage = pageableCaptor.getAllValues().get(1);
+        Pageable firstPage = SpringPaging.toPageable(pageableCaptor.getAllValues().get(0));
+        Pageable secondPage = SpringPaging.toPageable(pageableCaptor.getAllValues().get(1));
         assertThat(firstPage.getPageSize()).isEqualTo(2);
         assertThat(firstPage.isPaged()).isTrue();
         assertThat(firstPage.isUnpaged()).isFalse();
@@ -159,16 +163,16 @@ class StaffQueryServiceTest {
     void ownerVisibilityMatchesNameEmailAndBlankSearch() {
         given(authService.getTenantOwner()).willReturn(Optional.of(owner()));
         given(authService.getAvatarSeeds(List.of(7L))).willReturn(Map.of(7L, "seed"));
-        given(staffRepository.searchExcludingUserId(any(), any(), eq(7L), any(Pageable.class)))
-                .willReturn(Page.empty());
+        given(staffRepository.searchExcludingUserId(any(), any(), eq(7L), any(PageQuery.class)))
+                .willReturn(SpringPaging.from(Page.empty()));
 
-        var byName = service.getAllStaff(new StaffFilterRequest(null, "Academy"), PageRequest.of(0, 10));
-        var byEmail = service.getAllStaff(new StaffFilterRequest(true, "owner@example.com"), PageRequest.of(0, 10));
-        var blankSearch = service.getAllStaff(new StaffFilterRequest(null, "   "), PageRequest.of(0, 10));
+        var byName = service.getAllStaff(new StaffFilterRequest(null, "Academy"), SpringPaging.from(PageRequest.of(0, 10)));
+        var byEmail = service.getAllStaff(new StaffFilterRequest(true, "owner@example.com"), SpringPaging.from(PageRequest.of(0, 10)));
+        var blankSearch = service.getAllStaff(new StaffFilterRequest(null, "   "), SpringPaging.from(PageRequest.of(0, 10)));
 
-        assertThat(byName.getContent()).singleElement().satisfies(row -> assertThat(row.role()).isEqualTo("OWNER"));
-        assertThat(byEmail.getContent()).singleElement().satisfies(row -> assertThat(row.role()).isEqualTo("OWNER"));
-        assertThat(blankSearch.getContent()).singleElement()
+        assertThat(byName.items()).singleElement().satisfies(row -> assertThat(row.role()).isEqualTo("OWNER"));
+        assertThat(byEmail.items()).singleElement().satisfies(row -> assertThat(row.role()).isEqualTo("OWNER"));
+        assertThat(blankSearch.items()).singleElement()
                 .satisfies(row -> assertThat(row.role()).isEqualTo("OWNER"));
     }
 

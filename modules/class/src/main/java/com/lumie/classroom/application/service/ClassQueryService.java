@@ -17,9 +17,8 @@ import com.lumie.classroom.domain.vo.EnrollmentStatus;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,11 +52,11 @@ public class ClassQueryService {
         return ClassResponse.from(entity, teacherName);
     }
 
-    public Page<ClassResponse> listClasses(Long teacherId, String search, Pageable pageable) {
+    public PageResult<ClassResponse> listClasses(Long teacherId, String search, PageQuery pageable) {
         ClassSearchCriteria criteria = new ClassSearchCriteria(teacherId, search);
 
-        Page<ClassEntity> page = classRepository.findAll(criteria, pageable);
-        Map<Long, String> teacherNames = resolveTeacherNames(page.getContent());
+        PageResult<ClassEntity> page = classRepository.findAll(criteria, pageable);
+        Map<Long, String> teacherNames = resolveTeacherNames(page.items());
 
         return page.map(entity ->
             ClassResponse.from(entity, resolveTeacherName(entity, teacherNames))
@@ -72,21 +71,21 @@ public class ClassQueryService {
         if (teacherId < 1 || limit < 1 || limit > 1001) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
-        return classRepository.findChatbotAssignedClassIds(teacherId, PageRequest.ofSize(limit));
+        return classRepository.findChatbotAssignedClassIds(teacherId, PageQuery.of(0, limit, List.of()));
     }
 
     public List<Long> findCurrentTeacherIdsByExactClassName(String name) {
         if (name == null || name.isBlank() || name.length() > 200) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
-        return classRepository.findCurrentTeacherIdsByExactClassName(name.strip(), PageRequest.ofSize(2));
+        return classRepository.findCurrentTeacherIdsByExactClassName(name.strip(), PageQuery.of(0, 2, List.of()));
     }
 
-    public Page<ClassPersistencePort.ChatbotClassRow> findExactChatbotClasses(String name,List<Long> allowedClassIds,Pageable pageable) {
+    public PageResult<ClassPersistencePort.ChatbotClassRow> findExactChatbotClasses(String name,List<Long> allowedClassIds,PageQuery pageable) {
         if (name==null || name.isBlank() || name.length()>200 || (allowedClassIds!=null && allowedClassIds.size()>1000)) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
-        if (allowedClassIds!=null && allowedClassIds.isEmpty()) return Page.empty(pageable);
+        if (allowedClassIds!=null && allowedClassIds.isEmpty()) return PageResult.of(List.of(), pageable, 0);
         return classRepository.findExactName(name.strip(), allowedClassIds, pageable);
     }
 
@@ -102,12 +101,12 @@ public class ClassQueryService {
     }
 
     public List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(
-            long teacherId, Pageable pageable) {
+            long teacherId, PageQuery pageable) {
         return classRepository.findChatbotClassesByTeacherId(teacherId, pageable);
     }
 
-    public Page<ClassResponse> getClassesByTeacher(Long teacherId, Pageable pageable) {
-        Page<ClassEntity> page = classRepository.findByTeacherId(teacherId, pageable);
+    public PageResult<ClassResponse> getClassesByTeacher(Long teacherId, PageQuery pageable) {
+        PageResult<ClassEntity> page = classRepository.findByTeacherId(teacherId, pageable);
         String teacherName = resolveTeacherName(teacherId);
 
         return page.map(entity ->
@@ -115,20 +114,20 @@ public class ClassQueryService {
         );
     }
 
-    public Page<ClassResponse> getClassesByStudent(Long studentId, Pageable pageable) {
-        Page<ClassEntity> page = classRepository.findEnrolledClassesByStudentIdAndStatus(
+    public PageResult<ClassResponse> getClassesByStudent(Long studentId, PageQuery pageable) {
+        PageResult<ClassEntity> page = classRepository.findEnrolledClassesByStudentIdAndStatus(
             studentId,
             EnrollmentStatus.ENROLLED,
             pageable
         );
-        Map<Long, String> teacherNames = resolveTeacherNames(page.getContent());
+        Map<Long, String> teacherNames = resolveTeacherNames(page.items());
 
         return page.map(entity ->
             ClassResponse.from(entity, resolveTeacherName(entity, teacherNames))
         );
     }
 
-    public Page<ClassResponse> getClassesForCurrentStudent(Pageable pageable) {
+    public PageResult<ClassResponse> getClassesForCurrentStudent(PageQuery pageable) {
         return getClassesByStudent(currentStudentId(), pageable);
     }
 
@@ -211,7 +210,7 @@ public class ClassQueryService {
         if (studentId < 1 || limit < 1 || limit > 51) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
-        return enrollmentRepository.findCurrentClassNamesByStudentId(studentId, PageRequest.ofSize(limit));
+        return enrollmentRepository.findCurrentClassNamesByStudentId(studentId, PageQuery.of(0, limit, List.of()));
     }
 
     public List<StudentClassRow> getEnrolledClassesForStudents(Collection<Long> studentIds) {
@@ -241,7 +240,7 @@ public class ClassQueryService {
 
     public record StudentClassRow(Long classId, String className, Long studentId) {}
 
-    public Page<ClassEnrollmentResponse> getEnrollments(Long classId, Pageable pageable) {
+    public PageResult<ClassEnrollmentResponse> getEnrollments(Long classId, PageQuery pageable) {
         return enrollmentRepository.findByClassEntityId(classId, pageable)
             .map(ClassEnrollmentResponse::from);
     }

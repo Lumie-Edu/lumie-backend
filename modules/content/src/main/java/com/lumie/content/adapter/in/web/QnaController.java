@@ -12,6 +12,7 @@ import com.lumie.content.application.service.QnaQueryService;
 import com.lumie.file.api.FileService;
 import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
+import com.lumie.common.adapter.paging.SpringPaging;
 import com.lumie.common.idempotency.IdempotencyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,7 +42,7 @@ public class QnaController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Boolean isAnswered,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.from(queryService.listQnas(keyword, isAnswered, pageable)));
+        return ResponseEntity.ok(PageResponse.from(queryService.listQnas(keyword, isAnswered, SpringPaging.from(pageable))));
     }
 
     @GetMapping("/me")
@@ -51,7 +52,7 @@ public class QnaController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Boolean isAnswered,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.from(queryService.listMyQnas(keyword, isAnswered, pageable)));
+        return ResponseEntity.ok(PageResponse.from(queryService.listMyQnas(keyword, isAnswered, SpringPaging.from(pageable))));
     }
 
     @GetMapping("/me/{id}")
@@ -98,7 +99,7 @@ public class QnaController {
     @AllowedSortFields({"createdAt"})
     public ResponseEntity<PageResponse<QnaBoardResponse>> listUnansweredQnas(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.from(queryService.listUnansweredQnas(pageable)));
+        return ResponseEntity.ok(PageResponse.from(queryService.listUnansweredQnas(SpringPaging.from(pageable))));
     }
 
     @GetMapping("/user/{qnaUserId}")
@@ -107,7 +108,7 @@ public class QnaController {
     public ResponseEntity<PageResponse<QnaBoardResponse>> listQnasByUser(
             @PathVariable Long qnaUserId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.from(queryService.listQnasByUser(qnaUserId, pageable)));
+        return ResponseEntity.ok(PageResponse.from(queryService.listQnasByUser(qnaUserId, SpringPaging.from(pageable))));
     }
 
     @GetMapping("/{id}")

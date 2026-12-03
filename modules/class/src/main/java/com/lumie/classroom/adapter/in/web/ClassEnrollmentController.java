@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.AuthorizationGuard;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,7 +14,7 @@ import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -36,7 +38,7 @@ public class ClassEnrollmentController {
             @PathVariable Long classId,
             @PageableDefault(size = 20, sort = "enrolledAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        Page<ClassEnrollmentResponse> response = queryService.getEnrollments(classId, pageable);
+        PageResult<ClassEnrollmentResponse> response = queryService.getEnrollments(classId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
