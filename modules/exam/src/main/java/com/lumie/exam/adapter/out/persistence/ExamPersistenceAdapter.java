@@ -1,11 +1,13 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.exam.application.port.out.ExamPersistencePort;
 import com.lumie.exam.domain.entity.Exam;
 import com.lumie.exam.domain.vo.ExamSource;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -28,8 +30,8 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
     }
 
     @Override
-    public Page<Exam> findBySource(ExamSource source, Pageable pageable) {
-        return jpaRepository.findBySource(source, pageable);
+    public PageResult<Exam> findBySource(ExamSource source, PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findBySource(source, SpringPaging.toPageable(pageable)));
     }
 
     @Override
@@ -37,18 +39,18 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
         return jpaRepository.findBySource(source);
     }
     @Override
-    public Page<ChatbotExamRow> findExactName(String name, List<Long> permissionStudentIds, Pageable pageable) {
+    public PageResult<ChatbotExamRow> findExactName(String name, List<Long> permissionStudentIds, PageQuery pageable) {
         if (permissionStudentIds == null) {
             return findExactNameBySource(name, ExamSource.EXAM_MANAGEMENT, pageable);
         }
         return permissionStudentIds.isEmpty()
-                ? Page.empty(pageable)
-                : jpaRepository.findExactVisibleName(name, permissionStudentIds, pageable);
+                ? PageResult.of(List.of(), pageable, 0)
+                : SpringPaging.from(jpaRepository.findExactVisibleName(name, permissionStudentIds, SpringPaging.toPageable(pageable)));
     }
 
     @Override
-    public Page<ChatbotExamRow> findExactNameBySource(String name, ExamSource source, Pageable pageable) {
-        return jpaRepository.findExactNameBySource(name, source, pageable);
+    public PageResult<ChatbotExamRow> findExactNameBySource(String name, ExamSource source, PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findExactNameBySource(name, source, SpringPaging.toPageable(pageable)));
     }
 
     @Override

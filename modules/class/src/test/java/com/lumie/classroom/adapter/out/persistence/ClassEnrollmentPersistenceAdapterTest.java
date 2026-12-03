@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
@@ -41,12 +43,12 @@ class ClassEnrollmentPersistenceAdapterTest {
         when(repository.findByStudentId(8L, pageable)).thenReturn(emptyPage);
         when(repository.findByStudentIdAndStatus(8L, status, pageable)).thenReturn(emptyPage);
 
-        assertThat(adapter.findByClassEntityId(4L, pageable)).isSameAs(page);
+        assertThat(adapter.findByClassEntityId(4L, SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(page));
         assertThat(adapter.findByStudentId(8L)).isEmpty();
         assertThat(adapter.findByStudentIdAndStatus(8L, status)).isEmpty();
         assertThat(adapter.findByStudentIdInAndStatus(ids, status)).isEmpty();
-        assertThat(adapter.findByStudentId(8L, pageable).getContent()).isEmpty();
-        assertThat(adapter.findByStudentIdAndStatus(8L, status, pageable).getContent()).isEmpty();
+        assertThat(adapter.findByStudentId(8L, SpringPaging.from(pageable)).items()).isEmpty();
+        assertThat(adapter.findByStudentIdAndStatus(8L, status, SpringPaging.from(pageable)).items()).isEmpty();
         assertThat(adapter.findByClassEntityIdAndStatus(4L, status)).isEmpty();
         assertThat(adapter.findStudentIdsByStatus(status)).isEmpty();
         assertThat(adapter.countByClassEntityIdAndStatus(4L, status)).isZero();

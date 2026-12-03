@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.internal;
 
+import com.lumie.common.paging.PageQuery;
+
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.api.ExamService;
 import com.lumie.exam.application.dto.request.CreateExamRequest;
@@ -22,7 +24,6 @@ import com.lumie.common.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
@@ -102,8 +103,8 @@ public class ExamServiceAdapter implements ExamService {
     @Override
     @Transactional(readOnly = true)
     public List<StudentGradeData> getStudentGradesForAssignment(String tenantSlug, Long examId) {
-        return withinTenant(tenantSlug, () -> studentGradeQueryService.getStudentGrades(examId, Pageable.unpaged())
-                .getContent().stream()
+        return withinTenant(tenantSlug, () -> studentGradeQueryService.getStudentGrades(examId, PageQuery.unpaged(List.of()))
+                .items().stream()
                 .map(grade -> new StudentGradeData(
                         grade.resultId(), grade.studentId(), grade.phoneNumber(), grade.isRegistered(),
                         grade.studentName(), grade.score(), grade.rank(), grade.percentile(), grade.grade(),

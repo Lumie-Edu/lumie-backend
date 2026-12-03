@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.assignment.application.port.out.AssignmentPersistencePort;
 import com.lumie.assignment.domain.entity.Assignment;
 import com.lumie.assignment.domain.entity.AssignmentClassTarget;
@@ -15,8 +17,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AssignmentPersistenceAdapter implements AssignmentPersistencePort {
     private final AssignmentJpaRepository repository;
 
-    @Override public Page<Assignment> findByTargetClassId(Long classId, Pageable pageable) { return repository.findByTargetClassId(classId, pageable); }
+    @Override public PageResult<Assignment> findByTargetClassId(Long classId, PageQuery pageable) { return SpringPaging.from(repository.findByTargetClassId(classId, SpringPaging.toPageable(pageable))); }
     @Override public boolean existsById(Long id) { return repository.existsById(id); }
     @Override public List<Assignment> findByIdIn(Collection<Long> ids) { return repository.findByIdIn(ids); }
     @Override public List<Assignment> findByLinkedExamIdIn(Collection<Long> ids) { return ids.isEmpty()?List.of():repository.findByLinkedExamIdIn(ids); }
@@ -45,7 +47,7 @@ public class AssignmentPersistenceAdapter implements AssignmentPersistencePort {
     }
 
     @Override
-    public Page<Assignment> findAll(AssignmentSearchCriteria criteria, Pageable pageable) {
+    public PageResult<Assignment> findAll(AssignmentSearchCriteria criteria, PageQuery pageable) {
         Specification<Assignment> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("submissionMode"), SubmissionMode.EXAM_MANUAL));
@@ -67,7 +69,7 @@ public class AssignmentPersistenceAdapter implements AssignmentPersistencePort {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
-        return repository.findAll(spec, pageable);
+        return SpringPaging.from(repository.findAll(spec, SpringPaging.toPageable(pageable)));
     }
 
     @Override public Optional<Assignment> findById(Long id) { return repository.findById(id); }

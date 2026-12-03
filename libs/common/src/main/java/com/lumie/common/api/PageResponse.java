@@ -1,5 +1,6 @@
 package com.lumie.common.api;
 
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -12,6 +13,10 @@ public record PageResponse<T>(
         int totalPages,
         boolean hasNext
 ) {
+    public static <T> PageResponse<T> from(PageResult<T> page) {
+        return new PageResponse<>(page.items(), page.page(), page.size(), page.total(), page.totalPages(), page.hasNext());
+    }
+
     public static <T> PageResponse<T> from(Page<T> page) {
         return new PageResponse<>(
                 page.getContent(),

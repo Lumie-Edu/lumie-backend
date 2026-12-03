@@ -3,6 +3,8 @@ package com.lumie.content.adapter.out.persistence;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageQuery;
+
 
 import java.util.List;
 
@@ -39,7 +41,7 @@ class ContentPersistenceAdapterFailureTest {
         given(repository.findAllOrderByImportantDescCreatedAtDesc(PageRequest.of(0, 10)))
                 .willThrow(storageFailure());
 
-        assertThatThrownBy(() -> adapter.findAllOrderByImportantDescCreatedAtDesc(PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> adapter.findAllOrderByImportantDescCreatedAtDesc(PageQuery.of(0, 10, List.of())))
                 .isInstanceOf(DataAccessResourceFailureException.class);
     }
 
@@ -50,7 +52,7 @@ class ContentPersistenceAdapterFailureTest {
         given(repository.search("keyword", List.of(5L), false, PageRequest.of(0, 10)))
                 .willThrow(storageFailure());
 
-        assertThatThrownBy(() -> adapter.search("keyword", List.of(5L), false, PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> adapter.search("keyword", List.of(5L), false, PageQuery.of(0, 10, List.of())))
                 .isInstanceOf(DataAccessResourceFailureException.class);
     }
 
@@ -79,7 +81,7 @@ class ContentPersistenceAdapterFailureTest {
         var adapter = new ReviewPersistenceAdapter(repository);
         given(repository.findAll(PageRequest.of(0, 10))).willThrow(storageFailure());
 
-        assertThatThrownBy(() -> adapter.findAll(PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> adapter.findAll(PageQuery.of(0, 10, List.of())))
                 .isInstanceOf(DataAccessResourceFailureException.class);
     }
 

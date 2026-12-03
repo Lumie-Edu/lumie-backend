@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.internal;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.api.ClassEnrollmentApprovalService;
 import com.lumie.classroom.application.port.out.ClassEnrollmentPersistencePort;
 import com.lumie.classroom.application.port.out.ClassPersistencePort;
@@ -22,7 +24,7 @@ public class ClassEnrollmentApprovalAdapter implements ClassEnrollmentApprovalSe
     @Transactional(readOnly = true)
     public List<ClassTarget> findExactClassTargets(String name) {
         TenantContextHolder.getRequiredTenantId();
-        return classes.findExactEnrollmentTargets(name, PageRequest.ofSize(2));
+        return classes.findExactEnrollmentTargets(name, SpringPaging.from(PageRequest.ofSize(2)));
     }
 
     @Override

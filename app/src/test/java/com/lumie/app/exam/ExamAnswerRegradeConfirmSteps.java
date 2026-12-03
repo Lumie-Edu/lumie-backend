@@ -1,5 +1,9 @@
 package com.lumie.app.exam;
 
+import com.lumie.common.paging.PageQuery;
+
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -33,7 +37,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -159,8 +162,8 @@ public class ExamAnswerRegradeConfirmSteps {
                 Map.of("44", new ExamAnswerKeyRevisionResponse.AnswerKeyChange("2", "4")),
                 Map.of("name", new ExamAnswerKeyRevisionResponse.AnswerKeyChange("Old", "Renamed")),
                 80, 0, 117);
-        given(examRegradeService.history(eq(5L), any(Pageable.class)))
-                .willReturn(new PageImpl<>(List.of(revision)));
+        given(examRegradeService.history(eq(5L), any(PageQuery.class)))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(revision))));
         response = mockMvc.perform(get("/v1/exams/5/answer-key-revisions")
                         .cookie(sessionCookie).header("Host", "localhost"))
                 .andReturn();

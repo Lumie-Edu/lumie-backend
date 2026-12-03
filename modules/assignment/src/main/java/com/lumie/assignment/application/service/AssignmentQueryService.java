@@ -1,6 +1,5 @@
 package com.lumie.assignment.application.service;
 
-import com.lumie.common.api.InMemoryPage;
 import com.lumie.common.auth.CurrentStudentResolver;
 import com.lumie.assignment.application.dto.response.AssignmentResponse;
 import com.lumie.assignment.application.dto.response.AssignmentQuestionResultResponse;
@@ -29,9 +28,8 @@ import com.lumie.exam.api.ExamService;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,13 +70,13 @@ public class AssignmentQueryService {
         return toAssignmentResponse(assignment, audienceReadPort.findByAssignmentId(id));
     }
 
-    public Page<AssignmentResponse> listAssignments(Long classId, AssignmentStatus status,
-                                                     Pageable pageable) {
+    public PageResult<AssignmentResponse> listAssignments(Long classId, AssignmentStatus status,
+                                                     PageQuery pageable) {
         Instant now = Instant.now();
         AssignmentSearchCriteria criteria = new AssignmentSearchCriteria(classId, status, now);
-        Page<Assignment> page = assignmentRepository.findAll(criteria, pageable);
-        Map<Long, Targets> targetsByAssignment = targetsByAssignment(page.getContent());
-        Set<Long> unverifiedIds = unverifiedRosterIds(page.getContent());
+        PageResult<Assignment> page = assignmentRepository.findAll(criteria, pageable);
+        Map<Long, Targets> targetsByAssignment = targetsByAssignment(page.items());
+        Set<Long> unverifiedIds = unverifiedRosterIds(page.items());
         return page.map(assignment -> assignmentResponse(
                 assignment,
                 targetsByAssignment.getOrDefault(assignment.getId(), emptyTargets()),
@@ -87,10 +85,10 @@ public class AssignmentQueryService {
                 rosterAccuracy(assignment.getId(), unverifiedIds)));
     }
 
-    public Page<AssignmentResponse> getAssignmentsByClass(Long classId, Pageable pageable) {
-        Page<Assignment> page = assignmentRepository.findByTargetClassId(classId, pageable);
-        Map<Long, Targets> targetsByAssignment = targetsByAssignment(page.getContent());
-        Set<Long> unverifiedIds = unverifiedRosterIds(page.getContent());
+    public PageResult<AssignmentResponse> getAssignmentsByClass(Long classId, PageQuery pageable) {
+        PageResult<Assignment> page = assignmentRepository.findByTargetClassId(classId, pageable);
+        Map<Long, Targets> targetsByAssignment = targetsByAssignment(page.items());
+        Set<Long> unverifiedIds = unverifiedRosterIds(page.items());
         Instant now = Instant.now();
         return page.map(assignment -> assignmentResponse(
                 assignment,
@@ -100,7 +98,7 @@ public class AssignmentQueryService {
                 rosterAccuracy(assignment.getId(), unverifiedIds)));
     }
 
-    public Page<SubmissionResponse> getSubmissions(Long assignmentId, Pageable pageable) {
+    public PageResult<SubmissionResponse> getSubmissions(Long assignmentId, PageQuery pageable) {
         lifecycleService.closeOverdueAssignment(assignmentId);
         var results = currentResults(assignmentId);
         return submissionRepository.findByAssignmentId(assignmentId, pageable)
@@ -155,15 +153,15 @@ public class AssignmentQueryService {
                 .toList();
     }
 
-    public Page<AssignmentStudentGradeResponse> getStudentGrades(
+    public PageResult<AssignmentStudentGradeResponse> getStudentGrades(
             Long assignmentId, Long classId, Boolean hasActiveEnrollment, Boolean isActive,
-            Boolean submitted, Pageable pageable) {
+            Boolean submitted, PageQuery pageable) {
         Assignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new BusinessException(AssignmentErrorCode.ASSIGNMENT_NOT_FOUND));
         String slug = TenantContextHolder.getRequiredTenant();
         List<AssignmentRecipient> recipients = recipientRepository.findByAssignmentId(assignmentId);
         if (recipients.isEmpty()) {
-            return Page.empty(pageable);
+            return PageResult.of(List.of(), pageable, 0);
         }
         List<Long> studentIds = recipients.stream().map(AssignmentRecipient::getStudentId)
                 .filter(java.util.Objects::nonNull).distinct().toList();
@@ -201,9 +199,9 @@ public class AssignmentQueryService {
                             submission == null ? null : gradesByStudent.get(recipient.getStudentId()), submission);
                 })
                 .filter(row -> submitted == null || (row.submissionStatus() != SubmissionStatus.PENDING) == submitted)
-                .sorted(assignmentGradeComparator(pageable.getSort()))
+                .sorted(assignmentGradeComparator(pageable.orders()))
                 .toList();
-        return InMemoryPage.of(rows, pageable);
+        return PageResult.slice(rows, pageable);
     }
 
     private AssignmentStudentGradeResponse toAssignmentStudentGrade(
@@ -238,9 +236,9 @@ public class AssignmentQueryService {
                 SubmissionStatus.GRADED);
     }
 
-    private Comparator<AssignmentStudentGradeResponse> assignmentGradeComparator(Sort sort) {
-        Sort.Order order = sort.stream().findFirst().orElse(Sort.Order.asc("rank"));
-        Comparator<AssignmentStudentGradeResponse> comparator = switch (order.getProperty()) {
+    private Comparator<AssignmentStudentGradeResponse> assignmentGradeComparator(List<PageQuery.Order> sort) {
+        PageQuery.Order order = sort.stream().findFirst().orElse(new PageQuery.Order("rank", PageQuery.Direction.ASC));
+        Comparator<AssignmentStudentGradeResponse> comparator = switch (order.property()) {
             case "totalScore" -> Comparator.comparing(AssignmentStudentGradeResponse::score,
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "submittedAt" -> Comparator.comparing(AssignmentStudentGradeResponse::submittedAt,
@@ -248,7 +246,7 @@ public class AssignmentQueryService {
             default -> Comparator.comparing(AssignmentStudentGradeResponse::rank,
                     Comparator.nullsLast(Comparator.naturalOrder()));
         };
-        if (order.isDescending()) {
+        if (order.direction() == PageQuery.Direction.DESC) {
             comparator = comparator.reversed();
         }
         return Comparator.comparing((AssignmentStudentGradeResponse row) -> row.submissionStatus() == SubmissionStatus.PENDING)
@@ -256,7 +254,7 @@ public class AssignmentQueryService {
                 .thenComparing(AssignmentStudentGradeResponse::studentName, Comparator.nullsLast(String::compareTo));
     }
 
-    public Page<SubmissionResponse> getStudentSubmissions(Long assignmentId, Long studentId, Pageable pageable) {
+    public PageResult<SubmissionResponse> getStudentSubmissions(Long assignmentId, Long studentId, PageQuery pageable) {
         lifecycleService.closeOverdueAssignment(assignmentId);
         var results = currentResults(assignmentId);
         return submissionRepository.findByAssignmentIdAndStudentId(assignmentId, studentId, pageable)
@@ -428,24 +426,7 @@ public class AssignmentQueryService {
         var result = submission.getExamResultId() == null ? null
                 : currentResults(assignment.getId()).get(submission.getExamResultId());
         var current = responseWithOfficialResult(submission, result);
-        return new SubmissionResponse(
-                submission.getId(),
-                submission.getAssignmentId(),
-                submission.getStudentId(),
-                submission.getContent(),
-                submission.getAttachments(),
-                current.answers(),
-                submission.getExamResultId(),
-                assignment.isShowScore() ? current.score() : null,
-                assignment.isShowPassFail() ? current.passed() : null,
-                assignment.isShowGrade() ? current.gradeValue() : null,
-                submission.getFeedback(),
-                submission.getSubmittedAt(),
-                submission.getGradedAt(),
-                submission.getStatus(),
-                submission.getCreatedAt(),
-                submission.getUpdatedAt()
-        );
+        return StudentSubmissionProjection.response(assignment, submission, current);
     }
 
     private static SubmissionResponse responseWithOfficialResult(
@@ -480,17 +461,8 @@ public class AssignmentQueryService {
         if (submission == null || submission.getExamResultId() == null || !assignment.isShowQuestionResults()) {
             return List.of();
         }
-        return examService
-                .getQuestionResultsForAssignment(TenantContextHolder.getRequiredTenant(), submission.getExamResultId())
-                .stream()
-                .map(question -> new AssignmentQuestionResultResponse(
-                        question.questionNumber(),
-                        question.selectedChoice(),
-                        question.correct(),
-                        question.questionType(),
-                        assignment.isShowScore() ? question.earnedScore() : null,
-                        assignment.isShowCorrectAnswers() ? question.correctAnswer() : null
-                ))
-                .toList();
+        var questions = examService.getQuestionResultsForAssignment(
+                TenantContextHolder.getRequiredTenant(), submission.getExamResultId());
+        return StudentSubmissionProjection.questionResults(assignment, questions);
     }
 }

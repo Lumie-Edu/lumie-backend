@@ -1,5 +1,7 @@
 package com.lumie.exam.application.service;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.exception.BusinessException;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.test.ReflectionTestUtils;
@@ -119,16 +121,16 @@ class ExamExportServiceTest {
             55L,
             true,
             false,
-            Pageable.unpaged(sort)
-        )).willReturn(new PageImpl<>(List.of(
+            SpringPaging.from(Pageable.unpaged(sort))
+        )).willReturn(SpringPaging.from(new PageImpl<>(List.of(
             new StudentGradeResponse(2L, "010-2222-0002", true, "학생 2", 40, 1, 66.7,
                 1, ExamCategory.GRADED, false, Instant.parse("2026-08-02T00:00:00Z"), 200L),
             new StudentGradeResponse(1L, "010-1111-0001", true, "학생 1", 20, 2, 33.3,
                 3, ExamCategory.GRADED, false, Instant.parse("2026-08-01T00:00:00Z"), 100L)
-        )));
+        ))));
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        service.prepareCsvForExam(1L, 55L, true, false, sort).writeTo(out);
+        service.prepareCsvForExam(1L, 55L, true, false, SpringPaging.orders(sort)).writeTo(out);
 
         String csv = csv(out);
         String[] lines = csv.split("\\r\\n");
@@ -136,6 +138,18 @@ class ExamExportServiceTest {
         assertThat(lines[1]).isEqualTo("학생 2,010-2222-0002,테스트 시험,2026-08-02,40,40,2,0,1,66.7,1");
         assertThat(lines[2]).isEqualTo("학생 1,010-1111-0001,테스트 시험,2026-08-01,20,40,1,1,2,33.3,3");
         assertThat(csv).doesNotContain("학생 3");
+    }
+
+    @Test
+    void prepareCsvForExamAcceptsNoRequestedSort() throws Exception {
+        Exam exam = ExamFixtures.aGradedExam(2);
+        ReflectionTestUtils.setField(exam, "id", 1L);
+        given(examRepository.findById(1L)).willReturn(Optional.of(exam));
+        given(resultRepository.findByExamId(1L)).willReturn(List.of());
+
+        var csv = service.prepareCsvForExam(1L, null, null, null, null);
+
+        assertThat(csv.rows()).isEmpty();
     }
 
     @Test
@@ -151,13 +165,13 @@ class ExamExportServiceTest {
         given(examRepository.findById(81L)).willReturn(Optional.of(exam));
         given(resultRepository.findByExamId(81L)).willReturn(List.of(result));
         given(studentGradeQueryService.getStudentGrades(
-                exam, List.of(result), null, null, null, Pageable.unpaged(Sort.unsorted())))
-                .willReturn(new PageImpl<>(List.of(new StudentGradeResponse(
+                exam, List.of(result), null, null, null, SpringPaging.from(Pageable.unpaged(Sort.unsorted()))))
+                .willReturn(SpringPaging.from(new PageImpl<>(List.of(new StudentGradeResponse(
                         7L, "010-1111-0001", true, "학생 1", 20, 1, 100.0,
-                        8, ExamCategory.PASS_FAIL, true, Instant.parse("2026-08-02T00:00:00Z"), 200L))));
+                        8, ExamCategory.PASS_FAIL, true, Instant.parse("2026-08-02T00:00:00Z"), 200L)))));
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        service.prepareCsvForExam(81L, null, null, null, Sort.unsorted()).writeTo(out);
+        service.prepareCsvForExam(81L, null, null, null, SpringPaging.orders(Sort.unsorted())).writeTo(out);
 
         String csv = csv(out);
         assertThat(csv).contains("백분위,합격 여부");
@@ -186,7 +200,7 @@ class ExamExportServiceTest {
             null,
             null,
             null,
-            Sort.unsorted()
+            SpringPaging.orders(Sort.unsorted())
         ).writeTo(out);
         assertThat(csv(out)).contains("학생명");
     }
@@ -201,7 +215,7 @@ class ExamExportServiceTest {
             null,
             null,
             null,
-            Sort.unsorted()
+            SpringPaging.orders(Sort.unsorted())
         ))
             .isInstanceOf(BusinessException.class)
             .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ExamErrorCode.EXAM_NOT_FOUND));

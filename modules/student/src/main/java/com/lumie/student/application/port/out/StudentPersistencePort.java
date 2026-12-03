@@ -3,8 +3,8 @@ package com.lumie.student.application.port.out;
 import com.lumie.student.api.StudentService.StudentAccountLink;
 import com.lumie.student.api.StudentService.ActiveStudentIdentity;
 import com.lumie.student.domain.entity.Student;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -14,6 +14,8 @@ import java.util.Optional;
 /** Application-owned persistence operations for students. */
 public interface StudentPersistencePort {
 
+    void detachForLinkedAccountDeletion(Student student);
+
     Student save(Student student);
 
     List<Student> saveAll(Iterable<Student> students);
@@ -22,7 +24,7 @@ public interface StudentPersistencePort {
 
     List<Student> findAllById(Iterable<Long> ids);
 
-    Page<Student> findAll(Pageable pageable);
+    PageResult<Student> findAll(PageQuery pageable);
 
     Optional<Student> findByUserId(Long userId);
 
@@ -32,23 +34,23 @@ public interface StudentPersistencePort {
 
     Optional<Student> findByCanonicalPhone(String phone);
 
-    Page<Student> findByIsActive(Boolean isActive, Pageable pageable);
+    PageResult<Student> findByIsActive(Boolean isActive, PageQuery pageable);
 
-    List<ActiveStudentIdentity> findActiveChatbotIdentities(Pageable pageable);
+    List<ActiveStudentIdentity> findActiveChatbotIdentities(PageQuery pageable);
 
-    Page<ActiveStudentIdentity> pageActiveChatbotIdentities(Pageable pageable);
+    PageResult<ActiveStudentIdentity> pageActiveChatbotIdentities(PageQuery pageable);
 
     List<StudentAccountLink> findAccountLinksByStudentIds(List<Long> studentIds);
 
     List<Long> findRegisteredAccountIds(List<Long> accountIds);
-    List<Long> findStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
+    List<Long> findStudentIdsByAccountIds(List<Long> accountIds, PageQuery pageable);
 
     List<ActiveStudentIdentity> findActiveChatbotIdentitiesByStudentIds(List<Long> studentIds);
 
-    List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, Pageable pageable);
+    List<Long> findActiveStudentIdsByAccountIds(List<Long> accountIds, PageQuery pageable);
 
     List<ActiveStudentIdentity> findActiveChatbotIdentitiesByAccountIds(
-            List<Long> accountIds, List<Long> allowedStudentIds, Pageable pageable);
+            List<Long> accountIds, List<Long> allowedStudentIds, PageQuery pageable);
 
     Optional<ActiveStudentIdentity> findActiveChatbotIdentity(Long studentId);
 
@@ -79,6 +81,6 @@ public interface StudentPersistencePort {
 
     boolean existsByCanonicalPhoneExcluding(String phone, Long excludeId);
 
-    Page<Student> search(Boolean isActive, String search, Collection<Long> includedStudentIds,
-                         Collection<Long> excludedStudentIds, Pageable pageable);
+    PageResult<Student> search(Boolean isActive, String search, Collection<Long> includedStudentIds,
+                         Collection<Long> excludedStudentIds, PageQuery pageable);
 }

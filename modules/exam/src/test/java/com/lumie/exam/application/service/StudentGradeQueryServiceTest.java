@@ -1,5 +1,7 @@
 package com.lumie.exam.application.service;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.api.ClassService;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.application.dto.response.statistics.StudentGradeResponse;
@@ -25,7 +27,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -118,8 +120,8 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
         given(classService.getEnrolledClassesForStudents(anyString(), anyList())).willReturn(List.of());
 
-        assertThat(service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10))
-                .getContent().get(0).grade()).isEqualTo(4);
+        assertThat(service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10)))
+                .items().get(0).grade()).isEqualTo(4);
         assertThat(service.getStudentResultSummaries(EXAM_ID).get(0).grade()).isEqualTo(4);
     }
 
@@ -134,8 +136,8 @@ class StudentGradeQueryServiceTest {
 
         for (GradingType gradingType : List.of(GradingType.ABSOLUTE, GradingType.RELATIVE)) {
             ReflectionTestUtils.setField(exam, "gradingType", gradingType);
-            assertThat(service.getStudentGrades(EXAM_ID, Pageable.unpaged())
-                    .getContent().get(0).isPassed()).isNull();
+            assertThat(service.getStudentGrades(EXAM_ID, SpringPaging.from(Pageable.unpaged()))
+                    .items().get(0).isPassed()).isNull();
             assertThat(service.getStudentResultSummaries(EXAM_ID)
                     .get(0).isPassed()).isNull();
         }
@@ -153,7 +155,7 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
         given(classService.getEnrolledClassesForStudents(anyString(), anyList())).willReturn(List.of());
 
-        var grades = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10)).getContent();
+        var grades = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10))).items();
         var summaries = service.getStudentResultSummaries(EXAM_ID);
         assertThat(grades.stream().filter(row -> row.studentId().equals(2L)).findFirst().orElseThrow().grade())
                 .isEqualTo(5);
@@ -178,13 +180,13 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
         given(cohortResolver.filter(results, 10L, false, null)).willReturn(List.of(results.get(1)));
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, 10L, false, null, PageRequest.of(0, 10));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, 10L, false, null, SpringPaging.from(PageRequest.of(0, 10)));
 
-        assertThat(page.getContent())
+        assertThat(page.items())
                 .extracting(StudentGradeResponse::studentId)
                 .containsExactly(2L);
-        assertThat(page.getContent().get(0).rank()).isEqualTo(1);
+        assertThat(page.items().get(0).rank()).isEqualTo(1);
         then(cohortResolver).should().filter(results, 10L, false, null);
     }
 
@@ -203,10 +205,10 @@ class StudentGradeQueryServiceTest {
         given(cohortResolver.filter(results, null, false, null))
                 .willReturn(List.of(results.get(1), results.get(2)));
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, null, false, null, PageRequest.of(0, 10));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, null, false, null, SpringPaging.from(PageRequest.of(0, 10)));
 
-        assertThat(page.getContent())
+        assertThat(page.items())
                 .extracting(StudentGradeResponse::studentId)
                 .containsExactly(2L, null);
     }
@@ -229,10 +231,10 @@ class StudentGradeQueryServiceTest {
                 ), 2, 0, 2));
         given(cohortResolver.filter(results, null, null, false)).willReturn(List.of(results.get(1)));
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, null, null, false, PageRequest.of(0, 10));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, null, null, false, SpringPaging.from(PageRequest.of(0, 10)));
 
-        assertThat(page.getContent())
+        assertThat(page.items())
                 .extracting(StudentGradeResponse::studentId)
                 .containsExactly(2L);
         then(classService).shouldHaveNoInteractions();
@@ -256,10 +258,10 @@ class StudentGradeQueryServiceTest {
         given(resultRepository.findByExamId(EXAM_ID)).willReturn(results);
         stubStudentService(results);
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        List<Integer> ranks = page.getContent().stream().map(StudentGradeResponse::rank).toList();
+        List<Integer> ranks = page.items().stream().map(StudentGradeResponse::rank).toList();
         assertThat(ranks).containsExactly(1, 2, 3);
     }
 
@@ -281,9 +283,9 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         Sort sort = Sort.by(Sort.Direction.DESC, "totalScore");
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10, sort));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, sort)));
 
-        List<Integer> scores = page.getContent().stream().map(StudentGradeResponse::score).toList();
+        List<Integer> scores = page.items().stream().map(StudentGradeResponse::score).toList();
         assertThat(scores).containsExactly(100, 70, 40);
     }
 
@@ -301,9 +303,9 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         Sort sort = Sort.by(Sort.Direction.ASC, "totalScore");
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10, sort));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, sort)));
 
-        List<Integer> scores = page.getContent().stream().map(StudentGradeResponse::score).toList();
+        List<Integer> scores = page.items().stream().map(StudentGradeResponse::score).toList();
         assertThat(scores).containsExactly(30, 60, 80);
     }
 
@@ -326,9 +328,9 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         Sort sort = Sort.by(Sort.Direction.DESC, "rank");
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10, sort));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, sort)));
 
-        List<Integer> ranks = page.getContent().stream().map(StudentGradeResponse::rank).toList();
+        List<Integer> ranks = page.items().stream().map(StudentGradeResponse::rank).toList();
         assertThat(ranks).containsExactly(3, 2, 1);
     }
 
@@ -350,12 +352,12 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         // Sort.unsorted() has no orders → iterator().hasNext()=false → null order path → rank ASC
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, 10, Sort.unsorted()));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, Sort.unsorted())));
 
         // rank ASC: highest scorer (90) gets rank 1 and appears first
-        assertThat(page.getContent().get(0).rank()).isEqualTo(1);
-        assertThat(page.getContent().get(0).score()).isEqualTo(90);
+        assertThat(page.items().get(0).rank()).isEqualTo(1);
+        assertThat(page.items().get(0).score()).isEqualTo(90);
     }
 
     @Test
@@ -374,11 +376,11 @@ class StudentGradeQueryServiceTest {
         // "studentName" is not in the known dispatch set → falls back to rank ASC,
         // ignoring the DESC direction (principle of least surprise; Javadoc contract).
         Sort sort = Sort.by(Sort.Direction.DESC, "studentName");
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10, sort));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, sort)));
 
         // rank ASC: highest scorer (90) has rank 1 → appears first
-        assertThat(page.getContent().get(0).rank()).isEqualTo(1);
-        assertThat(page.getContent().get(0).score()).isEqualTo(90);
+        assertThat(page.items().get(0).rank()).isEqualTo(1);
+        assertThat(page.items().get(0).score()).isEqualTo(90);
     }
 
     @Test
@@ -397,10 +399,10 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         // Pageable.unpaged() must NOT throw UnsupportedOperationException at getOffset()
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, Pageable.unpaged());
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(Pageable.unpaged()));
 
-        assertThat(page.getContent()).hasSize(results.size());
-        assertThat(page.getTotalElements()).isEqualTo(results.size());
+        assertThat(page.items()).hasSize(results.size());
+        assertThat(page.total()).isEqualTo(results.size());
     }
 
     @Test
@@ -418,12 +420,12 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         Sort unknownDesc = Sort.by(Sort.Direction.DESC, "studentName");
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, PageRequest.of(0, 10, unknownDesc));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(PageRequest.of(0, 10, unknownDesc)));
 
         // Fallback must be rank ASC regardless of DESC direction: rank 1 student (score 70) first
-        List<Integer> ranks = page.getContent().stream().map(StudentGradeResponse::rank).toList();
+        List<Integer> ranks = page.items().stream().map(StudentGradeResponse::rank).toList();
         assertThat(ranks).containsExactly(1, 2, 3);
-        assertThat(page.getContent().get(0).score()).isEqualTo(70);
+        assertThat(page.items().get(0).score()).isEqualTo(70);
     }
 
     // ---------------------------------------------------------------------------
@@ -439,7 +441,7 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
         given(classService.getEnrolledClassesForStudents(anyString(), anyList())).willReturn(List.of());
 
-        assertThat(service.getStudentGrades(EXAM_ID, Pageable.unpaged()).getContent().get(0).isPassed()).isNull();
+        assertThat(service.getStudentGrades(EXAM_ID, SpringPaging.from(Pageable.unpaged())).items().get(0).isPassed()).isNull();
         assertThat(service.getStudentResultSummaries(EXAM_ID).get(0).isPassed()).isNull();
     }
 
@@ -459,10 +461,10 @@ class StudentGradeQueryServiceTest {
         given(resultRepository.findByExamId(EXAM_ID)).willReturn(results);
         stubStudentService(results);
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        List<StudentGradeResponse> content = page.getContent();
+        List<StudentGradeResponse> content = page.items();
         assertThat(content).hasSize(3);
         assertThat(content.get(0).rank()).isEqualTo(1);
         assertThat(content.get(1).rank()).isEqualTo(2);
@@ -490,10 +492,10 @@ class StudentGradeQueryServiceTest {
         given(resultRepository.findByExamId(EXAM_ID)).willReturn(results);
         stubStudentService(results);
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        List<StudentGradeResponse> content = page.getContent();
+        List<StudentGradeResponse> content = page.items();
         assertThat(content).hasSize(3);
         // Both rank-1 students (passed) must appear before rank-3 (failed)
         assertThat(content.get(0).isPassed()).isTrue();
@@ -524,12 +526,12 @@ class StudentGradeQueryServiceTest {
         stubStudentService(results);
 
         Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.ASC, "rank"));
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, pageable);
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(pageable));
 
-        assertThat(page.getTotalElements()).isEqualTo(5);
-        assertThat(page.getContent()).hasSize(2);
-        assertThat(page.getContent().get(0).score()).isEqualTo(70);
-        assertThat(page.getContent().get(1).score()).isEqualTo(60);
+        assertThat(page.total()).isEqualTo(5);
+        assertThat(page.items()).hasSize(2);
+        assertThat(page.items().get(0).score()).isEqualTo(70);
+        assertThat(page.items().get(1).score()).isEqualTo(60);
     }
 
     @Test
@@ -547,11 +549,11 @@ class StudentGradeQueryServiceTest {
 
         // page=1, size=2 → subList(2,3) → 1 item (score 70)
         Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.ASC, "rank"));
-        Page<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, pageable);
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(EXAM_ID, SpringPaging.from(pageable));
 
-        assertThat(page.getTotalElements()).isEqualTo(3);
-        assertThat(page.getContent()).hasSize(1);
-        assertThat(page.getContent().get(0).score()).isEqualTo(70);
+        assertThat(page.total()).isEqualTo(3);
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.items().get(0).score()).isEqualTo(70);
     }
 
     // ---------------------------------------------------------------------------
@@ -563,7 +565,7 @@ class StudentGradeQueryServiceTest {
     void getStudentGrades_examNotFound_throwsExamException() {
         given(examRepository.findById(EXAM_ID)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getStudentGrades(EXAM_ID, Pageable.unpaged()))
+        assertThatThrownBy(() -> service.getStudentGrades(EXAM_ID, SpringPaging.from(Pageable.unpaged())))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ExamErrorCode.EXAM_NOT_FOUND);
@@ -583,15 +585,15 @@ class StudentGradeQueryServiceTest {
                         List.of(new StudentService.StudentData(1L, null, "김철수", "010-1111-2222", true, null, null)),
                         1, 0, 1));
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        assertThat(page.getTotalElements()).isEqualTo(2);
-        List<Boolean> registeredFlags = page.getContent().stream()
+        assertThat(page.total()).isEqualTo(2);
+        List<Boolean> registeredFlags = page.items().stream()
                 .map(StudentGradeResponse::isRegistered)
                 .toList();
         assertThat(registeredFlags).contains(true, false);
-        assertThat(page.getContent())
+        assertThat(page.items())
                 .filteredOn(response -> !response.isRegistered())
                 .extracting(StudentGradeResponse::studentName)
                 .containsExactly("01099998888");
@@ -607,14 +609,14 @@ class StudentGradeQueryServiceTest {
         given(examRepository.findById(EXAM_ID)).willReturn(Optional.of(exam));
         given(resultRepository.findByExamId(EXAM_ID)).willReturn(List.of(deletedStudentResult));
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        assertThat(page.getTotalElements()).isEqualTo(1);
-        assertThat(page.getContent().get(0).studentName()).isEqualTo("삭제된 학생");
-        assertThat(page.getContent().get(0).isRegistered()).isFalse();
-        assertThat(page.getContent().get(0).studentId()).isNull();
-        assertThat(page.getContent().get(0).phoneNumber()).isNull();
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items().get(0).studentName()).isEqualTo("삭제된 학생");
+        assertThat(page.items().get(0).isRegistered()).isFalse();
+        assertThat(page.items().get(0).studentId()).isNull();
+        assertThat(page.items().get(0).phoneNumber()).isNull();
     }
 
     @Test
@@ -672,10 +674,10 @@ class StudentGradeQueryServiceTest {
         given(examRepository.findById(EXAM_ID)).willReturn(Optional.of(exam));
         given(resultRepository.findByExamId(EXAM_ID)).willReturn(List.of());
 
-        Page<StudentGradeResponse> page = service.getStudentGrades(
-                EXAM_ID, PageRequest.of(0, Integer.MAX_VALUE));
+        PageResult<StudentGradeResponse> page = service.getStudentGrades(
+                EXAM_ID, SpringPaging.from(PageRequest.of(0, Integer.MAX_VALUE)));
 
-        assertThat(page.getTotalElements()).isZero();
-        assertThat(page.getContent()).isEmpty();
+        assertThat(page.total()).isZero();
+        assertThat(page.items()).isEmpty();
     }
 }

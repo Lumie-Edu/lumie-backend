@@ -1,5 +1,7 @@
 package com.lumie.student.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.lumie.common.util.ReportingTime;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,7 +27,6 @@ import com.lumie.student.application.service.StudentQueryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -90,12 +91,12 @@ public class StudentController {
             @RequestParam(required = false) Boolean hasActiveEnrollment,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        Page<StudentResponse> response = studentQueryService.searchStudents(
+        var response = studentQueryService.searchStudents(
                 isActive,
                 search,
                 classId,
                 hasActiveEnrollment,
-                pageable
+                SpringPaging.from(pageable)
         );
         return ResponseEntity.ok(PageResponse.from(response));
     }

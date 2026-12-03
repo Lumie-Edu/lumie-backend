@@ -28,6 +28,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.web.SortHandlerMethodArgumentResolver;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -105,7 +107,7 @@ class ResultControllerTest {
         Sort sort = Sort.by(Sort.Direction.DESC, StudentGradeQueryService.SORT_FIELD_TOTAL_SCORE);
         String expectedDate = LocalDate.now(com.lumie.common.util.ReportingTime.ZONE).format(DateTimeFormatter.BASIC_ISO_DATE);
         ExamExportService.CsvExport csvExport = new ExamExportService.CsvExport(List.of(), List.of());
-        org.mockito.BDDMockito.given(examExportService.prepareCsvForExam(55L, 9L, true, false, sort))
+        org.mockito.BDDMockito.given(examExportService.prepareCsvForExam(55L, 9L, true, false, SpringPaging.orders(sort)))
             .willReturn(csvExport);
 
         ResponseEntity<StreamingResponseBody> response = controller.exportExamResultsCsv(
@@ -124,7 +126,7 @@ class ResultControllerTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         response.getBody().writeTo(out);
 
-        then(examExportService).should().prepareCsvForExam(55L, 9L, true, false, sort);
+        then(examExportService).should().prepareCsvForExam(55L, 9L, true, false, SpringPaging.orders(sort));
     }
 
     @Test
@@ -303,7 +305,7 @@ class ResultControllerTest {
             org.mockito.ArgumentMatchers.eq(9L),
             org.mockito.ArgumentMatchers.eq(true),
             org.mockito.ArgumentMatchers.eq(false),
-            org.mockito.ArgumentMatchers.any(Sort.class)
+            org.mockito.ArgumentMatchers.anyList()
         )).willReturn(new ExamExportService.CsvExport(List.of(), List.of()));
 
         mockMvc.perform(get("/v1/exams/55/results/export.csv")
@@ -317,7 +319,7 @@ class ResultControllerTest {
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "text/csv;charset=UTF-8"));
 
-        ArgumentCaptor<Sort> sortCaptor = ArgumentCaptor.forClass(Sort.class);
+        ArgumentCaptor<List<PageQuery.Order>> sortCaptor = ArgumentCaptor.captor();
         then(examExportService).should().prepareCsvForExam(
             eq(55L),
             eq(9L),
@@ -326,13 +328,13 @@ class ResultControllerTest {
             sortCaptor.capture()
         );
 
-        List<Sort.Order> orders = sortCaptor.getValue().stream().toList();
+        List<PageQuery.Order> orders = sortCaptor.getValue();
         assertThat(orders)
-            .extracting(Sort.Order::getProperty)
+            .extracting(PageQuery.Order::property)
             .containsExactly("rank", "totalScore");
         assertThat(orders)
-            .extracting(Sort.Order::getDirection)
-            .containsExactly(Sort.Direction.DESC, Sort.Direction.ASC);
+            .extracting(PageQuery.Order::direction)
+            .containsExactly(PageQuery.Direction.DESC, PageQuery.Direction.ASC);
     }
 
     @Test

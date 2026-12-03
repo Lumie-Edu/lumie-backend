@@ -16,13 +16,17 @@ public record QnaBoardResponse(
         Instant updatedAt
 ) {
     public static QnaBoardResponse from(QnaBoard qnaBoard, String qnaUserName) {
+        return from(qnaBoard, qnaUserName, qnaBoard.getComments() == null ? 0 : qnaBoard.getComments().size());
+    }
+
+    public static QnaBoardResponse from(QnaBoard qnaBoard, String qnaUserName, int commentCount) {
         return new QnaBoardResponse(
                 qnaBoard.getId(),
                 qnaBoard.getQnaUserId(),
                 qnaUserName,
                 qnaBoard.getQnaTitle(),
                 qnaBoard.getIsAnswered(),
-                qnaBoard.getComments() != null ? qnaBoard.getComments().size() : 0,
+                commentCount,
                 qnaBoard.getCreatedAt(),
                 qnaBoard.getUpdatedAt()
         );

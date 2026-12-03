@@ -5,21 +5,21 @@ import com.lumie.classroom.domain.vo.EnrollmentStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 public interface ClassEnrollmentPersistencePort {
-    Page<ClassEnrollment> findByClassEntityId(Long classId, Pageable pageable);
+    PageResult<ClassEnrollment> findByClassEntityId(Long classId, PageQuery pageable);
     List<ClassEnrollment> findByStudentId(Long studentId);
     List<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status);
     List<ClassEnrollment> findByStudentIdInAndStatus(Collection<Long> studentIds, EnrollmentStatus status);
     List<StudentClassLink> findCurrentStudentClassLinks(Collection<Long> studentIds);
     record StudentClassLink(Long classId, String className, Long studentId) {}
 
-    Page<ClassEnrollment> findByStudentId(Long studentId, Pageable pageable);
-    Page<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status, Pageable pageable);
+    PageResult<ClassEnrollment> findByStudentId(Long studentId, PageQuery pageable);
+    PageResult<ClassEnrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status, PageQuery pageable);
     List<ClassEnrollment> findByClassEntityIdAndStatus(Long classId, EnrollmentStatus status);
-    List<String> findCurrentClassNamesByStudentId(long studentId, Pageable pageable);
+    List<String> findCurrentClassNamesByStudentId(long studentId, PageQuery pageable);
     List<EnrollmentStatus> findChatbotMembershipStatuses(long studentId, List<Long> classIds);
     List<Long> findCurrentlyEnrolledCandidates(List<Long> candidateStudentIds);
 

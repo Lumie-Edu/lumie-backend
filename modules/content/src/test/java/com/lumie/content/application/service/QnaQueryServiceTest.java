@@ -5,6 +5,7 @@ import com.lumie.common.tenant.UserContextHolder;
 import com.lumie.common.auth.Role;
 import com.lumie.content.domain.entity.QnaBoard;
 import com.lumie.content.domain.entity.QnaComment;
+import com.lumie.content.application.dto.response.QnaBoardResponse;
 import com.lumie.content.application.port.out.QnaBoardPersistencePort;
 import com.lumie.staff.api.StaffService;
 import com.lumie.student.api.StudentService;
@@ -16,8 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -51,17 +52,61 @@ class QnaQueryServiceTest {
     }
 
     @Test
+    void listQnasDoesNotLoadTheCommentCollection() {
+        var board = qna(1L, 100L);
+        ReflectionTestUtils.setField(board, "qnaUserId", null);
+        var qna = org.mockito.Mockito.spy(board);
+        var query = PageQuery.of(0, 20, List.of());
+        given(qnaBoardRepository.search(null, null, null, query))
+                .willReturn(PageResult.of(List.of(qna), query, 1));
+
+        given(qnaBoardRepository.countCommentsByBoardIds(List.of(1L)))
+                .willReturn(java.util.Map.of(1L, 3));
+
+        assertThat(queryService.listQnas(null, null, query).items())
+                .singleElement().satisfies(response -> assertThat(response.commentCount()).isEqualTo(3));
+
+        org.mockito.Mockito.verify(qna, org.mockito.Mockito.never()).getComments();
+    }
+
+    @Test
+    void responseHandlesLegacyQnaRowsWithoutACommentCollection() {
+        QnaBoard board = qna(1L, 100L);
+        ReflectionTestUtils.setField(board, "comments", null);
+
+        assertThat(QnaBoardResponse.from(board, "Rumi").commentCount()).isZero();
+    }
+
+    @Test
+    void pagedStaffAndStudentListsForwardThePageQuery() {
+        var pageable = PageQuery.of(0, 20, List.of());
+        given(qnaBoardRepository.findByQnaUserId(100L, pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+        given(qnaBoardRepository.findByIsAnsweredFalse(pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+        given(qnaBoardRepository.searchByUser(100L, "질문", true, pageable))
+                .willReturn(PageResult.of(List.of(), pageable, 0));
+
+        assertThat(queryService.listQnasByUser(100L, pageable).items()).isEmpty();
+        assertThat(queryService.listUnansweredQnas(pageable).items()).isEmpty();
+
+        UserContextHolder.setUserRole(Role.STUDENT);
+        UserContextHolder.setUserId(100L);
+        assertThat(queryService.listMyQnas("질문", true, pageable).items()).isEmpty();
+    }
+
+    @Test
     @DisplayName("목록에서 작성자 학생을 찾을 수 없으면 '삭제된 학생'으로 반환한다")
     void listQnas_deletedStudentName() {
         QnaBoard qna = qna(1L, 100L);
-        given(qnaBoardRepository.search(null, null, null, PageRequest.of(0, 20)))
-                .willReturn(new PageImpl<>(List.of(qna), PageRequest.of(0, 20), 1));
+        given(qnaBoardRepository.search(null, null, null, PageQuery.of(0, 20, List.of())))
+                .willReturn(PageResult.of(List.of(qna), PageQuery.of(0, 20, List.of()), 1));
         given(studentService.getStudentsByUserIds("test-tenant", List.of(100L)))
                 .willReturn(emptyStudents());
 
-        var response = queryService.listQnas(null, null, PageRequest.of(0, 20));
+        var response = queryService.listQnas(null, null, PageQuery.of(0, 20, List.of()));
 
-        assertThat(response.getContent().get(0).qnaUserName()).isEqualTo("삭제된 학생");
+        assertThat(response.items().get(0).qnaUserName()).isEqualTo("삭제된 학생");
     }
 
     @Test
@@ -134,13 +179,13 @@ class QnaQueryServiceTest {
     void listQnas_allDeletedAuthorsStillHavePlaceholder() {
         QnaBoard qna = qna(1L, 100L);
         ReflectionTestUtils.setField(qna, "qnaUserId", null);
-        var pageable = PageRequest.of(0, 20);
+        var pageable = PageQuery.of(0, 20, List.of());
         given(qnaBoardRepository.search(null, null, null, pageable))
-                .willReturn(new PageImpl<>(List.of(qna), pageable, 1));
+                .willReturn(PageResult.of(List.of(qna), pageable, 1));
 
         var response = queryService.listQnas(null, null, pageable);
 
-        assertThat(response.getContent().get(0).qnaUserName()).isEqualTo("삭제된 학생");
+        assertThat(response.items().get(0).qnaUserName()).isEqualTo("삭제된 학생");
         verifyNoInteractions(studentService, staffService);
     }
 

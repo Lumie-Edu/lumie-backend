@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.AuthorizationGuard;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,7 +35,7 @@ public class ExamController {
     public ResponseEntity<PageResponse<ExamResponse>> listExams(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        return ResponseEntity.ok(PageResponse.from(examQueryService.listExams(pageable)));
+        return ResponseEntity.ok(PageResponse.from(examQueryService.listExams(SpringPaging.from(pageable))));
     }
 
     @PostMapping

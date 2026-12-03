@@ -38,7 +38,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,7 +62,7 @@ class ChatbotTurnServiceTest {
     @BeforeEach
     void setUp() {
         var mapper = new ObjectMapper().findAndRegisterModules();
-        var legacy = new LegacyChatbotSupport(mapper, students, staffService, classService, examService, assignmentService);
+        var legacy = new LegacyChatbotSupport(mapper, new LegacyChatbotEvidenceRenderer(mapper), students, staffService, classService, examService, assignmentService);
         service = new ChatbotTurnService(conversations, turns, outbox, mapper, authService, staffService,
                 semanticExecution, legacy, attempts);
         TenantContextHolder.setTenant("tenant-a");
@@ -710,7 +711,7 @@ class ChatbotTurnServiceTest {
         var restricted = historyTurn(conversation, 13L, "제한된 답변");
         var pending = historyTurn(conversation, 14L, null);
         when(turns.findAllByConversationIdOrderByCreatedAtDesc(org.mockito.ArgumentMatchers.eq(3L), any()))
-                .thenReturn(new PageImpl<>(List.of(pending, restricted, visible)));
+                .thenReturn(PageResult.slice(List.of(pending, restricted, visible), PageQuery.unpaged(List.of())));
         when(semanticExecution.visibleHistoryTurnIds(List.of(restricted, visible), 41L)).thenReturn(java.util.Set.of(12L));
 
         var page = service.listTurns(3L, 0, 20);

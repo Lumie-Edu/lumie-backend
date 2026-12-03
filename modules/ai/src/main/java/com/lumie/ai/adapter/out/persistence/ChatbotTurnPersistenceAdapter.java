@@ -5,8 +5,9 @@ import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,7 +21,7 @@ public class ChatbotTurnPersistenceAdapter implements ChatbotTurnPersistencePort
     @Override public Optional<ChatbotTurn> findById(Long id) { return repository.findById(id); }
     @Override public Optional<ChatbotTurn> findByIdForUpdate(Long id) { return repository.findByIdForUpdate(id); }
     @Override public Optional<ChatbotTurn> findByConversationIdAndIdempotencyKey(Long conversationId,String idempotencyKey) { return repository.findByConversationIdAndIdempotencyKey(conversationId,idempotencyKey); }
-    @Override public Page<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,Pageable pageable) { return repository.findAllByConversationIdOrderByCreatedAtDesc(conversationId,pageable); }
+    @Override public PageResult<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,PageQuery pageable) { return SpringPaging.from(repository.findAllByConversationIdOrderByCreatedAtDesc(conversationId, SpringPaging.toPageable(pageable))); }
     @Override public boolean existsByConversationIdAndStatusIn(Long conversationId,Iterable<Status> statuses) { return repository.existsByConversationIdAndStatusIn(conversationId,statuses); }
     @Override
     public void lockAdmission(long tenantId, long ownerId) {

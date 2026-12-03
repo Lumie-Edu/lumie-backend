@@ -57,7 +57,7 @@ class ChatbotTurnBoundaryTest {
     @BeforeEach
     void setUp() {
         var mapper = new ObjectMapper().findAndRegisterModules();
-        var legacy = new LegacyChatbotSupport(mapper, students, staff, classes, exams, assignments);
+        var legacy = new LegacyChatbotSupport(mapper, new LegacyChatbotEvidenceRenderer(mapper), students, staff, classes, exams, assignments);
         service = new ChatbotTurnService(conversations, turns, outbox, mapper, auth, staff,
                 semanticExecution, legacy, attempts);
         TenantContextHolder.setTenant("tenant-a");

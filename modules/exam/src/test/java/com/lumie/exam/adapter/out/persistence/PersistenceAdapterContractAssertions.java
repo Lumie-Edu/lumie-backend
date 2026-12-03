@@ -1,5 +1,11 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.paging.PageQuery;
+
+import com.lumie.common.adapter.paging.SpringPaging;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
 
 import java.lang.reflect.Method;
@@ -10,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.atLeastOnce;
 
 /** Reflection-backed parity assertion for the thin port-to-Spring-Data adapters. */
@@ -32,11 +39,21 @@ final class PersistenceAdapterContractAssertions {
             }
             if (explicitlyTestedComposedOperations.contains(portMethod.getName())) continue;
             Object[] arguments = argumentsFor(portMethod);
-            portMethod.invoke(adapter, arguments);
-            if (!portMethod.isDefault()) {
-                Method repositoryMethod = repositoryMethod(jpaRepositoryType, portMethod);
-                repositoryMethod.invoke(verify(jpaRepository, atLeastOnce()), arguments);
+            if (portMethod.isDefault()) {
+                portMethod.invoke(adapter, arguments);
+                continue;
             }
+            Method repositoryMethod = repositoryMethod(jpaRepositoryType, portMethod);
+            Object[] repositoryArguments = java.util.Arrays.stream(arguments)
+                    .map(argument -> argument instanceof PageQuery page ? SpringPaging.toPageable(page) : argument)
+                    .toArray();
+            if (Page.class.isAssignableFrom(repositoryMethod.getReturnType())) {
+                var pageable = java.util.Arrays.stream(repositoryArguments).filter(Pageable.class::isInstance)
+                        .map(Pageable.class::cast).findFirst().orElseThrow();
+                repositoryMethod.invoke(doReturn(Page.empty(pageable)).when(jpaRepository), repositoryArguments);
+            }
+            portMethod.invoke(adapter, arguments);
+            repositoryMethod.invoke(verify(jpaRepository, atLeastOnce()), repositoryArguments);
         }
     }
 
@@ -53,6 +70,9 @@ final class PersistenceAdapterContractAssertions {
                 Class<?>[] portParameters = portMethod.getParameterTypes();
                 boolean compatible = true;
                 for (int index = 0; index < repositoryParameters.length; index++) {
+                    if (repositoryParameters[index] == Pageable.class && portParameters[index] == PageQuery.class) {
+                        continue;
+                    }
                     if (repositoryParameters[index] != Object.class
                             && !repositoryParameters[index].isAssignableFrom(portParameters[index])) {
                         compatible = false;
@@ -94,6 +114,9 @@ final class PersistenceAdapterContractAssertions {
         }
         if (type == Collection.class || type == List.class || type == Iterable.class) {
             return List.of();
+        }
+        if (type == PageQuery.class) {
+            return SpringPaging.from(PageRequest.of(0, 1));
         }
         if (type == org.springframework.data.domain.Pageable.class) {
             return PageRequest.of(0, 1);

@@ -1,5 +1,7 @@
 package com.lumie.staff.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.lumie.staff.application.dto.request.StaffFilterRequest;
 import com.lumie.staff.application.dto.request.StaffRequest;
@@ -17,7 +19,6 @@ import com.lumie.common.auth.AuthorizationGuard;
 import com.lumie.common.auth.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -58,7 +59,7 @@ public class StaffController {
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
         StaffFilterRequest filter = new StaffFilterRequest(isActive, search);
-        Page<StaffResponse> response = staffQueryService.getAllStaff(filter, pageable);
+        var response = staffQueryService.getAllStaff(filter, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 

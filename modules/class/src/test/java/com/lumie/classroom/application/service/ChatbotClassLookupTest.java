@@ -1,5 +1,9 @@
 package com.lumie.classroom.application.service;
 
+import com.lumie.common.paging.PageResult;
+
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -9,7 +13,6 @@ import com.lumie.staff.api.StaffService;
 import com.lumie.student.api.StudentService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 class ChatbotClassLookupTest {
@@ -17,13 +20,13 @@ class ChatbotClassLookupTest {
     private final ClassEnrollmentPersistencePort enrollments=mock(ClassEnrollmentPersistencePort.class);
     private final ClassQueryService service=new ClassQueryService(classes,enrollments,mock(StaffService.class),mock(StudentService.class));
     @Test void exactNameAndPermittedIdsArePassedToTheOwningQuery() {
-        var page=PageRequest.of(0,21);
-        when(classes.findExactName("A반",List.of(1L),page)).thenReturn(Page.empty(page));
-        assertThat(service.findExactChatbotClasses(" A반 ",List.of(1L),page)).isEmpty();
+        var page=SpringPaging.from(PageRequest.of(0,21));
+        when(classes.findExactName("A반",List.of(1L),page)).thenReturn(PageResult.of(List.of(), page, 0));
+        assertThat(service.findExactChatbotClasses(" A반 ",List.of(1L),page).items()).isEmpty();
         verify(classes).findExactName("A반",List.of(1L),page);
     }
     @Test void emptyPermissionScopeCannotBecomeAnUnrestrictedLookup() {
-        assertThat(service.findExactChatbotClasses("A반",List.of(),PageRequest.of(0,21))).isEmpty();
+        assertThat(service.findExactChatbotClasses("A반", List.of(), SpringPaging.from(PageRequest.of(0, 21))).items()).isEmpty();
         verifyNoInteractions(classes);
     }
     @Test void unionCohortIsDistinctAndKeepsTheExplicitVisibilityRestriction() {

@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.internal;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.exception.BusinessException;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.api.ExamService.ChatbotExamData;
@@ -64,10 +66,10 @@ class ExamChatbotLookupBoundaryTest {
         when(descriptor.getName()).thenReturn("기말고사");
         when(descriptor.getCategory()).thenReturn(ExamCategory.GRADED);
         var cohort = List.of(21L);
-        var page = PageRequest.of(0, 21, Sort.by("id"));
-        when(exams.findExactName("기말고사", cohort, page)).thenReturn(new PageImpl<>(List.of(descriptor)));
+        var page = SpringPaging.from(PageRequest.of(0, 21, Sort.by("id")));
+        when(exams.findExactName("기말고사", cohort, page)).thenReturn(SpringPaging.from(new PageImpl<>(List.of(descriptor))));
         when(exams.findExactNameBySource("기말고사", ExamSource.ASSIGNMENT, page))
-                .thenReturn(new PageImpl<>(List.of(descriptor)));
+                .thenReturn(SpringPaging.from(new PageImpl<>(List.of(descriptor))));
         when(exams.findChatbotExamById(9L, ExamSource.EXAM_MANAGEMENT)).thenReturn(Optional.of(descriptor));
         assertThat(api.findExactChatbotExams(TENANT, "기말고사", List.of()).exams()).isEmpty();
         assertThat(api.getChatbotExam(TENANT, 9L, List.of())).isEmpty();
@@ -137,8 +139,8 @@ class ExamChatbotLookupBoundaryTest {
         when(result.getExam()).thenReturn(exam);
         when(result.getStudentId()).thenReturn(21L);
         when(result.getTotalScore()).thenReturn(95);
-        var page = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        when(results.findChatbotHistory(21L, 9L, page)).thenReturn(new PageImpl<>(List.of(result), page, 2));
+        var page = SpringPaging.from(PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        when(results.findChatbotHistory(21L, 9L, page)).thenReturn(SpringPaging.from(new PageImpl<>(List.of(result), SpringPaging.toPageable(page), 2)));
         when(results.findByExamIdIn(List.of(9L))).thenReturn(List.of(result));
 
         var history = api.getChatbotStudentHistory(TENANT, 21L, 9L, 0, 1);
@@ -183,14 +185,14 @@ class ExamChatbotLookupBoundaryTest {
 
     @Test
     void returnsScoreDetailsOnlyForTheRequestedStudentAndPreservesEmptyStatistics() {
-        when(studentGrades.getStudentGrades(9L, Pageable.unpaged())).thenReturn(Page.empty());
+        when(studentGrades.getStudentGrades(9L, SpringPaging.from(Pageable.unpaged()))).thenReturn(SpringPaging.from(Page.empty()));
         assertThat(api.getChatbotExamStatistics(TENANT, 9L).averageScore()).isNull();
         var recorded = Instant.parse("2026-11-01T00:00:00Z");
         var first = new StudentGradeResponse(21L, null, true, "first", 80, 2, 75, 2,
                 ExamCategory.GRADED, null, recorded, 31L);
         var second = new StudentGradeResponse(22L, null, true, "second", 90, 1, 100, 1,
                 ExamCategory.GRADED, null, recorded, 32L);
-        when(studentGrades.getStudentGrades(9L, Pageable.unpaged())).thenReturn(new PageImpl<>(List.of(first, second)));
+        when(studentGrades.getStudentGrades(9L, SpringPaging.from(Pageable.unpaged()))).thenReturn(SpringPaging.from(new PageImpl<>(List.of(first, second))));
         var exam = mock(Exam.class);
         when(exam.getName()).thenReturn("기말고사");
         when(exams.findById(9L)).thenReturn(Optional.of(exam));

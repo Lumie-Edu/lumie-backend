@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.classroom.application.port.out.ClassPersistencePort;
 import com.lumie.classroom.domain.entity.ClassEntity;
 import com.lumie.classroom.domain.vo.ClassSearchCriteria;
@@ -9,8 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import jakarta.persistence.criteria.Predicate;
@@ -24,34 +26,34 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
 
     @Override
     public List<com.lumie.classroom.api.ClassEnrollmentApprovalService.ClassTarget> findExactEnrollmentTargets(
-            String name, Pageable pageable) {
-        return repository.findExactEnrollmentTargets(name, pageable);
+            String name, PageQuery pageable) {
+        return repository.findExactEnrollmentTargets(name, SpringPaging.toPageable(pageable));
     }
     @Override
     public List<com.lumie.classroom.api.ClassService.AssignedClass> findChatbotClassesByTeacherId(
-            long teacherId, Pageable pageable) {
-        return repository.findChatbotClassesByTeacherId(teacherId, pageable);
+            long teacherId, PageQuery pageable) {
+        return repository.findChatbotClassesByTeacherId(teacherId, SpringPaging.toPageable(pageable));
     }
 
-    @Override public Page<ClassEntity> findByTeacherId(Long teacherId, Pageable pageable) {
-        return repository.findByTeacherId(teacherId, pageable);
+    @Override public PageResult<ClassEntity> findByTeacherId(Long teacherId, PageQuery pageable) {
+        return SpringPaging.from(repository.findByTeacherId(teacherId, SpringPaging.toPageable(pageable)));
     }
-    @Override public Page<ClassEntity> findEnrolledClassesByStudentIdAndStatus(
-            Long studentId, EnrollmentStatus status, Pageable pageable) {
-        return repository.findEnrolledClassesByStudentIdAndStatus(studentId, status, pageable);
+    @Override public PageResult<ClassEntity> findEnrolledClassesByStudentIdAndStatus(
+            Long studentId, EnrollmentStatus status, PageQuery pageable) {
+        return SpringPaging.from(repository.findEnrolledClassesByStudentIdAndStatus(studentId, status, SpringPaging.toPageable(pageable)));
     }
     @Override public List<ClassEntity> findAllByTeacherId(Long teacherId) {
         return repository.findAllByTeacherId(teacherId);
     }
     @Override public boolean existsByTeacherId(Long teacherId) { return repository.existsByTeacherId(teacherId); }
-    @Override public Page<ClassEntity> findAll(ClassSearchCriteria criteria, Pageable pageable) {
-        return repository.findAll(specification(criteria), pageable);
+    @Override public PageResult<ClassEntity> findAll(ClassSearchCriteria criteria, PageQuery pageable) {
+        return SpringPaging.from(repository.findAll(specification(criteria), SpringPaging.toPageable(pageable)));
     }
     @Override
-    public Page<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, Pageable pageable) {
-        if (allowedClassIds == null) return repository.findExactChatbotName(name, pageable);
-        if (allowedClassIds.isEmpty()) return Page.empty(pageable);
-        return repository.findExactVisibleChatbotName(name, allowedClassIds, pageable);
+    public PageResult<ChatbotClassRow> findExactName(String name, List<Long> allowedClassIds, PageQuery pageable) {
+        if (allowedClassIds == null) return SpringPaging.from(repository.findExactChatbotName(name, SpringPaging.toPageable(pageable)));
+        if (allowedClassIds.isEmpty()) return PageResult.of(List.of(), pageable, 0);
+        return SpringPaging.from(repository.findExactVisibleChatbotName(name, allowedClassIds, SpringPaging.toPageable(pageable)));
     }
 
     @Override
@@ -60,13 +62,13 @@ public class ClassPersistenceAdapter implements ClassPersistencePort {
     }
 
     @Override
-    public List<Long> findChatbotAssignedClassIds(long teacherId, Pageable pageable) {
-        return repository.findChatbotAssignedClassIds(teacherId, pageable);
+    public List<Long> findChatbotAssignedClassIds(long teacherId, PageQuery pageable) {
+        return repository.findChatbotAssignedClassIds(teacherId, SpringPaging.toPageable(pageable));
     }
 
     @Override
-    public List<Long> findCurrentTeacherIdsByExactClassName(String name, Pageable pageable) {
-        return repository.findCurrentTeacherIdsByExactClassName(name, pageable);
+    public List<Long> findCurrentTeacherIdsByExactClassName(String name, PageQuery pageable) {
+        return repository.findCurrentTeacherIdsByExactClassName(name, SpringPaging.toPageable(pageable));
     }
 
     @Override

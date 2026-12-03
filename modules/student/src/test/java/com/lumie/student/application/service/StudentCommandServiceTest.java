@@ -14,7 +14,6 @@ import com.lumie.student.api.StudentRegisteredEvent;
 import com.lumie.student.domain.entity.Student;
 import com.lumie.student.domain.exception.StudentErrorCode;
 import com.lumie.student.application.port.out.StudentPersistencePort;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,8 +59,6 @@ class StudentCommandServiceTest {
     @Mock
     private ClassService classService;
 
-    @Mock
-    private EntityManager entityManager;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -89,8 +86,10 @@ class StudentCommandServiceTest {
 
         service.deleteStudent(42L);
 
-        verify(classService).dropActiveEnrollmentsForStudent(TENANT, 42L);
-        verify(authService).deleteUser(100L);
+        var order = inOrder(classService, studentRepository, authService);
+        order.verify(classService).dropActiveEnrollmentsForStudent(TENANT, 42L);
+        order.verify(studentRepository).detachForLinkedAccountDeletion(student);
+        order.verify(authService).deleteUser(100L);
     }
 
     @Test
@@ -129,7 +128,8 @@ class StudentCommandServiceTest {
         BatchOperationResult result = service.batchDelete(java.util.List.of(42L));
 
         assertThat(result.success()).isEqualTo(1);
-        var order = inOrder(classService, authService);
+        var order = inOrder(studentRepository, classService, authService);
+        order.verify(studentRepository).detachForLinkedAccountDeletion(student);
         order.verify(classService).dropActiveEnrollmentsForStudent(TENANT, 42L);
         order.verify(authService).deleteUser(100L);
     }

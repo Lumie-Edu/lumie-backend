@@ -2,12 +2,10 @@ package com.lumie.billing.application.service;
 
 import com.lumie.billing.domain.exception.BillingErrorCode;
 import com.lumie.billing.domain.exception.BillingException;
+import com.lumie.billing.application.port.out.BillingOperationLockPort;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.function.Supplier;
 
@@ -34,17 +32,10 @@ import java.util.function.Supplier;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class BillingOperationLockService {
 
-    private final JdbcTemplate jdbcTemplate;
-    private final TransactionTemplate requiresNewTx;
-
-    public BillingOperationLockService(JdbcTemplate jdbcTemplate,
-                                       PlatformTransactionManager txManager) {
-        this.jdbcTemplate = jdbcTemplate;
-        this.requiresNewTx = new TransactionTemplate(txManager);
-        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-    }
+    private final BillingOperationLockPort locks;
 
     /**
      * Acquire an exclusive per-tenant, per-operation lock, execute {@code action},
@@ -70,18 +61,7 @@ public class BillingOperationLockService {
     }
 
     private void acquireLock(Long tenantId, String operationType, String idempotencyKey) {
-        Integer inserted = requiresNewTx.execute(status ->
-                jdbcTemplate.update(
-                        """
-                        INSERT INTO public.billing_operation_locks
-                            (tenant_id, operation_type, idempotency_key)
-                        VALUES (?, ?, ?)
-                        ON CONFLICT DO NOTHING
-                        """,
-                        tenantId, operationType, idempotencyKey
-                )
-        );
-        if (inserted == null || inserted == 0) {
+        if (!locks.tryAcquire(tenantId, operationType, idempotencyKey)) {
             log.warn("BillingOperationLock: tenant={} op={} already in progress (key={})",
                     tenantId, operationType, idempotencyKey);
             throw new BillingException(BillingErrorCode.OPERATION_IN_PROGRESS,
@@ -91,13 +71,7 @@ public class BillingOperationLockService {
     }
 
     private void releaseLock(Long tenantId, String operationType) {
-        requiresNewTx.executeWithoutResult(status ->
-                jdbcTemplate.update(
-                        "DELETE FROM public.billing_operation_locks " +
-                        "WHERE tenant_id = ? AND operation_type = ?",
-                        tenantId, operationType
-                )
-        );
+        locks.release(tenantId, operationType);
         log.debug("BillingOperationLock: released tenant={} op={}", tenantId, operationType);
     }
 }

@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.exam.domain.entity.ExamTemplate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +44,7 @@ class ExamTemplatePersistenceAdapterTest {
         assertThat(adapter.findById(1L)).isEmpty();
         assertThat(adapter.findAll()).isEmpty();
         assertThat(adapter.existsById(1L)).isFalse();
-        assertThat(adapter.findAll(pageable).getPageable()).isEqualTo(pageable);
+        assertThat(adapter.findAll(SpringPaging.from(pageable))).isEqualTo(SpringPaging.from(org.springframework.data.domain.Page.empty(pageable)));
     }
 
     @Test

@@ -178,11 +178,11 @@ public class ReportJobService {
         String studentName = studentService.getStudent(tenantSlug, studentId)
                 .map(StudentService.StudentData::studentName)
                 .orElse("학생 " + studentId);
-        return buildReportFilename(studentName, exam.getName());
+        return ReportArchiveNames.buildReportFilename(studentName, exam.getName());
     }
 
     public String getZipFilename(Long examId, Long jobId) {
-        return buildZipFilename(tx.loadZipDownloadState(examId, jobId).examName());
+        return ReportArchiveNames.buildZipFilename(tx.loadZipDownloadState(examId, jobId).examName());
     }
 
     public void processCallback(ReportCallbackRequest request) {
@@ -293,8 +293,8 @@ public class ReportJobService {
                     }
                     String studentName = manifest.studentNamesById()
                             .getOrDefault(report.studentId(), "학생 " + report.studentId());
-                    String entryName = uniqueFilename(
-                            buildReportFilename(studentName, manifest.examName(), storedReport.extension()),
+                    String entryName = ReportArchiveNames.uniqueFilename(
+                            ReportArchiveNames.buildReportFilename(studentName, manifest.examName(), storedReport.extension()),
                             entryNameCounts);
                     zos.putNextEntry(new ZipEntry(entryName));
                     zos.write(storedReport.bytes());
@@ -349,42 +349,6 @@ public class ReportJobService {
 
     private static String buildReportFileKey(String tenantId, Long examId, Long studentId) {
         return FileObjectKeyFactory.temporaryReport(tenantId, examId, studentId);
-    }
-
-    private static String buildReportFilename(String studentName, String examName) {
-        return buildReportFilename(studentName, examName, ReportFileFormat.PDF_EXTENSION);
-    }
-
-    private static String buildReportFilename(String studentName, String examName, String extension) {
-        return sanitizeFilenamePart(studentName) + "_" + sanitizeFilenamePart(examName) + extension;
-    }
-
-    private static String buildZipFilename(String examName) {
-        return sanitizeFilenamePart(examName) + "_리포트.zip";
-    }
-
-    private static String uniqueFilename(String filename, Map<String, Integer> counts) {
-        int count = counts.getOrDefault(filename, 0) + 1;
-        counts.put(filename, count);
-        if (count == 1) {
-            return filename;
-        }
-
-        int dotIndex = filename.lastIndexOf('.');
-        if (dotIndex <= 0) {
-            return filename + "_" + count;
-        }
-        return filename.substring(0, dotIndex) + "_" + count + filename.substring(dotIndex);
-    }
-
-    private static String sanitizeFilenamePart(String value) {
-        String sanitized = value == null ? "" : value.trim();
-        sanitized = sanitized
-                .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", "_")
-                .replaceAll("\\s+", "_")
-                .replaceAll("_+", "_")
-                .replaceAll("^_+|_+$", "");
-        return sanitized.isBlank() ? "리포트" : sanitized;
     }
 
     private record ReportZipManifest(String tenantSlug, Long examId, String examName, int successCount,

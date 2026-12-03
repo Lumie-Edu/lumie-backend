@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.lumie.assignment.application.dto.request.CreateAssignmentRequest;
@@ -21,7 +23,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -36,6 +39,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -91,6 +95,17 @@ class AssignmentControllerTest {
     }
 
     @Test
+    void listStudentGradesReturnsPagedEnvelope() throws Exception {
+        given(queryService.getStudentGrades(eq(1L), isNull(), isNull(), isNull(), isNull(), any(PageQuery.class)))
+                .willAnswer(invocation -> PageResult.of(List.of(), invocation.getArgument(5), 0));
+
+        mockMvc.perform(get("/v1/assignments/1/student-grades"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
     @DisplayName("POST /v1/assignments - 마감일이 없으면 400을 반환한다")
     void createAssignment_missingDueDate_returns400() throws Exception {
         CreateAssignmentRequest request = new CreateAssignmentRequest(
@@ -118,7 +133,7 @@ class AssignmentControllerTest {
     @DisplayName("GET /v1/assignments - 과제 목록 조회 시 200을 반환한다")
     void listAssignments_returns200() throws Exception {
         AssignmentResponse response = buildAssignmentResponse(1L);
-        Page<AssignmentResponse> page = new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1);
+        PageResult<AssignmentResponse> page = SpringPaging.from(new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1));
 
         given(queryService.listAssignments(any(), any(), any())).willReturn(page);
 
@@ -187,7 +202,7 @@ class AssignmentControllerTest {
     @DisplayName("GET /v1/assignments/class/{classId} - 수업별 과제 조회 시 200을 반환한다")
     void getAssignmentsByClass_returns200() throws Exception {
         AssignmentResponse response = buildAssignmentResponse(1L);
-        Page<AssignmentResponse> page = new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1);
+        PageResult<AssignmentResponse> page = SpringPaging.from(new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1));
 
         given(queryService.getAssignmentsByClass(eq(1L), any())).willReturn(page);
 

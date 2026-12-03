@@ -9,8 +9,8 @@ import com.lumie.exam.application.port.out.ExamPersistencePort;
 import com.lumie.exam.domain.vo.ExamSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +40,7 @@ public class ExamQueryService {
         return ExamFullResponse.from(exam);
     }
 
-    public Page<ExamResponse> listExams(Pageable pageable) {
+    public PageResult<ExamResponse> listExams(PageQuery pageable) {
         log.debug("Listing all exams with pagination");
 
         return examRepository.findBySource(ExamSource.EXAM_MANAGEMENT, pageable)

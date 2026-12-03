@@ -4,8 +4,8 @@ import com.lumie.ai.domain.entity.ChatbotTurn;
 import com.lumie.ai.domain.entity.ChatbotTurn.Status;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 /** Aggregate persistence boundary; transaction and lock policy remain caller-owned. */
 public interface ChatbotTurnPersistencePort {
@@ -13,7 +13,7 @@ public interface ChatbotTurnPersistencePort {
     Optional<ChatbotTurn> findByIdForUpdate(Long id);
     Optional<ChatbotTurn> findLatestInteractive(Long conversationId, Long ownerId);
     Optional<ChatbotTurn> findByConversationIdAndIdempotencyKey(Long conversationId,String idempotencyKey);
-    Page<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,Pageable pageable);
+    PageResult<ChatbotTurn> findAllByConversationIdOrderByCreatedAtDesc(Long conversationId,PageQuery pageable);
     boolean existsByConversationIdAndStatusIn(Long conversationId,Iterable<Status> statuses);
     void lockAdmission(long tenantId, long ownerId);
     long countByOwnerIdAndCreatedAtAfter(Long ownerId,Instant createdAt);

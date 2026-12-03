@@ -1,5 +1,7 @@
 package com.lumie.app;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.staff.adapter.out.persistence.StaffJpaRepository;
 import com.lumie.staff.application.port.out.StaffPersistencePort;
@@ -90,7 +92,7 @@ class CanonicalIdentityRepositoryIntegrationTest extends FullContextTestBase {
         assertThat(student.getStudentName()).isEqualTo("User Student");
         assertThat(student.getStudentPhone()).isEqualTo("01012345678");
         assertThat(students.existsByCanonicalPhone("01012345678")).isTrue();
-        assertThat(students.search(null, "User Student", null, null, PageRequest.of(0, 10)))
+        assertThat(students.search(null, "User Student", null, null, SpringPaging.from(PageRequest.of(0, 10))).items())
                 .hasSize(1);
 
         var teacher = staff.findByUserId(902L).orElseThrow();
@@ -98,7 +100,7 @@ class CanonicalIdentityRepositoryIntegrationTest extends FullContextTestBase {
         assertThat(teacher.getStaffPhone()).isEqualTo("01087654321");
         assertThat(teacher.getEmail()).isEqualTo("user@example.com");
         assertThat(staff.existsByCanonicalPhone("01087654321")).isTrue();
-        assertThat(staff.search(null, "user@example.com", PageRequest.of(0, 10)))
+        assertThat(staff.search(null, "user@example.com", SpringPaging.from(PageRequest.of(0, 10))).items())
                 .hasSize(1);
 
         student.updateInfo(null, null, "Updated School", null, null, null);
@@ -140,10 +142,10 @@ class CanonicalIdentityRepositoryIntegrationTest extends FullContextTestBase {
     @Test
     void publicNameAndPhoneSortsUseCanonicalUserIdentity() {
         assertThat(students.search(null, null, null, null,
-                PageRequest.of(0, 10, Sort.by("name")))).hasSize(1);
+                SpringPaging.from(PageRequest.of(0, 10, Sort.by("name")))).items()).hasSize(1);
         assertThat(students.search(null, null, null, null,
-                PageRequest.of(0, 10, Sort.by("phone")))).hasSize(1);
+                SpringPaging.from(PageRequest.of(0, 10, Sort.by("phone")))).items()).hasSize(1);
         assertThat(staff.search(null, null,
-                PageRequest.of(0, 10, Sort.by("name")))).hasSize(1);
+                SpringPaging.from(PageRequest.of(0, 10, Sort.by("name")))).items()).hasSize(1);
     }
 }

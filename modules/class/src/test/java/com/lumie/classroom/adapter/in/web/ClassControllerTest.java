@@ -1,5 +1,7 @@
 package com.lumie.classroom.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.auth.Role;
 import com.lumie.common.tenant.UserContextHolder;
 
@@ -21,7 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
@@ -87,7 +89,7 @@ class ClassControllerTest {
     @DisplayName("GET /v1/classes - 수업 목록 조회 시 200을 반환한다")
     void listClasses_returns200() throws Exception {
         ClassResponse response = buildClassResponse(1L);
-        Page<ClassResponse> page = new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1);
+        PageResult<ClassResponse> page = SpringPaging.from(new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1));
 
         given(queryService.listClasses(any(), any(), any())).willReturn(page);
 
@@ -128,7 +130,7 @@ class ClassControllerTest {
     @Test
     void instructorCanEnterEveryClassHandlerIncludingStudentSelfRead() throws Exception {
         UserContextHolder.setUserRole(Role.INSTRUCTOR);
-        Page<ClassResponse> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+        PageResult<ClassResponse> emptyPage = SpringPaging.from(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
         given(queryService.listClasses(any(), any(), any())).willReturn(emptyPage);
         given(queryService.getClassesForCurrentStudent(any())).willReturn(emptyPage);
         given(queryService.getClassesByTeacher(any(), any())).willReturn(emptyPage);
@@ -180,7 +182,7 @@ class ClassControllerTest {
     void getClassesForCurrentStudent_returns200() throws Exception {
         UserContextHolder.setUserRole(Role.STUDENT);
         ClassResponse response = buildClassResponse(1L);
-        Page<ClassResponse> page = new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1);
+        PageResult<ClassResponse> page = SpringPaging.from(new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1));
 
         given(queryService.getClassesForCurrentStudent(any())).willReturn(page);
 

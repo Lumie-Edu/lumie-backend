@@ -38,8 +38,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.HexFormat;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 @Service
 @RequiredArgsConstructor
@@ -267,7 +267,7 @@ public class ExamRegradeService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ExamAnswerKeyRevisionResponse> history(Long examId, Pageable pageable) {
+    public PageResult<ExamAnswerKeyRevisionResponse> history(Long examId, PageQuery pageable) {
         Exam exam = examRepository.findById(examId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
         requireExamManagement(exam);

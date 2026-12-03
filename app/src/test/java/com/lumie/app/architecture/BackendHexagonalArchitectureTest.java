@@ -26,8 +26,6 @@ class BackendHexagonalArchitectureTest {
 
     // Exact existing dependencies: new ones fail; removed ones must be deleted here.
     private static final Set<DependencyPair> EXISTING_LAYER_EXCEPTIONS = Set.of(
-            pair("com.lumie.auth.application.service.LoginSessionHelper",
-                    "com.lumie.auth.adapter.out.config.SessionConfig"),
             pair("com.lumie.auth.adapter.in.security.SameOriginCsrfFilter",
                     "com.lumie.auth.adapter.out.config.SessionConfig"),
             pair("com.lumie.auth.adapter.in.security.SessionAuthenticationFilter",
@@ -111,6 +109,48 @@ class BackendHexagonalArchitectureTest {
         assertThat(observed)
                 .as("Only the named baseline dependencies may cross the hexagonal layers")
                 .containsExactlyInAnyOrderElementsOf(EXISTING_LAYER_EXCEPTIONS);
+    }
+
+    @Test
+    void refactoredApplicationServicesDelegateInfrastructureOperations() {
+        Set<String> affected = Set.of(
+                "com.lumie.auth.application.service.LoginSessionHelper",
+                "com.lumie.billing.application.service.BillingOperationLockService",
+                "com.lumie.exam.application.service.ResultCommandService",
+                "com.lumie.student.application.service.StudentCommandService");
+        Set<String> forbidden = Set.of(
+                "jakarta.persistence.EntityManager",
+                "org.springframework.jdbc.core.JdbcTemplate",
+                "org.springframework.transaction.support.TransactionTemplate",
+                "org.springframework.transaction.support.TransactionSynchronization",
+                "org.springframework.transaction.support.TransactionSynchronizationManager",
+                "com.lumie.common.tenant.RlsTenantTransactionBinder");
+
+        assertThat(CLASSES.stream().map(JavaClass::getName).collect(Collectors.toSet()))
+                .containsAll(affected);
+        Set<String> violations = CLASSES.stream()
+                .filter(type -> affected.contains(type.getName()))
+                .flatMap(type -> type.getDirectDependenciesFromSelf().stream())
+                .filter(dependency -> forbidden.contains(dependency.getTargetClass().getName()))
+                .map(dependency -> dependency.getOriginClass().getName()
+                        + " -> " + dependency.getTargetClass().getName())
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void applicationPagingDoesNotDependOnSpringData() {
+        Set<String> violations = CLASSES.stream()
+                .filter(type -> moduleOf(type.getPackageName()) != null)
+                .filter(type -> !"notification".equals(moduleOf(type.getPackageName())))
+                .filter(type -> "application".equals(layerOf(type.getPackageName())))
+                .flatMap(type -> type.getDirectDependenciesFromSelf().stream())
+                .filter(dependency -> dependency.getTargetClass().getPackageName()
+                        .equals("org.springframework.data.domain"))
+                .map(dependency -> dependency.getOriginClass().getName()
+                        + " -> " + dependency.getTargetClass().getName())
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertThat(violations).isEmpty();
     }
 
     @Test

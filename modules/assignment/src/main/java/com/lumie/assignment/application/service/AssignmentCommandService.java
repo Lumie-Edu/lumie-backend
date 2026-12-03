@@ -231,7 +231,7 @@ public class AssignmentCommandService {
                 studentId,
                 request.answers());
         submission.submitExam(request.answers(), result.examResultId(), result.totalScore());
-        questionResults = filteredQuestionResults(assignment, result.questionResults());
+        questionResults = StudentSubmissionProjection.questionResults(assignment, result.questionResults());
 
         AssignmentSubmission saved = submissionRepository.save(submission);
         return new AssignmentSubmissionResultResponse(
@@ -330,41 +330,7 @@ public class AssignmentCommandService {
     private SubmissionResponse studentSubmissionResponse(Assignment assignment, AssignmentSubmission submission,
                                                          ExamService.AssignmentResultData result) {
         SubmissionResponse current = SubmissionResponse.from(submission, result);
-        return new SubmissionResponse(
-                submission.getId(),
-                submission.getAssignmentId(),
-                submission.getStudentId(),
-                submission.getContent(),
-                submission.getAttachments(),
-                current.answers(),
-                submission.getExamResultId(),
-                assignment.isShowScore() ? current.score() : null,
-                assignment.isShowPassFail() ? current.passed() : null,
-                assignment.isShowGrade() ? current.gradeValue() : null,
-                submission.getFeedback(),
-                submission.getSubmittedAt(),
-                submission.getGradedAt(),
-                submission.getStatus(),
-                submission.getCreatedAt(),
-                submission.getUpdatedAt()
-        );
-    }
-
-    private List<AssignmentQuestionResultResponse> filteredQuestionResults(
-            Assignment assignment, List<ExamService.QuestionGradeData> questionResults) {
-        if (!assignment.isShowQuestionResults()) {
-            return List.of();
-        }
-        return questionResults.stream()
-                .map(question -> new AssignmentQuestionResultResponse(
-                        question.questionNumber(),
-                        question.selectedChoice(),
-                        question.correct(),
-                        question.questionType(),
-                        assignment.isShowScore() ? question.earnedScore() : null,
-                        assignment.isShowCorrectAnswers() ? question.correctAnswer() : null
-                ))
-                .toList();
+        return StudentSubmissionProjection.response(assignment, submission, current);
     }
 
     private List<Long> normalizeIds(Collection<Long> ids) {

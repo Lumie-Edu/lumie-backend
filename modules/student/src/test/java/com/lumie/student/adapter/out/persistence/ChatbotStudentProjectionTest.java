@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 class ChatbotStudentProjectionTest {
     private final StudentJpaRepository repository = mock(StudentJpaRepository.class);
-    private final StudentServiceAdapter adapter = new StudentServiceAdapter(new StudentPersistenceAdapter(repository));
+    private final StudentServiceAdapter adapter = new StudentServiceAdapter(new StudentPersistenceAdapter(repository, org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class)));
 
     @Test
     void mapsActiveIdentityPagesAndReturnsNamedStudentsInIdOrder() {

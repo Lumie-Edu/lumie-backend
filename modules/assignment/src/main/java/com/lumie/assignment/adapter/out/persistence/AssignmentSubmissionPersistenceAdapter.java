@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.assignment.application.port.out.AssignmentSubmissionPersistencePort;
 import com.lumie.assignment.domain.entity.AssignmentSubmission;
 import java.time.Instant;
@@ -7,8 +9,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,11 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AssignmentSubmissionPersistenceAdapter implements AssignmentSubmissionPersistencePort {
     private final AssignmentSubmissionJpaRepository repository;
 
-    @Override public Page<AssignmentSubmission> findByAssignmentId(Long id, Pageable pageable) { return repository.findByAssignmentId(id, pageable); }
+    @Override public PageResult<AssignmentSubmission> findByAssignmentId(Long id, PageQuery pageable) { return SpringPaging.from(repository.findByAssignmentId(id, SpringPaging.toPageable(pageable))); }
     @Override public List<AssignmentSubmission> findAllByAssignmentId(Long id) { return repository.findAllByAssignmentId(id); }
     @Override public List<AssignmentSubmission> findAllByAssignmentIdIn(Collection<Long> ids) { return repository.findAllByAssignmentIdIn(ids); }
-    @Override public Page<AssignmentSubmission> findByStudentId(Long id, Pageable pageable) { return repository.findByStudentId(id, pageable); }
-    @Override public Page<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, Pageable pageable) { return repository.findByAssignmentIdAndStudentId(assignmentId, studentId, pageable); }
+    @Override public PageResult<AssignmentSubmission> findByStudentId(Long id, PageQuery pageable) { return SpringPaging.from(repository.findByStudentId(id, SpringPaging.toPageable(pageable))); }
+    @Override public PageResult<AssignmentSubmission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId, PageQuery pageable) { return SpringPaging.from(repository.findByAssignmentIdAndStudentId(assignmentId, studentId, SpringPaging.toPageable(pageable))); }
     @Override public Optional<AssignmentSubmission> findFirstByAssignmentIdAndStudentId(Long assignmentId, Long studentId) { return repository.findFirstByAssignmentIdAndStudentId(assignmentId, studentId); }
     @Override
     @Transactional(readOnly = true)

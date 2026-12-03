@@ -28,10 +28,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
@@ -88,31 +86,31 @@ class AssignmentQueryServiceTest {
     @DisplayName("listAssignments 성공 시 페이지네이션된 결과를 반환한다")
     void listAssignments_success() throws Exception {
         Assignment entity = buildAssignment(1L);
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<Assignment> page = new PageImpl<>(List.of(entity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<Assignment> page = PageResult.of(List.of(entity), pageable, 1);
 
         given(assignmentRepository.findAll(any(AssignmentSearchCriteria.class), eq(pageable))).willReturn(page);
         given(audienceReadPort.findByAssignmentIds(List.of(1L)))
                 .willReturn(java.util.Map.of(1L, new Targets(List.of(1L), List.of())));
 
-        Page<AssignmentResponse> response = queryService.listAssignments(1L, null, pageable);
+        PageResult<AssignmentResponse> response = queryService.listAssignments(1L, null, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(response.getContent().get(0).status()).isEqualTo(AssignmentStatus.ACTIVE);
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).status()).isEqualTo(AssignmentStatus.ACTIVE);
     }
 
     @Test
     @DisplayName("listAssignments 필터 조건을 AssignmentSearchCriteria로 전달한다")
     void listAssignments_withFilters() throws Exception {
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<Assignment> emptyPage = new PageImpl<>(List.of(), pageable, 0);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<Assignment> emptyPage = PageResult.of(List.of(), pageable, 0);
 
         given(assignmentRepository.findAll(any(AssignmentSearchCriteria.class), eq(pageable))).willReturn(emptyPage);
 
-        Page<AssignmentResponse> response = queryService.listAssignments(
+        PageResult<AssignmentResponse> response = queryService.listAssignments(
                 1L, AssignmentStatus.ACTIVE, pageable);
 
-        assertThat(response.getContent()).isEmpty();
+        assertThat(response.items()).isEmpty();
     }
 
     @Test
@@ -122,33 +120,33 @@ class AssignmentQueryServiceTest {
                 1L,
                 AssignmentStatus.ACTIVE,
                 Instant.parse("2000-01-01T00:00:00Z"));
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<Assignment> page = new PageImpl<>(List.of(entity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<Assignment> page = PageResult.of(List.of(entity), pageable, 1);
 
         given(assignmentRepository.findAll(any(AssignmentSearchCriteria.class), eq(pageable))).willReturn(page);
         given(audienceReadPort.findByAssignmentIds(List.of(1L)))
                 .willReturn(java.util.Map.of(1L, new Targets(List.of(1L), List.of())));
 
-        Page<AssignmentResponse> response = queryService.listAssignments(1L, null, pageable);
+        PageResult<AssignmentResponse> response = queryService.listAssignments(1L, null, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(response.getContent().get(0).status()).isEqualTo(AssignmentStatus.CLOSED);
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).status()).isEqualTo(AssignmentStatus.CLOSED);
     }
 
     @Test
     @DisplayName("getAssignmentsByClass 성공 시 해당 수업의 과제 목록을 반환한다")
     void getAssignmentsByClass_success() throws Exception {
         Assignment entity = buildAssignment(1L);
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<Assignment> page = new PageImpl<>(List.of(entity), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<Assignment> page = PageResult.of(List.of(entity), pageable, 1);
 
         given(assignmentRepository.findByTargetClassId(1L, pageable)).willReturn(page);
         given(audienceReadPort.findByAssignmentIds(List.of(1L)))
                 .willReturn(java.util.Map.of(1L, new Targets(List.of(1L), List.of())));
 
-        Page<AssignmentResponse> response = queryService.getAssignmentsByClass(1L, pageable);
+        PageResult<AssignmentResponse> response = queryService.getAssignmentsByClass(1L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
@@ -160,19 +158,19 @@ class AssignmentQueryServiceTest {
         submission.submitExam(java.util.Map.of("1", "1"), 90L, 10);
         setField(submission, "id", 10L);
 
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<AssignmentSubmission> page = new PageImpl<>(List.of(submission), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<AssignmentSubmission> page = PageResult.of(List.of(submission), pageable, 1);
 
         given(submissionRepository.findByAssignmentId(1L, pageable)).willReturn(page);
 
-        Page<SubmissionResponse> response = queryService.getSubmissions(1L, pageable);
+        PageResult<SubmissionResponse> response = queryService.getSubmissions(1L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(response.getContent().get(0).studentId()).isEqualTo(42L);
-        assertThat(response.getContent().get(0).score()).isEqualTo(100);
-        assertThat(response.getContent().get(0).answers()).containsEntry("1", "2");
-        assertThat(response.getContent().get(0).gradeValue()).isEqualTo("1");
-        assertThat(response.getContent().get(0).passed()).isTrue();
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).studentId()).isEqualTo(42L);
+        assertThat(response.items().get(0).score()).isEqualTo(100);
+        assertThat(response.items().get(0).answers()).containsEntry("1", "2");
+        assertThat(response.items().get(0).gradeValue()).isEqualTo("1");
+        assertThat(response.items().get(0).passed()).isTrue();
     }
 
     @Test
@@ -183,11 +181,11 @@ class AssignmentQueryServiceTest {
                 .willReturn(java.util.Map.of());
         AssignmentSubmission submission = AssignmentSubmission.create(1L, 42L);
         submission.submitExam(java.util.Map.of("1", "1"), 90L, 10);
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         given(submissionRepository.findByAssignmentId(1L, pageable))
-                .willReturn(new PageImpl<>(List.of(submission), pageable, 1));
+                .willReturn(PageResult.of(List.of(submission), pageable, 1));
 
-        SubmissionResponse response = queryService.getSubmissions(1L, pageable).getContent().get(0);
+        SubmissionResponse response = queryService.getSubmissions(1L, pageable).items().get(0);
 
         assertThat(response.answers()).containsEntry("1", "1");
         assertThat(response.score()).isEqualTo(10);
@@ -234,14 +232,14 @@ class AssignmentQueryServiceTest {
         submission.submitExam(java.util.Map.of("1", "1"), 90L, 10);
         setField(submission, "id", 10L);
 
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<AssignmentSubmission> page = new PageImpl<>(List.of(submission), pageable, 1);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        PageResult<AssignmentSubmission> page = PageResult.of(List.of(submission), pageable, 1);
 
         given(submissionRepository.findByAssignmentIdAndStudentId(1L, 42L, pageable)).willReturn(page);
 
-        Page<SubmissionResponse> response = queryService.getStudentSubmissions(1L, 42L, pageable);
+        PageResult<SubmissionResponse> response = queryService.getStudentSubmissions(1L, 42L, pageable);
 
-        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
     }
 
     @Test
@@ -252,16 +250,94 @@ class AssignmentQueryServiceTest {
                 .willReturn(java.util.Map.of());
         AssignmentSubmission submission = AssignmentSubmission.create(1L, 42L);
         submission.submitExam(java.util.Map.of("1", "1"), 90L, 10);
-        Pageable pageable = PageRequest.of(0, 20);
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
         given(submissionRepository.findByAssignmentIdAndStudentId(1L, 42L, pageable))
-                .willReturn(new PageImpl<>(List.of(submission), pageable, 1));
+                .willReturn(PageResult.of(List.of(submission), pageable, 1));
 
         SubmissionResponse response = queryService.getStudentSubmissions(1L, 42L, pageable)
-                .getContent().get(0);
+                .items().get(0);
 
         assertThat(response.score()).isEqualTo(10);
         assertThat(response.passed()).isNull();
         assertThat(response.gradeValue()).isNull();
+    }
+
+    @Test
+    void getStudentGradesReturnsAnEmptyPageWhenNoRecipientsExist() throws Exception {
+        PageQuery pageable = PageQuery.of(0, 20, List.of());
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(buildAssignment(1L)));
+        given(recipientRepository.findByAssignmentId(1L)).willReturn(List.of());
+
+        var result = queryService.getStudentGrades(1L, null, null, null, null, pageable);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.total()).isZero();
+    }
+
+    @Test
+    void getStudentGradesSupportsScoreDateAndDefaultSorts() throws Exception {
+        Assignment assignment = buildAssignment(1L);
+        AssignmentRecipient first = AssignmentRecipient.create(1L, 42L);
+        AssignmentRecipient second = AssignmentRecipient.create(1L, 43L);
+        setField(first, "id", 100L);
+        setField(second, "id", 101L);
+        AssignmentSubmission low = AssignmentSubmission.createForRecipient(1L, 42L, 100L);
+        low.submitExam(java.util.Map.of("1", "1"), 1000L, 40);
+        AssignmentSubmission high = AssignmentSubmission.createForRecipient(1L, 43L, 101L);
+        high.submitExam(java.util.Map.of("1", "2"), 1001L, 80);
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(assignment));
+        given(recipientRepository.findByAssignmentId(1L)).willReturn(List.of(first, second));
+        given(studentService.getStudentsByIds("test-tenant", List.of(42L, 43L)))
+                .willReturn(new StudentService.StudentListData(List.of(), 0, 0, 0));
+        given(classService.getEnrolledClassesForStudents("test-tenant", List.of(42L, 43L))).willReturn(List.of());
+        given(examService.getStudentGradesForAssignment("test-tenant", 10L)).willReturn(List.of());
+        given(submissionRepository.findAllByAssignmentId(1L)).willReturn(List.of(low, high));
+
+        var scoreOrder = PageQuery.of(0, 20,
+                List.of(new PageQuery.Order("totalScore", PageQuery.Direction.DESC)));
+        var scoreResults = queryService.getStudentGrades(1L, null, null, null, null, scoreOrder);
+        assertThat(scoreResults.items()).extracting(row -> row.score()).containsExactly(80, 40);
+
+        var dateOrder = PageQuery.of(0, 20,
+                List.of(new PageQuery.Order("submittedAt", PageQuery.Direction.ASC)));
+        assertThat(queryService.getStudentGrades(1L, null, null, null, null, dateOrder).items()).hasSize(2);
+        assertThat(queryService.getStudentGrades(1L, null, null, null, null,
+                PageQuery.of(0, 20, List.of())).items()).hasSize(2);
+    }
+
+    @Test
+    void currentStudentAssignmentLoadsQuestionResultsForAnOfficialSubmission() throws Exception {
+        UserContextHolder.setUserId(7L);
+        Assignment assignment = buildAssignment(1L);
+        AssignmentSubmission submission = AssignmentSubmission.create(1L, 42L);
+        submission.submitExam(java.util.Map.of("1", "1"), 900L, 50);
+        given(assignmentRepository.findById(1L)).willReturn(Optional.of(assignment));
+        given(submissionRepository.findFirstByAssignmentIdAndStudentId(1L, 42L))
+                .willReturn(Optional.of(submission));
+        given(recipientService.canSubmit(1L, 42L)).willReturn(true);
+        given(studentService.getStudentsByUserIds("test-tenant", List.of(7L)))
+                .willReturn(new StudentService.StudentListData(
+                        List.of(new StudentService.StudentData(42L, 7L, "Rumi", null, true, null, null)),
+                        1, 0, 1));
+        given(examService.getExamForAssignment("test-tenant", 10L)).willReturn(Optional.empty());
+        given(examService.getQuestionResultsForAssignment("test-tenant", 900L)).willReturn(List.of());
+
+        try {
+            var result = queryService.getCurrentStudentAssignment(1L);
+            assertThat(result.submission()).isNotNull();
+            assertThat(result.questionResults()).isEmpty();
+        } finally {
+            UserContextHolder.clear();
+        }
+    }
+
+    @Test
+    void questionResultsAreSuppressedWhenAssignmentHidesThem() {
+        Assignment assignment = Assignment.create(Instant.parse("2099-04-15T23:59:00Z"), 100, null,
+                AssignmentStatus.ACTIVE, SubmissionMode.EXAM_MANUAL, EvaluationMode.EXAM_AUTO,
+                10L, true, true, false, false, false);
+
+        assertThat(StudentSubmissionProjection.questionResults(assignment, List.of())).isEmpty();
     }
 
     private void stubCurrentResults() {

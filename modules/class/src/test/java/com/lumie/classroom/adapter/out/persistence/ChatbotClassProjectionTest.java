@@ -23,6 +23,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.lumie.common.adapter.paging.SpringPaging;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -71,7 +72,7 @@ class ChatbotClassProjectionTest {
         assertThat(found.classes()).extracting(item -> item.createdAt()).containsExactly(created.toString(), null);
         assertThat(service.findExactChatbotClasses("test", " A반 ", List.of(5L)).totalCount()).isEqualTo(1);
         assertThat(service.findExactChatbotClasses("test", "A반", List.of()).classes()).isEmpty();
-        assertThat(classes.findExactName("A반", List.of(), page)).isEmpty();
+        assertThat(classes.findExactName("A반", List.of(), SpringPaging.from(page)).items()).isEmpty();
         assertThat(service.getChatbotClass("test", 5L).orElseThrow().name()).isEqualTo("A반");
         assertThat(service.getChatbotClass("test", 6L).orElseThrow().createdAt()).isNull();
         assertThat(service.chatbotClassNames(List.of())).isEmpty();

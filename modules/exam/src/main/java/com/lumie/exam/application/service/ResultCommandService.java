@@ -29,7 +29,7 @@ import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.application.port.out.OmrGradingJobPersistencePort;
 import com.lumie.exam.application.port.out.OmrSubmissionPersistencePort;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.common.tenant.RlsTenantTransactionBinder;
+import com.lumie.exam.application.port.out.ExamTenantTransactionPort;
 import com.lumie.file.api.FileObjectKeyFactory;
 import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.GradingType;
@@ -40,13 +40,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -63,8 +61,7 @@ public class ResultCommandService {
     private final OmrServicePort omrService;
     private final OmrStoragePort storagePort;
     private final ApplicationEventPublisher eventPublisher;
-    private final TransactionTemplate transactionTemplate;
-    private final RlsTenantTransactionBinder tenantTransactionBinder;
+    private final ExamTenantTransactionPort tenantTransaction;
     private final ExamQueryService examQueryService;
     private final Tx tx;
 
@@ -75,8 +72,7 @@ public class ResultCommandService {
         // Held outside the persistence transaction so the long-running OMR HTTP
         // call below does not pin a Hikari connection.
         String tenantSlug = TenantContextHolder.getRequiredTenant();
-        Exam exam = transactionTemplate.execute(status -> {
-            tenantTransactionBinder.bindRequiredTenantToCurrentTransaction();
+        Exam exam = tenantTransaction.execute(() -> {
             return examRepository.findById(examId)
                     .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
         });
@@ -111,8 +107,7 @@ public class ResultCommandService {
 
         // Phase 3 — persist results in a fresh write transaction.
         // Re-fetch exam inside the tx so resolveResult works on a managed entity.
-        ExamResultResponse response = transactionTemplate.execute(status -> {
-            tenantTransactionBinder.bindRequiredTenantToCurrentTransaction();
+        ExamResultResponse response = tenantTransaction.execute(() -> {
             Exam managedExam = examRepository.findById(examId)
                     .orElseThrow(() -> new BusinessException(ExamErrorCode.EXAM_NOT_FOUND));
             ExamResult result = resolveResult(examId, managedExam, studentId, omrResult);
@@ -237,7 +232,7 @@ public class ResultCommandService {
         }
         StudentService.StudentData student = studentService.getStudent(tenantSlug, studentId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.STUDENT_NOT_FOUND));
-        OmrServicePort.OmrGradingResult gradingResult = buildManualGradingResult(exam, answers);
+        OmrServicePort.OmrGradingResult gradingResult = ManualAnswerGrading.grade(exam, answers);
         ExamResult result = resolveResult(examId, exam, studentId, gradingResult);
         result.assignPhoneNumber(student.studentPhone());
         result.recordManualOverride(java.time.Instant.now());
@@ -377,62 +372,6 @@ public class ResultCommandService {
 
         gradeCalculator.calculateAndAssignGradeIfAbsolute(exam, result);
         return result;
-    }
-
-    private OmrServicePort.OmrGradingResult buildManualGradingResult(Exam exam, Map<String, String> answers) {
-        if (answers == null) {
-            throw new BusinessException(ExamErrorCode.INVALID_ANSWER_DATA, "Answers are required");
-        }
-        validateManualAnswerKeys(exam, answers);
-
-        List<OmrServicePort.OmrQuestionResult> questions = java.util.stream.IntStream
-                .rangeClosed(1, exam.getTotalQuestions())
-                .mapToObj(questionNumber -> {
-                    String key = String.valueOf(questionNumber);
-                    String selected = normalizeManualAnswer(answers.get(key));
-                    String correct = exam.getCorrectAnswerForQuestion(questionNumber);
-                    int maxScore = exam.getScoreForQuestion(questionNumber);
-                    int earnedScore = Objects.equals(selected, correct) ? maxScore : 0;
-                    return new OmrServicePort.OmrQuestionResult(
-                            questionNumber,
-                            selected,
-                            correct,
-                            maxScore,
-                            earnedScore,
-                            exam.getQuestionType(questionNumber)
-                    );
-                })
-                .toList();
-
-        int totalScore = questions.stream()
-                .mapToInt(OmrServicePort.OmrQuestionResult::earnedScore)
-                .sum();
-        return new OmrServicePort.OmrGradingResult(totalScore, 0, null, questions);
-    }
-
-    private void validateManualAnswerKeys(Exam exam, Map<String, String> answers) {
-        for (String key : answers.keySet()) {
-            int questionNumber;
-            try {
-                questionNumber = Integer.parseInt(key);
-            } catch (NumberFormatException e) {
-                throw new BusinessException(ExamErrorCode.INVALID_ANSWER_DATA,
-                        "Question number must be numeric: " + key);
-            }
-
-            if (questionNumber < 1 || questionNumber > exam.getTotalQuestions()) {
-                throw new BusinessException(ExamErrorCode.INVALID_ANSWER_DATA,
-                        "Question number out of range: " + questionNumber);
-            }
-        }
-    }
-
-    private String normalizeManualAnswer(String selected) {
-        if (selected == null) {
-            return null;
-        }
-        String normalized = selected.trim();
-        return normalized.isEmpty() ? null : normalized;
     }
 
     private ExamResultResponse toProjectedResponse(ExamResult result, String studentName) {

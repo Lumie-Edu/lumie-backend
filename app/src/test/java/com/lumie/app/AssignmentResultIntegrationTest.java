@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageQuery;
 import static org.assertj.core.api.Assertions.*;
 
 @Tag("integration")
@@ -216,7 +216,7 @@ class AssignmentResultIntegrationTest extends FullContextTestBase {
         var current = examApi.getResultsForAssignment("assignment-test", ids.exam()).get(ids.result());
         assertThat(current.grade()).isEqualTo(expected);
         assertThat(current.passed()).isNull();
-        var dashboardGrade = grades.getStudentGrades(ids.exam(), Pageable.unpaged()).stream()
+        var dashboardGrade = grades.getStudentGrades(ids.exam(), PageQuery.unpaged(java.util.List.of())).items().stream()
                 .filter(row -> row.resultId().equals(ids.result())).findFirst().orElseThrow();
         assertThat(dashboardGrade.grade()).isEqualTo(expected);
         assertThat(statistics.getExamStatistics(ids.exam()).gradeDistribution())

@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.util.ReportingTime;
 import com.lumie.common.api.JobAcceptedResponse;
 import com.lumie.common.api.AllowedSortFields;
@@ -437,7 +439,7 @@ public class ResultController {
             classId,
             hasActiveEnrollment,
             isActive,
-            sort
+            SpringPaging.orders(sort)
         );
         String filename = "%s_exam_%d_grades_%s.csv".formatted(
             TenantContextHolder.getRequiredTenant(),

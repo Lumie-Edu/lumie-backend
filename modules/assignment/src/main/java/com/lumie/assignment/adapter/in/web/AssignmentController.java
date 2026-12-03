@@ -1,5 +1,7 @@
 package com.lumie.assignment.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.lumie.assignment.application.dto.request.CreateAssignmentRequest;
 import com.lumie.assignment.application.dto.request.SubmitAssignmentRequest;
@@ -17,7 +19,7 @@ import com.lumie.common.auth.AuthorizationGuard;
 import com.lumie.common.auth.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -51,7 +53,7 @@ public class AssignmentController {
             @RequestParam(required = false) AssignmentStatus status,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        Page<AssignmentResponse> response = queryService.listAssignments(classId, status, pageable);
+        PageResult<AssignmentResponse> response = queryService.listAssignments(classId, status, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 
@@ -83,7 +85,7 @@ public class AssignmentController {
             @PageableDefault(size = 20, sort = "rank") Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
         return ResponseEntity.ok(PageResponse.from(queryService.getStudentGrades(
-                id, classId, hasActiveEnrollment, isActive, submitted, pageable)));
+                id, classId, hasActiveEnrollment, isActive, submitted, SpringPaging.from(pageable))));
     }
 
     @PutMapping("/{id}/me/submission")
@@ -116,7 +118,7 @@ public class AssignmentController {
             @PathVariable Long classId,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        Page<AssignmentResponse> response = queryService.getAssignmentsByClass(classId, pageable);
+        PageResult<AssignmentResponse> response = queryService.getAssignmentsByClass(classId, SpringPaging.from(pageable));
         return ResponseEntity.ok(PageResponse.from(response));
     }
 }

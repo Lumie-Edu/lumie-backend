@@ -6,17 +6,17 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 public interface AssignmentPersistencePort {
-    Page<Assignment> findByTargetClassId(Long classId, Pageable pageable);
+    PageResult<Assignment> findByTargetClassId(Long classId, PageQuery pageable);
     List<Assignment> findByIdIn(Collection<Long> ids);
     List<Assignment> findByLinkedExamIdIn(Collection<Long> ids);
     List<Assignment> findActiveByTargetClassId(Long classId, Instant now);
     int closeOverdueActiveAssignments(Instant now);
     int closeOverdueActiveAssignment(Long assignmentId, Instant now);
-    Page<Assignment> findAll(AssignmentSearchCriteria criteria, Pageable pageable);
+    PageResult<Assignment> findAll(AssignmentSearchCriteria criteria, PageQuery pageable);
     Optional<Assignment> findById(Long id);
     boolean existsById(Long id);
     Assignment save(Assignment assignment);

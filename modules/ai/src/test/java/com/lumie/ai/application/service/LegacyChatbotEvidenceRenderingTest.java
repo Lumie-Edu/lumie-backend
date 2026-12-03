@@ -5,11 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.ai.application.service.ChatbotTurnService.EvidenceResponse;
 import com.lumie.ai.domain.entity.ChatbotConversation;
 import com.lumie.ai.domain.entity.ChatbotTurn;
-import com.lumie.assignment.api.AssignmentService;
-import com.lumie.classroom.api.ClassService;
-import com.lumie.exam.api.ExamService;
-import com.lumie.staff.api.StaffService;
-import com.lumie.student.api.StudentService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -18,14 +13,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 class LegacyChatbotEvidenceRenderingTest {
     private static final String ROSTER = "assignment recipient roster";
     private static final Instant AT = Instant.parse("2026-12-02T03:00:00Z");
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-    private final LegacyChatbotSupport legacy = new LegacyChatbotSupport(mapper, mock(StudentService.class),
-            mock(StaffService.class), mock(ClassService.class), mock(ExamService.class), mock(AssignmentService.class));
+    private final LegacyChatbotEvidenceRenderer renderer = new LegacyChatbotEvidenceRenderer(mapper);
 
     @Test
     void anAggregateAssignmentAnswerDoesNotExposeUnsubmittedNamesWithoutTheRosterRequest() {
@@ -87,7 +80,7 @@ class LegacyChatbotEvidenceRenderingTest {
         var count = new EvidenceResponse("students", "success", "partial", "active students", AT,
                 Map.of("count", 2, "hasMore", true));
         turn.replaceEvidence(mapper.valueToTree(List.of(count)));
-        var response = legacy.renderStoredEvidence(turn, "unavailable",
+        var response = renderer.renderStoredEvidence(turn, "unavailable",
                 "failed:exam_statistics,resolve_exam,assignment_submission_statistics,class_members");
         assertThat(response.path("templateCode").asText()).isEqualTo("unavailable");
         assertThat(response.path("text").asText()).contains("활성 학생 2명", "확인된 범위", "시험 결과 조회에 실패",
@@ -103,7 +96,7 @@ class LegacyChatbotEvidenceRenderingTest {
                 Map.of("recipientCount", 4, "submittedCount", 1));
         var turn = turn("시험 평균과 과제 제출률");
         turn.replaceEvidence(mapper.valueToTree(List.of(exam, assignment)));
-        var rendered = legacy.renderStoredEvidence(turn, "facts", null);
+        var rendered = renderer.renderStoredEvidence(turn, "facts", null);
         assertThat(rendered.path("text").asText()).contains("응시 2명", "평균 75.00점", "제출 1/4명", "25.0%");
         assertThat(rendered.path("evidenceIds").get(0).asText()).isEqualTo("exam");
         assertThat(rendered.path("evidenceIds").get(1).asText()).isEqualTo("assignment");
@@ -116,7 +109,7 @@ class LegacyChatbotEvidenceRenderingTest {
         var denied = new EvidenceResponse("exam", "denied", "not_applicable", "시험 성적", AT, Map.of());
         var turn = turn("학생 명단과 시험 성적");
         turn.replaceEvidence(mapper.valueToTree(List.of(partial, denied)));
-        var response = legacy.renderStoredEvidence(turn, "facts", null);
+        var response = renderer.renderStoredEvidence(turn, "facts", null);
         assertThat(response.path("text").asText()).contains("가상 학생", "목록 일부", "시험 성적 항목은 권한 범위 밖");
         assertThat(response.path("text").asText()).doesNotContain("시험 성적 결과가 없습니다");
     }
@@ -124,9 +117,9 @@ class LegacyChatbotEvidenceRenderingTest {
     @Test
     void missingDataAndClarificationDoNotReportVerifiedFacts() {
         var turn = turn("가상 과제를 알려 주세요");
-        assertThat(legacy.renderStoredEvidence(turn, "facts", null).path("templateCode").asText()).isEqualTo("unavailable");
-        assertThat(legacy.renderStoredEvidence(turn, "clarification", " ").path("text").asText()).contains("대상이나 기간");
-        assertThat(legacy.renderStoredEvidence(turn, "clarification", "  과제명을 알려 주세요.  ").path("text").asText())
+        assertThat(renderer.renderStoredEvidence(turn, "facts", null).path("templateCode").asText()).isEqualTo("unavailable");
+        assertThat(renderer.renderStoredEvidence(turn, "clarification", " ").path("text").asText()).contains("대상이나 기간");
+        assertThat(renderer.renderStoredEvidence(turn, "clarification", "  과제명을 알려 주세요.  ").path("text").asText())
                 .isEqualTo("과제명을 알려 주세요.");
         var unavailable = render("가상 과제", new EvidenceResponse("assignment", "not_found", "complete", ROSTER, AT, Map.of()));
         assertThat(unavailable.path("text").asText()).contains("일치하는 대상을 찾지 못했습니다");
@@ -140,7 +133,7 @@ class LegacyChatbotEvidenceRenderingTest {
         var exam = new EvidenceResponse("exam", outcome, "complete", "시험", AT, Map.of());
         var subject = turn("재원생 수와 시험 현황");
         subject.replaceEvidence(mapper.valueToTree(List.of(student, exam)));
-        var body = legacy.renderStoredEvidence(subject, "facts", null);
+        var body = renderer.renderStoredEvidence(subject, "facts", null);
         assertThat(body.path("text").asText()).contains("활성 학생 3명", switch (outcome) {
             case "empty" -> "시험 결과가 없습니다";
             case "not_found" -> "시험에서 일치하는 대상을 찾지 못했습니다";
@@ -170,7 +163,7 @@ class LegacyChatbotEvidenceRenderingTest {
     private JsonNode render(String message, EvidenceResponse evidence) {
         var turn = turn(message);
         turn.replaceEvidence(mapper.valueToTree(evidence));
-        return legacy.renderStoredEvidence(turn, "facts", null);
+        return renderer.renderStoredEvidence(turn, "facts", null);
     }
 
     private static ChatbotTurn turn(String message) {

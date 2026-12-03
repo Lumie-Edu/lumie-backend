@@ -16,8 +16,8 @@ import com.lumie.content.domain.exception.ContentErrorCode;
 import com.lumie.content.application.port.out.QnaBoardPersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +39,7 @@ public class QnaQueryService {
     private final StudentService studentService;
     private final StaffService staffService;
 
-    public Page<QnaBoardResponse> listQnas(String keyword, Boolean isAnswered, Pageable pageable) {
+    public PageResult<QnaBoardResponse> listQnas(String keyword, Boolean isAnswered, PageQuery pageable) {
         AuthorizationGuard.requireStaff();
         log.debug("Listing Q&As with pagination, keyword={}, isAnswered={}", keyword, isAnswered);
 
@@ -49,31 +49,31 @@ public class QnaQueryService {
             userIds = studentService.searchUserIds(tenantSlug, keyword);
         }
 
-        Page<QnaBoard> page = qnaBoardRepository.search(keyword, userIds, isAnswered, pageable);
+        PageResult<QnaBoard> page = qnaBoardRepository.search(keyword, userIds, isAnswered, pageable);
 
         return enrichWithUserNames(page);
     }
 
-    public Page<QnaBoardResponse> listQnasByUser(Long qnaUserId, Pageable pageable) {
+    public PageResult<QnaBoardResponse> listQnasByUser(Long qnaUserId, PageQuery pageable) {
         AuthorizationGuard.requireStaff();
         log.debug("Listing Q&As for user: {}", qnaUserId);
 
-        Page<QnaBoard> page = qnaBoardRepository.findByQnaUserId(qnaUserId, pageable);
+        PageResult<QnaBoard> page = qnaBoardRepository.findByQnaUserId(qnaUserId, pageable);
         return enrichWithUserNames(page);
     }
 
-    public Page<QnaBoardResponse> listMyQnas(String keyword, Boolean isAnswered, Pageable pageable) {
+    public PageResult<QnaBoardResponse> listMyQnas(String keyword, Boolean isAnswered, PageQuery pageable) {
         requireCurrentStudent();
-        Page<QnaBoard> page = qnaBoardRepository.searchByUser(
+        PageResult<QnaBoard> page = qnaBoardRepository.searchByUser(
                 UserContextHolder.getRequiredUserId(), keyword, isAnswered, pageable);
         return enrichWithUserNames(page);
     }
 
-    public Page<QnaBoardResponse> listUnansweredQnas(Pageable pageable) {
+    public PageResult<QnaBoardResponse> listUnansweredQnas(PageQuery pageable) {
         AuthorizationGuard.requireStaff();
         log.debug("Listing unanswered Q&As");
 
-        Page<QnaBoard> page = qnaBoardRepository.findByIsAnsweredFalse(pageable);
+        PageResult<QnaBoard> page = qnaBoardRepository.findByIsAnsweredFalse(pageable);
         return enrichWithUserNames(page);
     }
 
@@ -169,15 +169,17 @@ public class QnaQueryService {
         }
     }
 
-    private Page<QnaBoardResponse> enrichWithUserNames(Page<QnaBoard> page) {
-        List<Long> userIds = page.getContent().stream()
+    private PageResult<QnaBoardResponse> enrichWithUserNames(PageResult<QnaBoard> page) {
+        Map<Long, Integer> commentCounts = page.items().isEmpty() ? Map.of() : qnaBoardRepository
+                .countCommentsByBoardIds(page.items().stream().map(QnaBoard::getId).toList());
+        List<Long> userIds = page.items().stream()
                 .map(QnaBoard::getQnaUserId)
                 .filter(java.util.Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
 
         if (userIds.isEmpty()) {
-            return page.map(qna -> QnaBoardResponse.from(qna, DELETED_STUDENT_NAME));
+            return page.map(qna -> QnaBoardResponse.from(qna, DELETED_STUDENT_NAME, commentCounts.getOrDefault(qna.getId(), 0)));
         }
 
         String tenantSlug = TenantContextHolder.getRequiredTenant();
@@ -192,7 +194,8 @@ public class QnaQueryService {
 
         return page.map(qna -> QnaBoardResponse.from(
                 qna,
-                nameMap.getOrDefault(qna.getQnaUserId(), DELETED_STUDENT_NAME)
+                nameMap.getOrDefault(qna.getQnaUserId(), DELETED_STUDENT_NAME),
+                commentCounts.getOrDefault(qna.getId(), 0)
         ));
     }
 }

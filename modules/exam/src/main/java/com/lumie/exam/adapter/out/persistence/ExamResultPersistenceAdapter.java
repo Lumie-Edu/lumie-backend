@@ -1,5 +1,11 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
+import com.lumie.common.paging.PageResult;
+
+import com.lumie.common.paging.PageQuery;
+
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.domain.entity.ExamResult;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +20,8 @@ import java.util.Optional;
 public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
 
     private final ExamResultJpaRepository jpaRepository;
-    @Override public org.springframework.data.domain.Page<ExamResult> findChatbotHistory(Long studentId,Long examId,org.springframework.data.domain.Pageable pageable) {
-        return jpaRepository.findChatbotHistory(studentId,examId,pageable);
+    @Override public PageResult<ExamResult> findChatbotHistory(Long studentId,Long examId,PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findChatbotHistory(studentId,examId,SpringPaging.toPageable(pageable)));
     }
 
     @Override public Optional<ExamResult> findByExamIdAndStudentId(Long examId, Long studentId) {

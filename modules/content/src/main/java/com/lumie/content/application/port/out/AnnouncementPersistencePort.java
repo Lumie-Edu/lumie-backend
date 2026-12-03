@@ -1,18 +1,18 @@
 package com.lumie.content.application.port.out;
 
 import com.lumie.content.domain.entity.Announcement;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import java.util.List;
 import java.util.Optional;
 
 public interface AnnouncementPersistencePort {
-    Page<Announcement> findAllOrderByImportantDescCreatedAtDesc(Pageable pageable);
-    Page<Announcement> findByIsItAssetAnnouncementOrderByImportantDescCreatedAtDesc(Boolean isAsset, Pageable pageable);
-    Page<Announcement> findAcademyWide(Pageable pageable);
-    Page<Announcement> findVisibleToClasses(List<Long> classIds, Pageable pageable);
-    Page<Announcement> findAcademyWideByIsAsset(Boolean isAsset, Pageable pageable);
-    Page<Announcement> findVisibleToClassesByIsAsset(Boolean isAsset, List<Long> classIds, Pageable pageable);
+    PageResult<Announcement> findAllOrderByImportantDescCreatedAtDesc(PageQuery pageable);
+    PageResult<Announcement> findByIsItAssetAnnouncementOrderByImportantDescCreatedAtDesc(Boolean isAsset, PageQuery pageable);
+    PageResult<Announcement> findAcademyWide(PageQuery pageable);
+    PageResult<Announcement> findVisibleToClasses(List<Long> classIds, PageQuery pageable);
+    PageResult<Announcement> findAcademyWideByIsAsset(Boolean isAsset, PageQuery pageable);
+    PageResult<Announcement> findVisibleToClassesByIsAsset(Boolean isAsset, List<Long> classIds, PageQuery pageable);
     List<Announcement> findImportantAcademyWide();
     List<Announcement> findImportantVisibleToClasses(List<Long> classIds);
     List<Announcement> findByIsItImportantAnnouncementTrue();

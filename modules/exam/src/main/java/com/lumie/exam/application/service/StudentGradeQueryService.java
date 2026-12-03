@@ -1,6 +1,5 @@
 package com.lumie.exam.application.service;
 
-import com.lumie.common.api.InMemoryPage;
 import com.lumie.classroom.api.ClassService;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.application.dto.response.statistics.StudentGradeResponse;
@@ -15,10 +14,8 @@ import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.student.api.StudentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,21 +43,17 @@ public class StudentGradeQueryService {
     /**
      * Returns a page of student grade responses for the given exam.
      *
-     * <p>Honors {@code pageable.getSort()} over the allowlist {@code {rank, totalScore}};
+     * <p>Honors {@code pageable.orders()} over the allowlist {@code {rank, totalScore}};
      * default {@code rank ASC} when no sort is specified. Rank is computed in-memory from
      * {@link ExamResult} rows because it is a derived value, not a DB column.
      *
-     * <p>Both paged and unpaged {@link Pageable} instances are supported. When
-     * {@link Pageable#isUnpaged()} is {@code true}, the full sorted list is returned as a
-     * {@link PageImpl} with {@link Pageable#unpaged()} so that {@code Page<T>} consumers
-     * (e.g. inter-module callers via {@code libs/internal-api}) receive a valid page without
-     * triggering {@link UnsupportedOperationException} from {@link Pageable#getOffset()}.
+     * <p>An unpaged request returns the full sorted list and its corresponding metadata.
      *
      * <p>For {@link ExamCategory#PASS_FAIL} exams the {@code isPassed} flag is applied as a
      * secondary tiebreaker after the primary sort field, preserving the conventional view of
      * passed students above failed ones when ranks or scores are equal.
      */
-    public Page<StudentGradeResponse> getStudentGrades(Long examId, Pageable pageable) {
+    public PageResult<StudentGradeResponse> getStudentGrades(Long examId, PageQuery pageable) {
         return getStudentGrades(examId, null, null, null, pageable);
     }
 
@@ -69,12 +62,12 @@ public class StudentGradeQueryService {
      * Rank, percentile, and relative grade always remain calculated against every
      * result submitted for the exam, not the filtered subset.
      */
-    public Page<StudentGradeResponse> getStudentGrades(
+    public PageResult<StudentGradeResponse> getStudentGrades(
             Long examId,
             Long classId,
             Boolean hasActiveEnrollment,
             Boolean isActive,
-            Pageable pageable) {
+            PageQuery pageable) {
         log.debug("Getting student grades for exam: {}", examId);
 
         Exam exam = examRepository.findById(examId)
@@ -90,13 +83,13 @@ public class StudentGradeQueryService {
      * <p>This allows export callers to reuse the same result graph for row details and
      * grade calculations instead of issuing a second full-result query.
      */
-    Page<StudentGradeResponse> getStudentGrades(
+    PageResult<StudentGradeResponse> getStudentGrades(
             Exam exam,
             List<ExamResult> results,
             Long classId,
             Boolean hasActiveEnrollment,
             Boolean isActive,
-            Pageable pageable) {
+            PageQuery pageable) {
         Map<Long, StudentService.StudentData> studentMap = fetchStudentMap(results);
 
         List<Integer> allScores = results.stream()
@@ -130,10 +123,10 @@ public class StudentGradeQueryService {
                             result.getId()
                     );
                 })
-                .sorted(buildComparator(pageable.getSort(), exam.getCategory()))
+                .sorted(buildComparator(pageable.orders(), exam.getCategory()))
                 .toList();
 
-        return InMemoryPage.of(grades, pageable);
+        return PageResult.slice(grades, pageable);
     }
 
     private static boolean hasResultFilter(Long classId, Boolean hasActiveEnrollment, Boolean isActive) {
@@ -141,20 +134,20 @@ public class StudentGradeQueryService {
     }
 
     /** Applies each requested sort order before the existing pass/fail tiebreakers. */
-    private static Comparator<StudentGradeResponse> buildComparator(Sort sort, ExamCategory category) {
+    private static Comparator<StudentGradeResponse> buildComparator(List<PageQuery.Order> sort, ExamCategory category) {
         Comparator<StudentGradeResponse> comparator = null;
-        for (Sort.Order order : sort) {
+        for (PageQuery.Order order : sort) {
             Comparator<StudentGradeResponse> next;
-            if (SORT_FIELD_TOTAL_SCORE.equals(order.getProperty())) {
+            if (SORT_FIELD_TOTAL_SCORE.equals(order.property())) {
                 next = Comparator.comparingInt(StudentGradeResponse::score);
-            } else if (SORT_FIELD_RANK.equals(order.getProperty())) {
+            } else if (SORT_FIELD_RANK.equals(order.property())) {
                 next = Comparator.comparingInt(StudentGradeResponse::rank);
             } else {
                 next = Comparator.comparingInt(StudentGradeResponse::rank);
                 comparator = comparator == null ? next : comparator.thenComparing(next);
                 continue;
             }
-            if (order.isDescending()) next = next.reversed();
+            if (order.direction() == PageQuery.Direction.DESC) next = next.reversed();
             comparator = comparator == null ? next : comparator.thenComparing(next);
         }
         if (comparator == null) comparator = Comparator.comparingInt(StudentGradeResponse::rank);

@@ -29,6 +29,19 @@ public interface QnaBoardJpaRepository extends JpaRepository<QnaBoard, Long>, Jp
 
     Page<QnaBoard> findByIsAnswered(Boolean isAnswered, Pageable pageable);
 
+    interface CommentCount {
+        Long getBoardId();
+        long getTotal();
+    }
+
+    @Query("""
+            SELECT c.qnaBoard.id AS boardId, count(c) AS total
+            FROM QnaComment c
+            WHERE c.qnaBoard.id IN :boardIds
+            GROUP BY c.qnaBoard.id
+            """)
+    List<CommentCount> countCommentsByBoardIds(List<Long> boardIds);
+
     long countByIsAnsweredFalseAndCreatedAtBefore(Instant threshold);
 
     default Page<QnaBoard> search(String keyword, List<Long> userIds, Boolean isAnswered, Pageable pageable) {

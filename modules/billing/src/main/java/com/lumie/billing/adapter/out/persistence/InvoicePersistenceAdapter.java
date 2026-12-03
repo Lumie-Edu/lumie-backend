@@ -4,8 +4,9 @@ import com.lumie.billing.application.port.out.InvoicePersistencePort;
 import com.lumie.billing.domain.entity.Invoice;
 import com.lumie.billing.domain.vo.InvoiceStatus;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -38,13 +39,13 @@ public class InvoicePersistenceAdapter implements InvoicePersistencePort {
     }
 
     @Override
-    public Page<Invoice> findByTenantId(Long tenantId, Pageable pageable) {
-        return invoiceJpaRepository.findByTenantId(tenantId, pageable);
+    public PageResult<Invoice> findByTenantId(Long tenantId, PageQuery pageable) {
+        return SpringPaging.from(invoiceJpaRepository.findByTenantId(tenantId, SpringPaging.toPageable(pageable)));
     }
 
     @Override
-    public Page<Invoice> findByTenantSlug(String tenantSlug, Pageable pageable) {
-        return invoiceJpaRepository.findByTenantSlug(tenantSlug, pageable);
+    public PageResult<Invoice> findByTenantSlug(String tenantSlug, PageQuery pageable) {
+        return SpringPaging.from(invoiceJpaRepository.findByTenantSlug(tenantSlug, SpringPaging.toPageable(pageable)));
     }
 
     @Override

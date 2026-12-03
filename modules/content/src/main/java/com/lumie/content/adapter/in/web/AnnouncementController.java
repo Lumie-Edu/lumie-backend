@@ -9,6 +9,7 @@ import com.lumie.content.application.service.AnnouncementQueryService;
 import com.lumie.file.api.FileService;
 import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
+import com.lumie.common.adapter.paging.SpringPaging;
 import com.lumie.common.idempotency.IdempotencyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class AnnouncementController {
     public ResponseEntity<PageResponse<AnnouncementResponse>> listAnnouncements(
             @RequestParam(required = false) Boolean isAsset,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.from(queryService.listAnnouncements(isAsset, pageable)));
+        return ResponseEntity.ok(PageResponse.from(queryService.listAnnouncements(isAsset, SpringPaging.from(pageable))));
     }
 
     @GetMapping("/important")

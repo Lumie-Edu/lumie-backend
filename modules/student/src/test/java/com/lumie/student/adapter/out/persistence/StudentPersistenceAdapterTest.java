@@ -1,5 +1,7 @@
 package com.lumie.student.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.student.application.port.out.StudentPersistencePort;
 import com.lumie.student.domain.entity.Student;
@@ -88,20 +90,20 @@ class StudentPersistenceAdapterTest {
         assertThat(students.existsByCanonicalPhone("01011111111")).isTrue();
         assertThat(students.existsByCanonicalPhoneExcluding("01011111111", beta.getId())).isTrue();
         assertThat(students.existsByCanonicalPhoneExcluding("01011111111", alpha.getId())).isFalse();
-        assertThat(students.findByIsActive(true, PageRequest.of(0, 10)).getContent()).containsExactly(alpha);
+        assertThat(students.findByIsActive(true, SpringPaging.from(PageRequest.of(0, 10))).items()).containsExactly(alpha);
         assertThat(students.countByIsActive(false)).isEqualTo(1);
-        assertThat(students.findAll(PageRequest.of(0, 10, Sort.by("id"))).getContent()).hasSize(2);
-        assertThat(students.search(true, "alpha", null, null, PageRequest.of(0, 10, Sort.by("name"))).getContent())
+        assertThat(students.findAll(SpringPaging.from(PageRequest.of(0, 10, Sort.by("id")))).items()).hasSize(2);
+        assertThat(students.search(true, "alpha", null, null, SpringPaging.from(PageRequest.of(0, 10, Sort.by("name")))).items())
                 .extracting(Student::getUserId).containsExactly(10L);
-        assertThat(students.search(null, null, List.of(alpha.getId()), List.of(beta.getId()), PageRequest.of(0, 10)).getContent())
+        assertThat(students.search(null, null, List.of(alpha.getId()), List.of(beta.getId()), SpringPaging.from(PageRequest.of(0, 10))).items())
                 .extracting(Student::getUserId).containsExactly(10L);
-        assertThat(students.search(null, null, null, null, Pageable.unpaged()).getContent())
+        assertThat(students.search(null, null, null, null, SpringPaging.from(Pageable.unpaged())).items())
                 .hasSize(2);
-        assertThat(students.search(null, " ", List.of(), List.of(), PageRequest.of(0, 10)).getContent())
+        assertThat(students.search(null, " ", List.of(), List.of(), SpringPaging.from(PageRequest.of(0, 10))).items())
                 .hasSize(2);
-        assertThat(students.search(null, null, null, null, PageRequest.of(0, 10, Sort.by("phone"))).getContent())
+        assertThat(students.search(null, null, null, null, SpringPaging.from(PageRequest.of(0, 10, Sort.by("phone")))).items())
                 .extracting(Student::getUserId).containsExactly(10L, 11L);
-        assertThat(students.search(null, null, null, null, PageRequest.of(0, 10, Sort.by("createdAt"))).getContent())
+        assertThat(students.search(null, null, null, null, SpringPaging.from(PageRequest.of(0, 10, Sort.by("createdAt")))).items())
                 .hasSize(2);
 
         Instant now = Instant.now().plusSeconds(1);

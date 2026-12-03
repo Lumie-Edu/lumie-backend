@@ -13,7 +13,7 @@ import com.lumie.common.api.PageResponse;
 import com.lumie.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,7 +88,7 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<InvoiceResponse> getPaymentHistory(Long tenantId, Pageable pageable) {
+    public PageResponse<InvoiceResponse> getPaymentHistory(Long tenantId, PageQuery pageable) {
         log.debug("Fetching payment history for tenantId: {}", tenantId);
         return PageResponse.from(
                 invoicePersistencePort.findByTenantId(tenantId, pageable).map(InvoiceResponse::from)
@@ -96,7 +96,7 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<InvoiceResponse> getPaymentHistoryBySlug(String tenantSlug, Pageable pageable) {
+    public PageResponse<InvoiceResponse> getPaymentHistoryBySlug(String tenantSlug, PageQuery pageable) {
         log.debug("Fetching payment history for tenantSlug: {}", tenantSlug);
         return PageResponse.from(
                 invoicePersistencePort.findByTenantSlug(tenantSlug, pageable).map(InvoiceResponse::from)

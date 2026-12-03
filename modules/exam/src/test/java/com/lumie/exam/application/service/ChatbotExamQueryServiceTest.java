@@ -1,5 +1,7 @@
 package com.lumie.exam.application.service;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
@@ -57,8 +59,8 @@ class ChatbotExamQueryServiceTest {
     @Test void studentHistoryUsesStudentIdentityAndTheCurrentOfficialGradeRule() {
         var exam=ExamFixtures.aGradedExam(1);ReflectionTestUtils.setField(exam,"id",501L);
         var row=ExamResult.create(exam,42L,60);row.assignGrade(6);
-        var page=org.springframework.data.domain.PageRequest.of(0,50,org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt","id"));
-        when(results.findChatbotHistory(42L,501L,page)).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(row),page,1));
+        var page=SpringPaging.from(org.springframework.data.domain.PageRequest.of(0,50,org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt","id")));
+        when(results.findChatbotHistory(42L,501L,page)).thenReturn(com.lumie.common.paging.PageResult.of(List.of(row),page,1));
         var found=service.studentHistory(42L,501L,0,50);
         assertThat(found.scores()).hasSize(1);
         assertThat(found.scores().getFirst().studentId()).isEqualTo(42L);

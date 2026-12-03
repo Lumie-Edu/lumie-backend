@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import com.lumie.exam.application.dto.response.statistics.*;
 import com.lumie.exam.application.service.ChoiceDistributionQueryService;
 import com.lumie.exam.application.service.ClassComparisonQueryService;
@@ -60,7 +62,7 @@ public class StatisticsController {
             @PageableDefault(size = 20, sort = "rank") Pageable pageable) {
         AuthorizationGuard.requireStaff();
         return ResponseEntity.ok(PageResponse.from(studentGradeQueryService.getStudentGrades(
-                examId, classId, hasActiveEnrollment, isActive, pageable)));
+                examId, classId, hasActiveEnrollment, isActive, SpringPaging.from(pageable))));
     }
 
     @GetMapping("/exams/{examId}/results-summary")

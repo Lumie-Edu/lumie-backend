@@ -1,5 +1,7 @@
 package com.lumie.student.adapter.in.web;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -80,7 +82,7 @@ class StudentRoleTest {
                         org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any()))
-                .willReturn(new PageImpl<StudentResponse>(List.of(), PageRequest.of(0, 20), 0));
+                .willReturn(SpringPaging.from(new PageImpl<StudentResponse>(List.of(), PageRequest.of(0, 20), 0)));
 
         mockMvc.perform(get("/v1/students"))
                 .andExpect(status().isOk());
@@ -129,7 +131,7 @@ class StudentRoleTest {
                         org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any()))
-                .willReturn(new PageImpl<StudentResponse>(List.of(), PageRequest.of(0, 20), 0));
+                .willReturn(SpringPaging.from(new PageImpl<StudentResponse>(List.of(), PageRequest.of(0, 20), 0)));
         org.mockito.BDDMockito.given(idempotencyService.executeOnce(
                         org.mockito.ArgumentMatchers.nullable(String.class),
                         org.mockito.ArgumentMatchers.anyString(),

@@ -12,7 +12,7 @@ import com.lumie.staff.application.port.out.StaffPersistencePort;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.staff.api.StaffService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
+import com.lumie.common.paging.PageQuery;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -126,12 +126,12 @@ public class StaffServiceAdapter implements StaffService {
     public StaffListData getAllStaff(String tenantSlug, int page, int size) {
         return TenantContextHolder.withinContext(tenantSlug, () -> {
             var filter = new StaffFilterRequest(true, null);
-            var pageable = PageRequest.of(page, size);
+            var pageable = PageQuery.of(page, size, List.of());
             var staffPage = staffQueryService.getAllStaff(filter, pageable);
 
             return new StaffListData(
-                    staffPage.getContent().stream().map(this::toStaffData).toList(),
-                    staffPage.getTotalElements(), page, size
+                    staffPage.items().stream().map(this::toStaffData).toList(),
+                    staffPage.total(), page, size
             );
         });
     }

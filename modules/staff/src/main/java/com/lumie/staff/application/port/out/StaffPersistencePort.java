@@ -3,8 +3,8 @@ package com.lumie.staff.application.port.out;
 import com.lumie.staff.api.StaffSessionAccess.SessionAccess;
 import com.lumie.staff.api.StaffService.TerminationCandidate;
 import com.lumie.staff.domain.entity.Staff;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +29,8 @@ public interface StaffPersistencePort {
     default List<Object[]> countActiveGroupedByRole() {
         return countGroupedByRoleAndIsActive(true);
     }
-    Page<Staff> search(Boolean isActive, String search, Pageable pageable);
-    Page<Staff> searchExcludingUserId(Boolean isActive, String search, Long excludedUserId, Pageable pageable);
+    PageResult<Staff> search(Boolean isActive, String search, PageQuery pageable);
+    PageResult<Staff> searchExcludingUserId(Boolean isActive, String search, Long excludedUserId, PageQuery pageable);
     Staff save(Staff staff);
     void delete(Staff staff);
 }

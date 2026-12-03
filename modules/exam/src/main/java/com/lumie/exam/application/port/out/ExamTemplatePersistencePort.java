@@ -1,8 +1,8 @@
 package com.lumie.exam.application.port.out;
 
 import com.lumie.exam.domain.entity.ExamTemplate;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.lumie.common.paging.PageResult;
+import com.lumie.common.paging.PageQuery;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +14,7 @@ public interface ExamTemplatePersistencePort {
 
     List<ExamTemplate> findAll();
 
-    Page<ExamTemplate> findAll(Pageable pageable);
+    PageResult<ExamTemplate> findAll(PageQuery pageable);
 
     boolean existsById(Long id);
 
