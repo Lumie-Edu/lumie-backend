@@ -6,13 +6,23 @@ import com.lumie.ai.application.dto.request.SemanticQuery;
 import com.lumie.ai.application.dto.response.ChatbotVisual.Metric;
 import com.lumie.ai.application.dto.response.ChatbotVisual.Metrics;
 import com.lumie.ai.application.dto.response.ChatbotVisual.Table;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Binding;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Kind;
+import com.lumie.ai.application.dto.response.SemanticConversationState.PendingSlot;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Resource;
+import com.lumie.ai.application.dto.response.SemanticConversationState.Slot;
 import com.lumie.ai.application.dto.response.SemanticExecution.*;
+import com.lumie.exam.api.ExamChatbotService.GradeMode;
+import com.lumie.exam.api.ExamChatbotService.GradeOutcome;
 import com.lumie.exam.api.ExamChatbotService.GradeRow;
+import java.math.BigDecimal;
 import com.lumie.exam.api.ExamChatbotService.JobState;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ChatbotVisualComposerTest {
     private static final SemanticQuery.StudentTarget STUDENT = new SemanticQuery.StudentTarget("테스트 학생", false, null);
@@ -127,8 +137,165 @@ class ChatbotVisualComposerTest {
                 List.of(new Metric("응시 인원", "0명"), new Metric("평균 점수", "산출 불가"))));
     }
 
+    @Test
+    void mixedStudentHistoryShowsMissingGradesAndFailingResultsWithoutExposingCanonicalIds() {
+        var rows = List.of(new ScoreRow(501L, "영어", 7, null, false, null, null),
+                new ScoreRow(502L, "독해", 88, 2, null, null, null));
+        var query = new SemanticQuery.StudentScores(STUDENT, null, 0);
+        var scoreHistory = ChatbotVisualComposer.compose(result(query,
+                new StudentScores(700L, "테스트 학생", rows, 2, false, false)), "학생 성적");
+        assertThat(((Table) scoreHistory.getLast()).rows()).containsExactly(
+                List.of("영어", "7점", "—", "불합격"), List.of("독해", "88점", "2등급", "—"));
+        assertThat(SemanticStorageJson.encode(scoreHistory).toString()).doesNotContain("501", "502", "700");
+
+        var only = ChatbotVisualComposer.compose(result(query,
+                new StudentScores(700L, "테스트 학생", List.of(rows.getLast()), 1, false, false)), "학생 성적");
+        assertThat(((Metrics) only.getFirst()).metrics()).containsExactly(
+                new Metric("점수", "88점"), new Metric("등급", "2등급"));
+    }
+
+    @Test
+    void scopedEmptyStudentResultKeepsTheAuthorizedExamLabel() {
+        var query = new SemanticQuery.StudentScores(STUDENT, new SemanticQuery.Target("영어", false), 0);
+        var values = new StudentScores(700L, "테스트 학생", List.of(), 0, false, false);
+        var answer = ChatbotVisualComposer.compose(result(query, values, List.of(
+                binding(Slot.STUDENT, Kind.STUDENT, "내부 학생 참조"),
+                binding(Slot.EXAM, Kind.EXAM, "영어"))), "학생 성적");
+        assertThat(((Metrics) answer.getFirst()).title()).endsWith("영어").doesNotContain("내부 학생 참조");
+        assertThat(((Metrics) answer.getFirst()).metrics()).containsExactly(new Metric("공식 성적 기록", "0건"));
+    }
+
+    @Test
+    void labelsFilteredExamStatisticsAndKeepsAnOfficialUnchangedGradeProjection() {
+        var exam = new SemanticQuery.Target("E1", false);
+        var statistics = new SemanticQuery.ExamStatistics(exam, List.of(), new SemanticQuery.ScorePredicate("lt", 80));
+        var answer = ChatbotVisualComposer.compose(result(statistics,
+                new ExamStats(1, 79.0, List.of(new ScoreBand("70–79", 1, 100))), List.of(binding(Slot.EXAM, Kind.EXAM, "E1"))), "시험 통계");
+        assertThat(((Metrics) answer.getFirst()).title()).contains("E1", "80점 미만");
+
+        var projection = new SemanticQuery.ExamGradeProjection(exam, null, null, null, null);
+        var official = ChatbotVisualComposer.compose(result(projection, new ExamGradeEvidence(
+                GradeOutcome.AVAILABLE, GradeMode.ABSOLUTE, null, 100, null, false, false, List.of(new GradeRow(79, 3, 1)))), "시험 등급");
+        assertThat(((Table) official.getFirst()).title()).isEqualTo("시험 등급");
+        assertThat(((Table) official.getFirst()).rows()).containsExactly(List.of("79점", "3등급", "1명"));
+
+        var unavailable = new ExamGradeEvidence(GradeOutcome.NOT_GRADED, null, null, null, null, false, false, List.of());
+        assertThat(ChatbotVisualComposer.compose(result(projection, unavailable), "시험 등급")).isEmpty();
+        var unavailableForClass = new ClassGradeEvidence(ClassGradeOutcome.NOT_GRADED, "E1", "A반", 5, true, false, List.of());
+        assertThat(ChatbotVisualComposer.compose(result(new SemanticQuery.RelativeClassGradeProjection("E1", "A반", 5),
+                unavailableForClass), "반별 등급")).isEmpty();
+    }
+
+    @Test
+    void preservesIndependentQuestionCountWhenTheExamIsMissingOrEmpty() {
+        var query = new SemanticQuery.ExamAndQnaOverview("E1");
+        var available = ChatbotVisualComposer.compose(result(query,
+                new ExamQnaOverviewEvidence(ExamOverviewOutcome.AVAILABLE, "E1", 3, new BigDecimal("82.5"), 4)), "시험·Q&A");
+        assertThat(((Metrics) available.getFirst()).metrics()).contains(new Metric("평균 점수", "82.5점"));
+        var empty = ChatbotVisualComposer.compose(result(query,
+                new ExamQnaOverviewEvidence(ExamOverviewOutcome.NO_RESULTS, "E1", 0, null, 4)), "시험·Q&A");
+        assertThat(((Metrics) empty.getFirst()).metrics()).contains(new Metric("평균 점수", "산출 불가"));
+        var missing = ChatbotVisualComposer.compose(result(query,
+                new ExamQnaOverviewEvidence(ExamOverviewOutcome.NOT_FOUND, "E1", 0, null, 4)), "시험·Q&A");
+        assertThat(missing).containsExactly(new Metrics("시험·Q&A", List.of(new Metric("미답변 질문", "4건"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PENDING, 대기, 0, 0, false", "PROCESSING, 진행 중, 10, 3, true",
+            "COMPLETED, 완료, 10, 10, true", "FAILED, 실패, 10, 11, false", "FAILED, 실패, 10, -1, false"})
+    void showsActualOmrStateAndSuppressesUnusableProgress(JobState state, String text, int total, int processed, boolean hasProgress) {
+        var query = new SemanticQuery.OmrJobStatus(new SemanticQuery.Target("J1", false));
+        var answer = ChatbotVisualComposer.compose(result(query, new OmrJobEvidence(state, total, processed, 0, 0, 0)), "채점 상태");
+        assertThat(((Metrics) answer.getFirst()).metrics()).contains(new Metric("상태", text));
+        assertThat(answer).hasSize(hasProgress ? 2 : 1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, false, 퇴원 기록", "false, false, 확인한 퇴원 기록", "true, true, 확인한 퇴원 기록"})
+    void withdrawalTableUsesVerifiedKoreanTimeAndQualifiesPartialCounts(boolean fullMonth, boolean truncated, String label) {
+        var value = new StudentWithdrawals(List.of(new WithdrawalRow(52L, "테스트 학생", Instant.parse("2026-11-30T16:30:00Z"))),
+                Instant.EPOCH, fullMonth, truncated);
+        var answer = ChatbotVisualComposer.compose(result(new SemanticQuery.WithdrawalsThisMonth(), value), "퇴원 이력");
+        assertThat(((Metrics) answer.getFirst()).metrics()).containsExactly(new Metric(label, "1건"));
+        assertThat(((Table) answer.getLast()).rows()).containsExactly(List.of("테스트 학생", "2026-12-01 01:30"));
+    }
+
+    @Test
+    void assignmentStatisticsDistinguishZeroDenominatorsAndKeepUnsubmittedNames() {
+        var query = new SemanticQuery.SubmissionStatistics(new SemanticQuery.Target("A1", false), true);
+        var empty = ChatbotVisualComposer.compose(result(query, new SubmissionStats(0, 0, null, List.of())), "제출률");
+        assertThat(empty).hasSize(1);
+        assertThat(((Metrics) empty.getFirst()).metrics()).contains(new Metric("제출률", "산출 불가"));
+        var partial = ChatbotVisualComposer.compose(result(query,
+                new SubmissionStats(2, 1, 50.0, List.of(new StudentRow(23L, null, true)))), "제출률");
+        assertThat(((Table) partial.getLast()).rows()).containsExactly(List.of("이름 확인 불가"));
+        var namesQuery = new SemanticQuery.AssignmentUnsubmitted("A1");
+        var names = ChatbotVisualComposer.compose(result(namesQuery,
+                new AssignmentUnsubmittedEvidence(AssignmentRateOutcome.FOUND, "A1", 1, List.of("학생"), 0, false)), "미제출자");
+        assertThat(((Table) names.getLast()).rows()).containsExactly(List.of("학생"));
+        assertThat(ChatbotVisualComposer.compose(result(namesQuery,
+                new AssignmentUnsubmittedEvidence(AssignmentRateOutcome.NOT_FOUND, "A1", 0, List.of(), 0, false)), "미제출자")).isEmpty();
+        var rate = new SemanticQuery.AssignmentSubmissionRate("A1");
+        assertThat(ChatbotVisualComposer.compose(result(rate,
+                new AssignmentSubmissionRateEvidence(AssignmentRateOutcome.AMBIGUOUS, "A1", 0, 0)), "제출률")).isEmpty();
+    }
+
+    @Test
+    void comparesOnlyVerifiedAssignmentAndOfficialScores() {
+        var query = new SemanticQuery.AssignmentScoreComparison("A1", "학생");
+        var verified = ChatbotVisualComposer.compose(result(query,
+                new AssignmentScoreComparisonEvidence(AssignmentScoreComparisonOutcome.VERIFIED, "A1", "학생", null, 90)), "공식 점수 대조");
+        assertThat(((Table) verified.getFirst()).rows()).containsExactly(List.of("A1", "—", "90점"));
+        assertThat(ChatbotVisualComposer.compose(result(query,
+                new AssignmentScoreComparisonEvidence(AssignmentScoreComparisonOutcome.UNVERIFIED_LINK, "A1", "학생", 88, null)), "공식 점수 대조")).isEmpty();
+    }
+
+    @Test
+    void distinguishesLearnerAndInstructorClassListsFromUnresolvedIdentities() {
+        var student = new SemanticQuery.StudentClasses("학생");
+        var teacher = new SemanticQuery.InstructorClasses("강사");
+        assertThat(ChatbotVisualComposer.compose(result(student, new StudentClassList(StudentClassOutcome.FOUND,
+                List.of("A반"), false)), "수강 중인 수업")).containsExactly(new Table("수강 중인 수업", List.of("수업"), List.of(List.of("A반"))));
+        assertThat(ChatbotVisualComposer.compose(result(student, new StudentClassList(StudentClassOutcome.AMBIGUOUS,
+                List.of(), false)), "수강 중인 수업")).isEmpty();
+        assertThat(ChatbotVisualComposer.compose(result(teacher, new InstructorClassList(InstructorClassOutcome.FOUND,
+                List.of("B반"), false)), "담당 수업")).containsExactly(new Table("담당 수업", List.of("수업"), List.of(List.of("B반"))));
+        assertThat(ChatbotVisualComposer.compose(result(teacher, new InstructorClassList(InstructorClassOutcome.NOT_FOUND,
+                List.of(), false)), "담당 수업")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, 답변 완료", "false, 미답변"})
+    void qnaSeparatesStudentCommentsFromStaffCommentsAndCountsQuestionsInCases(boolean answered, String label) {
+        var status = new SemanticQuery.QnaAnswerStatus(new SemanticQuery.Target("Q2", false));
+        var answer = ChatbotVisualComposer.compose(result(status, new ContentQnaStatus(answered, 3, 1)), "답변 상태");
+        assertThat(((Metrics) answer.getFirst()).metrics()).containsExactly(
+                new Metric("답변 상태", label), new Metric("학생 댓글", "3건"), new Metric("직원 댓글", "1건"));
+        var count = new SemanticQuery.QnaUnanswered(null, true);
+        assertThat(ChatbotVisualComposer.compose(result(count, new Count(7)), "미답변 질문"))
+                .containsExactly(new Metrics("미답변 질문", List.of(new Metric("집계", "7건"))));
+    }
+
+    @Test
+    void registrationSummaryIncludesOnlyFoundResultsAndLabelsCompleteScope() {
+        var query = new SemanticQuery.ExamRegistrationCheck("E1");
+        var found = ChatbotVisualComposer.compose(result(query,
+                new ExamRegistrationEvidence(ExamRegistrationOutcome.FOUND, "E1", 1, 0, 0, false)), "응시자 등록 여부");
+        assertThat(((Metrics) found.getFirst()).title()).isEqualTo("응시자 등록 여부 · E1");
+        assertThat(ChatbotVisualComposer.compose(result(query,
+                new ExamRegistrationEvidence(ExamRegistrationOutcome.AMBIGUOUS, "E1", 0, 0, 0, false)), "응시자 등록 여부")).isEmpty();
+    }
+
+    private static Binding binding(Slot slot, Kind kind, String label) {
+        return new Binding(new PendingSlot(0, slot, 0), new Resource(kind, 1L, label, List.of()));
+    }
+
     private static Result result(SemanticQuery query, Values values) {
-        return new Result(query.metric(), query, "fixture", List.of(), values,
+        return result(query, values, List.of());
+    }
+
+    private static Result result(SemanticQuery query, Values values, List<Binding> resources) {
+        return new Result(query.metric(), query, "fixture", resources, values,
                 new AccessScope(1, 10, "OWNER", List.of(), List.of(), true), Instant.EPOCH, true);
     }
 }
