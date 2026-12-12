@@ -23,7 +23,7 @@ env:
   IMAGE_NAME: applications/lumie-backend
 
 jobs:
-  check:
+  test:
     name: Gradle check
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
@@ -63,43 +63,20 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Run unit, application fixture, and static checks
+      - name: Check application test fixtures
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:test :app:semanticMaintenanceIntegrationTest check \
-            -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" \
-            --no-configuration-cache --no-daemon --console=plain
+          ./gradlew :app:test :app:semanticMaintenanceIntegrationTest --no-configuration-cache --no-daemon --console=plain
 
-      - name: Verify boundary acceptance scenarios
-        run: python3 scripts/lumie-lint/check-boundary-atdd.py
-
-  module-integration:
-    name: Changed-module integration and coverage
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2
-      JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
-      TESTCONTAINERS_RYUK_DISABLED: "true"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
+      - name: Run checks
+        run: |
+          ./gradlew check -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" --no-configuration-cache --no-daemon --console=plain
 
       - name: Run changed-module integration and coverage gates
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
         run: |
-          chmod +x ./gradlew
           base="${PR_BASE:-${BEFORE:-}}"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ] ||
              ! git cat-file -e "${base}^{commit}"; then
@@ -125,25 +102,6 @@ jobs:
             --extract modules/exam/src/main/java/com/lumie/exam/application/service/ResultCommandService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ManualAnswerGrading.java \
             --extract modules/exam/src/main/java/com/lumie/exam/application/service/ReportJobService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ReportArchiveNames.java
 
-  app-integration:
-    name: Full app integration and boundary tests
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2
-      JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
-      TESTCONTAINERS_RYUK_DISABLED: "true"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-
       - name: Log in to Zot for integration fixtures
         uses: docker/login-action@v3
         with:
@@ -152,18 +110,17 @@ jobs:
           password: ${{ secrets.ZOT_PASSWORD }}
 
       - name: Run full app integration tests
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:integrationTest --no-configuration-cache --no-daemon --console=plain
+        run: ./gradlew :app:integrationTest --no-configuration-cache --no-daemon --console=plain
+
+      - name: Verify boundary acceptance scenarios
+        run: python3 scripts/lumie-lint/check-boundary-atdd.py
 
   build-push:
     name: Build and push ARM image
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     needs:
-      - check
-      - module-integration
-      - app-integration
+      - test
     if: github.ref == 'refs/heads/main'
     steps:
       - name: Checkout
