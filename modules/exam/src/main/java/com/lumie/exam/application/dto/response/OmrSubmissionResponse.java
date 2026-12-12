@@ -1,5 +1,6 @@
 package com.lumie.exam.application.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.entity.OmrSubmissionQuestion;
 import com.lumie.exam.domain.vo.OmrGradingStatus;
@@ -19,14 +20,17 @@ public record OmrSubmissionResponse(
         @Schema(nullable = true) String reconciliationPhoneNumber,
         @Schema(nullable = true) Long matchedStudentId,
         @Schema(nullable = true) String matchedStudentName,
-        @Schema(nullable = true) Integer score,
-        @Schema(nullable = true) Integer grade,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) Integer score,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) Integer grade,
         OmrGradingStatus gradingStatus,
         @Schema(nullable = true) OmrReconciliationStatus reconciliationStatus,
         @Schema(nullable = true) String reconciliationReason,
         boolean hasOmrImage,
         boolean isOfficial,
-        List<Question> questions,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) List<Question> questions,
         Instant createdAt
 ) {
     public static OmrSubmissionResponse from(OmrSubmission submission, String studentName, boolean official) {
@@ -40,14 +44,14 @@ public record OmrSubmissionResponse(
                 submission.getReconciliationPhoneNumber(),
                 submission.getMatchedStudentId(),
                 studentName,
-                submission.getTotalScore(),
-                submission.getExam().isPassFail() ? null : submission.getGrade(),
+                official ? submission.getTotalScore() : null,
+                official && !submission.getExam().isPassFail() ? submission.getGrade() : null,
                 submission.getGradingStatus(),
                 submission.getReconciliationStatus(),
                 submission.getReconciliationReason(),
                 submission.getOmrImageKey() != null,
                 official,
-                submission.getQuestions().stream().map(Question::from).toList(),
+                official ? submission.getQuestions().stream().map(Question::from).toList() : null,
                 submission.getCreatedAt()
         );
     }

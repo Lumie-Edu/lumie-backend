@@ -49,6 +49,15 @@ public interface ExamResultJpaRepository extends JpaRepository<ExamResult, Long>
     List<ExamResult> findByExamId(Long examId);
 
     @Query("""
+        select r.exam.id as examId, count(r.id) as participantCount, avg(r.totalScore) as averageScore
+        from ExamResult r
+        where r.exam.id in :examIds
+        group by r.exam.id
+        """)
+    List<ExamResultPersistencePort.ExamListAggregateRow> aggregateExamList(
+            @Param("examIds") Collection<Long> examIds);
+
+    @Query("""
         select r.totalScore as totalScore,
             case when r.studentDeleted = false then r.studentId else null end as visibleStudentId
         from ExamResult r where r.exam.id = :examId

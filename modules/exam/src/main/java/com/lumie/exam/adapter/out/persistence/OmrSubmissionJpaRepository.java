@@ -3,6 +3,8 @@ package com.lumie.exam.adapter.out.persistence;
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,9 +32,9 @@ public interface OmrSubmissionJpaRepository extends JpaRepository<OmrSubmission,
     @EntityGraph(attributePaths = {"exam", "questions"})
     List<OmrSubmission> findByJobIdOrderByImageIndexAsc(Long jobId);
 
-    @EntityGraph(attributePaths = {"exam", "questions"})
-    List<OmrSubmission> findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-            Long examId, List<OmrReconciliationStatus> statuses);
+    @EntityGraph(attributePaths = "exam")
+    Page<OmrSubmission> findByExamIdAndReconciliationStatusIn(
+            Long examId, List<OmrReconciliationStatus> statuses, Pageable pageable);
 
     @EntityGraph(attributePaths = {"exam", "questions"})
     @Query("""

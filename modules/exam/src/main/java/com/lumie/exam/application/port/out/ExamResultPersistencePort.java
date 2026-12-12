@@ -23,6 +23,8 @@ public interface ExamResultPersistencePort {
 
     List<JobSavedCountRow> countOfficializedByJobIds(Collection<Long> jobIds);
 
+    List<ExamListAggregateRow> aggregateExamList(Collection<Long> examIds);
+
     List<ExamResult> findByExamId(Long examId);
 
     List<ChatbotScoreRow> findChatbotScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow);
@@ -80,6 +82,12 @@ public interface ExamResultPersistencePort {
     interface JobSavedCountRow {
         Long getJobId();
         long getSavedCount();
+    }
+
+    interface ExamListAggregateRow {
+        Long getExamId();
+        long getParticipantCount();
+        Double getAverageScore();
     }
 
     interface ResultAggregateRow {

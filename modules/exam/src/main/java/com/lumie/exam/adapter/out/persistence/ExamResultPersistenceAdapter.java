@@ -41,6 +41,10 @@ public class ExamResultPersistenceAdapter implements ExamResultPersistencePort {
     }
     @Override public List<ExamResult> findByExamId(Long examId) { return jpaRepository.findByExamId(examId); }
 
+    @Override public List<ExamListAggregateRow> aggregateExamList(Collection<Long> examIds) {
+        return jpaRepository.aggregateExamList(examIds);
+    }
+
     @Override
     public List<ChatbotScoreRow> findChatbotScores(Long examId, List<Long> cohortStudentIds, Integer scoreBelow) {
         if (cohortStudentIds == null) {

@@ -10,6 +10,7 @@ import com.lumie.common.api.PageResponse;
 import com.lumie.exam.application.dto.request.CreateExamRequest;
 import com.lumie.exam.application.dto.request.UpdateExamRequest;
 import com.lumie.exam.application.dto.response.ExamFullResponse;
+import com.lumie.exam.application.dto.response.ExamListItemResponse;
 import com.lumie.exam.application.dto.response.ExamResponse;
 import com.lumie.exam.application.service.ExamCommandService;
 import com.lumie.exam.application.service.ExamQueryService;
@@ -32,10 +33,12 @@ public class ExamController {
 
     @GetMapping
     @AllowedSortFields({"createdAt", "name", "category"})
-    public ResponseEntity<PageResponse<ExamResponse>> listExams(
+    public ResponseEntity<PageResponse<ExamListItemResponse>> listExams(
+            @RequestParam(required = false) String search,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         AuthorizationGuard.requireStaff();
-        return ResponseEntity.ok(PageResponse.from(examQueryService.listExams(SpringPaging.from(pageable))));
+        return ResponseEntity.ok(PageResponse.from(
+                examQueryService.listExams(SpringPaging.from(pageable), search)));
     }
 
     @PostMapping

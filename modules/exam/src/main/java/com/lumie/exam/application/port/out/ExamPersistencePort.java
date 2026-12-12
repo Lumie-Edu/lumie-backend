@@ -19,6 +19,9 @@ public interface ExamPersistencePort {
 
     PageResult<Exam> findBySource(ExamSource source, PageQuery pageable);
 
+    PageResult<Exam> findBySourceAndNameContainingIgnoreCase(
+            ExamSource source, String name, PageQuery pageable);
+
     List<Exam> findBySource(ExamSource source);
     PageResult<ChatbotExamRow> findExactName(String name, List<Long> permissionStudentIds, PageQuery pageable);
 

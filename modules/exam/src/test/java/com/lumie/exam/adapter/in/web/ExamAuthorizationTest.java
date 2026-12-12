@@ -15,6 +15,7 @@ import com.lumie.exam.application.service.ExamCommandService;
 import com.lumie.exam.application.service.ExamQueryService;
 import com.lumie.exam.application.service.ExamTemplateCommandService;
 import com.lumie.exam.application.service.ExamTemplateQueryService;
+import com.lumie.exam.application.dto.response.ExamListItemResponse;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
@@ -100,8 +101,11 @@ class ExamAuthorizationTest {
     @Test
     void instructorCanEnterEveryExamAndTemplateHandler() throws Exception {
         UserContextHolder.setUserRole(Role.INSTRUCTOR);
-        given(examQueryService.listExams(org.mockito.ArgumentMatchers.any(PageQuery.class)))
-                .willReturn(SpringPaging.from(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0)));
+        given(examQueryService.listExams(
+                org.mockito.ArgumentMatchers.any(PageQuery.class),
+                org.mockito.ArgumentMatchers.nullable(String.class)))
+                .willReturn(SpringPaging.from(new PageImpl<>(
+                        java.util.List.<ExamListItemResponse>of(), PageRequest.of(0, 20), 0)));
         given(templateQueryService.listTemplates(org.mockito.ArgumentMatchers.any(PageQuery.class)))
                 .willReturn(SpringPaging.from(new PageImpl<>(java.util.List.of(), PageRequest.of(0, 20), 0)));
         Object[] controllers = {

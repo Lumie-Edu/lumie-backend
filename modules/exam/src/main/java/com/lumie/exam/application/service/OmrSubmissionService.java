@@ -1,6 +1,8 @@
 package com.lumie.exam.application.service;
 
 import com.lumie.common.exception.BusinessException;
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.util.PhoneNumberUtils;
 import com.lumie.exam.application.dto.request.ApplyOmrSubmissionRequest;
@@ -8,6 +10,8 @@ import com.lumie.exam.application.dto.request.ConfirmOmrSubmissionReconciliation
 import com.lumie.exam.application.dto.request.PreviewOmrSubmissionReconciliationRequest;
 import com.lumie.exam.application.dto.request.RegisterStudentFromOmrSubmissionRequest;
 import com.lumie.exam.application.dto.request.OmrGradingCallbackRequest;
+import com.lumie.exam.application.dto.response.OmrJobSubmissionResponse;
+import com.lumie.exam.application.dto.response.OmrReconciliationQueueItemResponse;
 import com.lumie.exam.application.dto.response.OmrSubmissionResponse;
 import com.lumie.exam.application.dto.response.OmrSubmissionReconciliationPreviewResponse;
 import com.lumie.exam.application.port.out.OmrServicePort;
@@ -280,25 +284,28 @@ public class OmrSubmissionService {
     }
 
     @Transactional(readOnly = true)
-    public List<OmrSubmissionResponse> getJobSubmissions(Long examId, Long jobId) {
+    public List<OmrJobSubmissionResponse> getJobSubmissions(Long examId, Long jobId) {
         var job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
         if (!job.getExam().getId().equals(examId)) {
             throw new BusinessException(ExamErrorCode.RESULT_NOT_FOUND);
         }
         return submissionRepository.findByJobIdOrderByImageIndexAsc(jobId).stream()
-                .map(submission -> responseFor(submission, resolveStudentName(submission)))
+                .map(submission -> OmrJobSubmissionResponse.from(
+                        submission,
+                        resolveStudentName(submission),
+                        resultRepository.findByCurrentSubmissionId(submission.getId()).isPresent()))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<OmrSubmissionResponse> getReconciliationQueue(Long examId) {
-        return submissionRepository.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
+    public PageResult<OmrReconciliationQueueItemResponse> getReconciliationQueue(
+            Long examId, PageQuery pageable) {
+        return submissionRepository.findByExamIdAndReconciliationStatusIn(
                         examId, List.of(OmrReconciliationStatus.UNMATCHED,
-                                OmrReconciliationStatus.AMBIGUOUS, OmrReconciliationStatus.REJECTED))
-                .stream()
-                .map(submission -> responseFor(submission, resolveStudentName(submission)))
-                .toList();
+                                OmrReconciliationStatus.AMBIGUOUS, OmrReconciliationStatus.REJECTED), pageable)
+                .map(submission -> OmrReconciliationQueueItemResponse.from(
+                        submission, resolveStudentName(submission)));
     }
 
     public byte[] getImage(Long examId, Long submissionId) {
@@ -430,9 +437,12 @@ public class OmrSubmissionService {
     private String resolveStudentName(OmrSubmission submission) {
         String tenantSlug = TenantContextHolder.getRequiredTenant();
         if (submission.getMatchedStudentId() != null) {
-            return studentService.getStudent(tenantSlug, submission.getMatchedStudentId())
+            String matchedStudentName = studentService.getStudent(tenantSlug, submission.getMatchedStudentId())
                     .map(StudentService.StudentData::studentName)
                     .orElse(null);
+            if (matchedStudentName != null && !matchedStudentName.isBlank()) {
+                return matchedStudentName;
+            }
         }
 
         if (!INACTIVE_STUDENT_PHONE_REASON.equals(submission.getReconciliationReason())

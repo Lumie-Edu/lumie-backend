@@ -1,6 +1,8 @@
 package com.lumie.exam.application.service;
 
 import com.lumie.common.exception.BusinessException;
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.application.dto.request.ApplyOmrSubmissionRequest;
 import com.lumie.exam.application.dto.request.OmrGradingCallbackRequest;
@@ -47,6 +49,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("OmrSubmissionService manual reconciliation")
 class OmrSubmissionServiceTest {
+
+    private static final PageQuery RECONCILIATION_PAGE = PageQuery.of(0, 10, List.of(
+            new PageQuery.Order("createdAt", PageQuery.Direction.DESC),
+            new PageQuery.Order("id", PageQuery.Direction.DESC)));
 
     @Mock private OmrSubmissionPersistencePort submissionRepository;
     @Mock private ExamResultPersistencePort resultRepository;
@@ -376,17 +382,18 @@ class OmrSubmissionServiceTest {
     @DisplayName("미등록 OMR 목록은 퇴원생 전화번호와 일치하는 학생 이름을 표시한다")
     void getReconciliationQueueIncludesInactiveStudentCandidateName() {
         OmrSubmission submission = inactivePhoneSubmission(22L, "01012345678");
-        given(submissionRepository.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-                eq(1L), any())).willReturn(List.of(submission));
+        given(submissionRepository.findByExamIdAndReconciliationStatusIn(
+                eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
+                PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
         given(resultRepository.findByCurrentSubmissionId(22L)).willReturn(Optional.empty());
         given(studentService.getStudentByPhone("test-academy", "01012345678")).willReturn(Optional.of(
                 new StudentService.StudentData(7L, 8L, "퇴원생", "01012345678", false, null, null)));
 
-        List<OmrSubmissionResponse> queue = service.getReconciliationQueue(1L);
+        var queue = service.getReconciliationQueue(1L, RECONCILIATION_PAGE);
 
-        assertThat(queue).hasSize(1);
-        assertThat(queue.getFirst().matchedStudentId()).isNull();
-        assertThat(queue.getFirst().matchedStudentName()).isEqualTo("퇴원생");
+        assertThat(queue.items()).hasSize(1);
+        assertThat(queue.items().getFirst().matchedStudentId()).isNull();
+        assertThat(queue.items().getFirst().matchedStudentName()).isEqualTo("퇴원생");
     }
 
     @Test
@@ -394,15 +401,16 @@ class OmrSubmissionServiceTest {
     void getReconciliationQueueIncludesMatchedStudentName() {
         OmrSubmission submission = responseReadySubmission(
                 23L, "01012345678", 7L, null, OmrReconciliationStatus.MATCHED);
-        given(submissionRepository.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-                eq(1L), any())).willReturn(List.of(submission));
+        given(submissionRepository.findByExamIdAndReconciliationStatusIn(
+                eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
+                PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
         given(resultRepository.findByCurrentSubmissionId(23L)).willReturn(Optional.empty());
         given(studentService.getStudent("test-academy", 7L)).willReturn(Optional.of(
                 new StudentService.StudentData(7L, 8L, "연결 학생", "01012345678", true, null, null)));
 
-        List<OmrSubmissionResponse> queue = service.getReconciliationQueue(1L);
+        var queue = service.getReconciliationQueue(1L, RECONCILIATION_PAGE);
 
-        assertThat(queue.getFirst().matchedStudentName()).isEqualTo("연결 학생");
+        assertThat(queue.items().getFirst().matchedStudentName()).isEqualTo("연결 학생");
     }
 
     @Test
