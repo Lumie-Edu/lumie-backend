@@ -160,6 +160,29 @@ class OmrSubmissionServiceTest {
     }
 
     @Test
+    void getJobSubmissionsReturnsMatchedOfficialSubmissionDetails() {
+        var job = mock(com.lumie.exam.domain.entity.OmrGradingJob.class);
+        Exam jobExam = mock(Exam.class);
+        given(jobExam.getId()).willReturn(1L);
+        given(job.getExam()).willReturn(jobExam);
+        given(jobRepository.findById(30L)).willReturn(Optional.of(job));
+
+        OmrSubmission submission = responseReadySubmission(
+                50L, "01012345678", 7L, null, OmrReconciliationStatus.MATCHED);
+        given(submissionRepository.findByJobIdOrderByImageIndexAsc(30L)).willReturn(List.of(submission));
+        given(studentService.getStudent("test-academy", 7L)).willReturn(Optional.of(
+                new StudentService.StudentData(7L, 8L, "연결 학생", "01012345678", true, null, null)));
+        given(resultRepository.findByCurrentSubmissionId(50L)).willReturn(Optional.of(mock(ExamResult.class)));
+
+        var responses = service.getJobSubmissions(1L, 30L);
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.getFirst().matchedStudentName()).isEqualTo("연결 학생");
+        assertThat(responses.getFirst().isOfficial()).isTrue();
+        assertThat(responses.getFirst().score()).isEqualTo(85);
+    }
+
+    @Test
     @DisplayName("이미 다른 공식 성적에 반영된 submission은 재소유할 수 없다")
     void applyRejectsSubmissionAlreadyOwnedByAnotherResult() {
         OmrSubmission submission = submission(10L, OmrGradingStatus.SUCCEEDED);
@@ -382,7 +405,8 @@ class OmrSubmissionServiceTest {
     @DisplayName("미등록 OMR 목록은 퇴원생 전화번호와 일치하는 학생 이름을 표시한다")
     void getReconciliationQueueIncludesInactiveStudentCandidateName() {
         OmrSubmission submission = reconciliationQueueSubmission(
-                22L, "01012345678", null, "INACTIVE_STUDENT_PHONE", OmrReconciliationStatus.REJECTED);
+                22L, "01012345678", null, "INACTIVE_STUDENT_PHONE", OmrReconciliationStatus.REJECTED,
+                "omr/submission.png");
         given(submissionRepository.findByExamIdAndReconciliationStatusIn(
                 eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
                 PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
@@ -394,13 +418,14 @@ class OmrSubmissionServiceTest {
         assertThat(queue.items()).hasSize(1);
         assertThat(queue.items().getFirst().matchedStudentId()).isNull();
         assertThat(queue.items().getFirst().matchedStudentName()).isEqualTo("퇴원생");
+        assertThat(queue.items().getFirst().hasOmrImage()).isTrue();
     }
 
     @Test
     @DisplayName("미등록 OMR 목록은 이미 연결된 학생 이름도 표시한다")
     void getReconciliationQueueIncludesMatchedStudentName() {
         OmrSubmission submission = reconciliationQueueSubmission(
-                23L, "01012345678", 7L, null, OmrReconciliationStatus.MATCHED);
+                23L, "01012345678", 7L, null, OmrReconciliationStatus.MATCHED, null);
         given(submissionRepository.findByExamIdAndReconciliationStatusIn(
                 eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
                 PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
@@ -410,6 +435,7 @@ class OmrSubmissionServiceTest {
         var queue = service.getReconciliationQueue(1L, RECONCILIATION_PAGE);
 
         assertThat(queue.items().getFirst().matchedStudentName()).isEqualTo("연결 학생");
+        assertThat(queue.items().getFirst().hasOmrImage()).isFalse();
     }
 
     @Test
@@ -476,7 +502,8 @@ class OmrSubmissionServiceTest {
             String phoneNumber,
             Long matchedStudentId,
             String reconciliationReason,
-            OmrReconciliationStatus reconciliationStatus) {
+            OmrReconciliationStatus reconciliationStatus,
+            String imageKey) {
         OmrSubmission submission = submission(id, OmrGradingStatus.SUCCEEDED);
         given(submission.getJobId()).willReturn(100L);
         given(submission.getImageIndex()).willReturn(0);
@@ -484,7 +511,7 @@ class OmrSubmissionServiceTest {
         given(submission.getMatchedStudentId()).willReturn(matchedStudentId);
         given(submission.getReconciliationStatus()).willReturn(reconciliationStatus);
         given(submission.getReconciliationReason()).willReturn(reconciliationReason);
-        given(submission.getOmrImageKey()).willReturn("omr/submission.png");
+        given(submission.getOmrImageKey()).willReturn(imageKey);
         given(submission.getCreatedAt()).willReturn(java.time.Instant.parse("2026-08-05T12:00:00Z"));
         return submission;
     }

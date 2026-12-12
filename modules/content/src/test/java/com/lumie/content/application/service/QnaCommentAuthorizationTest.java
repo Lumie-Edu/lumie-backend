@@ -52,6 +52,35 @@ class QnaCommentAuthorizationTest {
     }
 
     @Test
+    void studentCannotDeleteQnaThroughEitherDeleteEntryPoint() {
+        UserContextHolder.setUserId(10L);
+        UserContextHolder.setUserRole(Role.STUDENT);
+
+        assertThatThrownBy(() -> service.deleteMyQna(1L))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.deleteQna(1L))
+                .isInstanceOf(BusinessException.class);
+
+        verifyNoInteractions(boards, comments, files);
+    }
+
+    @Test
+    void staffCanDeleteQnaThroughEitherDeleteEntryPoint() {
+        UserContextHolder.setUserId(42L);
+        UserContextHolder.setUserRole(Role.INSTRUCTOR);
+        QnaBoard personalBoard = board();
+        QnaBoard staffBoard = board();
+        given(boards.findById(1L)).willReturn(Optional.of(personalBoard), Optional.of(staffBoard));
+
+        service.deleteMyQna(1L);
+        service.deleteQna(1L);
+
+        verify(boards).delete(personalBoard);
+        verify(boards).delete(staffBoard);
+        verify(files, org.mockito.Mockito.times(2)).deleteFilesByEntity("qna", 1L);
+    }
+
+    @Test
     void qnaCreationAttachesVerifiedUploadSessions() {
         UserContextHolder.setUserId(10L);
         UserContextHolder.setUserRole(Role.STUDENT);
