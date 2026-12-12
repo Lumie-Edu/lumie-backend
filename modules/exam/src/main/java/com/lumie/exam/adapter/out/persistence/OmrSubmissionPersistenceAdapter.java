@@ -1,5 +1,8 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import com.lumie.exam.application.port.out.OmrSubmissionPersistencePort;
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
@@ -24,9 +27,10 @@ public class OmrSubmissionPersistenceAdapter implements OmrSubmissionPersistence
     @Override public List<OmrSubmission> findByJobIdOrderByImageIndexAsc(Long jobId) {
         return jpaRepository.findByJobIdOrderByImageIndexAsc(jobId);
     }
-    @Override public List<OmrSubmission> findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-            Long examId, List<OmrReconciliationStatus> statuses) {
-        return jpaRepository.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(examId, statuses);
+    @Override public PageResult<OmrSubmission> findByExamIdAndReconciliationStatusIn(
+            Long examId, List<OmrReconciliationStatus> statuses, PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findByExamIdAndReconciliationStatusIn(
+                examId, statuses, SpringPaging.toPageable(pageable)));
     }
     @Override public List<OmrSubmission> findSucceededByExamId(Long examId) {
         return jpaRepository.findSucceededByExamId(examId);

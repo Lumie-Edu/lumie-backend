@@ -21,6 +21,9 @@ public interface ExamJpaRepository extends JpaRepository<Exam, Long> {
 
     Page<Exam> findBySource(ExamSource source, Pageable pageable);
 
+    Page<Exam> findBySourceAndNameContainingIgnoreCase(
+            ExamSource source, String name, Pageable pageable);
+
     List<Exam> findBySource(ExamSource source);
     @Query("""
         select e.id as id, e.name as name, e.category as category, e.createdAt as createdAt

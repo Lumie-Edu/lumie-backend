@@ -3398,6 +3398,63 @@
         } ],
         "type" : "object"
       },
+      "ExamListItemResponse" : {
+        "properties" : {
+          "averageScore" : {
+            "format" : "double",
+            "nullable" : true,
+            "type" : "number"
+          },
+          "category" : {
+            "enum" : [ "GRADED", "PASS_FAIL" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "gradeScale" : {
+            "enum" : [ "NINE_GRADE", "FIVE_GRADE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "gradingType" : {
+            "enum" : [ "RELATIVE", "ABSOLUTE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "participantCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "passScore" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "totalPossibleScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalQuestions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "averageScore", "category", "createdAt", "gradeScale", "gradingType", "id", "name", "participantCount", "passScore", "totalPossibleScore", "totalQuestions", "updatedAt" ],
+        "type" : "object"
+      },
       "ExamPassEvidence" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -4838,6 +4895,89 @@
         "required" : [ "createdAt", "examId", "failCount", "jobId", "processedImages", "savedCount", "status", "successCount", "totalImages" ],
         "type" : "object"
       },
+      "OmrJobSubmissionResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "examId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "grade" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "gradingStatus" : {
+            "enum" : [ "PENDING", "SUCCEEDED", "FAILED" ],
+            "type" : "string"
+          },
+          "hasOmrImage" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "imageIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "isOfficial" : {
+            "type" : "boolean"
+          },
+          "jobId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "matchedStudentId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "matchedStudentName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "ocrPhoneNumber" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Question"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "reconciliationPhoneNumber" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "reconciliationReason" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "reconciliationStatus" : {
+            "enum" : [ "MATCHED", "UNMATCHED", "AMBIGUOUS", "REJECTED" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "score" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "examId", "grade", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "questions", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus", "score" ],
+        "type" : "object"
+      },
       "OmrPresignRequest" : {
         "properties" : {
           "fileNames" : {
@@ -4865,6 +5005,61 @@
           }
         },
         "required" : [ "batchKey", "uploads" ],
+        "type" : "object"
+      },
+      "OmrReconciliationQueueItemResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "examId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "gradingStatus" : {
+            "enum" : [ "PENDING", "SUCCEEDED", "FAILED" ],
+            "type" : "string"
+          },
+          "hasOmrImage" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "imageIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "jobId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "matchedStudentId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "matchedStudentName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "reconciliationReason" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "reconciliationStatus" : {
+            "enum" : [ "MATCHED", "UNMATCHED", "AMBIGUOUS", "REJECTED" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "examId", "gradingStatus", "hasOmrImage", "id", "imageIndex", "jobId", "matchedStudentId", "matchedStudentName", "phoneNumber", "reconciliationReason", "reconciliationStatus" ],
         "type" : "object"
       },
       "OmrSubmissionReconciliationPreviewResponse" : {
@@ -4940,6 +5135,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Question"
             },
+            "nullable" : true,
             "type" : "array"
           },
           "reconciliationPhoneNumber" : {
@@ -5265,14 +5461,14 @@
         "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
         "type" : "object"
       },
-      "PageResponseExamResponse" : {
+      "PageResponseExamListItemResponse" : {
         "properties" : {
           "hasNext" : {
             "type" : "boolean"
           },
           "items" : {
             "items" : {
-              "$ref" : "#/components/schemas/ExamResponse"
+              "$ref" : "#/components/schemas/ExamListItemResponse"
             },
             "type" : "array"
           },
@@ -5335,6 +5531,37 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/InvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "perPage" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseOmrReconciliationQueueItemResponse" : {
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrReconciliationQueueItemResponse"
             },
             "type" : "array"
           },
@@ -13062,6 +13289,13 @@
       "get" : {
         "operationId" : "listExams",
         "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "description" : "Zero-based page index (0..N)",
           "in" : "query",
           "name" : "page",
@@ -13098,7 +13332,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseExamResponse"
+                  "$ref" : "#/components/schemas/PageResponseExamListItemResponse"
                 }
               }
             },
@@ -13515,7 +13749,7 @@
               "application/json" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/OmrSubmissionResponse"
+                    "$ref" : "#/components/schemas/OmrJobSubmissionResponse"
                   },
                   "type" : "array"
                 }
@@ -13538,16 +13772,44 @@
             "format" : "int64",
             "type" : "integer"
           }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/OmrSubmissionResponse"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageResponseOmrReconciliationQueueItemResponse"
                 }
               }
             },
@@ -15440,7 +15702,7 @@
     },
     "/v1/qna/me/{id}" : {
       "delete" : {
-        "description" : "Requires the student owner.",
+        "description" : "Requires a staff role. Students cannot delete Q&A posts.",
         "operationId" : "deleteMyQna",
         "parameters" : [ {
           "in" : "path",
@@ -15456,7 +15718,7 @@
             "description" : "No Content"
           }
         },
-        "summary" : "Delete a Q&A owned by the current student",
+        "summary" : "Delete a Q&A",
         "tags" : [ "qna-controller" ]
       },
       "get" : {

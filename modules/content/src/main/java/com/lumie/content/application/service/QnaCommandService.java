@@ -51,9 +51,9 @@ public class QnaCommandService {
 
     @Transactional
     public void deleteMyQna(Long id) {
+        AuthorizationGuard.requireStaff();
         QnaBoard qnaBoard = qnaBoardRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ContentErrorCode.QNA_NOT_FOUND));
-        requireCurrentStudentOwns(qnaBoard);
         deleteQna(qnaBoard, id);
     }
 
@@ -119,10 +119,10 @@ public class QnaCommandService {
     @Transactional
     public void deleteQna(Long id) {
         log.info("Deleting Q&A: {}", id);
+        AuthorizationGuard.requireStaff();
 
         QnaBoard qnaBoard = qnaBoardRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ContentErrorCode.QNA_NOT_FOUND));
-        requireStudentOwnerOrStaff(qnaBoard);
         deleteQna(qnaBoard, id);
     }
 

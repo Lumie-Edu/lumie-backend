@@ -1,5 +1,7 @@
 package com.lumie.exam.application.port.out;
 
+import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
 
@@ -15,8 +17,8 @@ public interface OmrSubmissionPersistencePort {
 
     List<OmrSubmission> findByJobIdOrderByImageIndexAsc(Long jobId);
 
-    List<OmrSubmission> findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-            Long examId, List<OmrReconciliationStatus> statuses);
+    PageResult<OmrSubmission> findByExamIdAndReconciliationStatusIn(
+            Long examId, List<OmrReconciliationStatus> statuses, PageQuery pageable);
 
     List<OmrSubmission> findSucceededByExamId(Long examId);
 

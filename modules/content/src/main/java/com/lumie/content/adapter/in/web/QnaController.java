@@ -80,7 +80,7 @@ public class QnaController {
     }
 
     @DeleteMapping("/me/{id}")
-    @Operation(summary = "Delete a Q&A owned by the current student", description = "Requires the student owner.")
+    @Operation(summary = "Delete a Q&A", description = "Requires a staff role. Students cannot delete Q&A posts.")
     @ApiResponse(responseCode = "204", description = "No Content")
     public ResponseEntity<Void> deleteMyQna(@PathVariable Long id) {
         commandService.deleteMyQna(id);

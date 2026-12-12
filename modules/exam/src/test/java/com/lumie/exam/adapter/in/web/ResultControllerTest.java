@@ -30,7 +30,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 import com.lumie.common.adapter.paging.SpringPaging;
 import com.lumie.common.paging.PageQuery;
+import com.lumie.common.paging.PageResult;
 import org.springframework.data.web.SortHandlerMethodArgumentResolver;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
@@ -270,6 +272,21 @@ class ResultControllerTest {
             .andExpect(status().isForbidden());
 
         then(resultQueryService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void reconciliationQueueReturnsTheRequestedExamPage() {
+        UserContextHolder.setUserRole(Role.INSTRUCTOR);
+        var pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        PageQuery pageQuery = SpringPaging.from(pageable);
+        org.mockito.BDDMockito.given(omrSubmissionService.getReconciliationQueue(eq(55L), eq(pageQuery)))
+                .willReturn(PageResult.of(List.of(), pageQuery, 0));
+
+        var response = controller.getOmrReconciliationQueue(55L, pageable);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody()).isNotNull();
+        then(omrSubmissionService).should().getReconciliationQueue(55L, pageQuery);
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.lumie.exam.adapter.out.persistence;
 
+import com.lumie.common.adapter.paging.SpringPaging;
+import com.lumie.common.paging.PageQuery;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
@@ -56,12 +58,17 @@ class OmrSubmissionPersistenceAdapterTest {
 
     @Test
     void keepsReconciliationAndImageKeyQueryResults() {
-        when(jpaRepository.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-                7L, List.of(OmrReconciliationStatus.UNMATCHED))).thenReturn(List.of());
+        var pageQuery = PageQuery.of(0, 10, List.of(
+                new PageQuery.Order("createdAt", PageQuery.Direction.DESC),
+                new PageQuery.Order("id", PageQuery.Direction.DESC)));
+        var pageable = SpringPaging.toPageable(pageQuery);
+        when(jpaRepository.findByExamIdAndReconciliationStatusIn(
+                7L, List.of(OmrReconciliationStatus.UNMATCHED), pageable))
+                .thenReturn(org.springframework.data.domain.Page.empty(pageable));
         when(jpaRepository.findSourceImageKeysWithoutPermanentCopyByJobId(4L)).thenReturn(List.of("key"));
 
-        assertThat(adapter.findByExamIdAndReconciliationStatusInOrderByCreatedAtDesc(
-                7L, List.of(OmrReconciliationStatus.UNMATCHED))).isEmpty();
+        assertThat(adapter.findByExamIdAndReconciliationStatusIn(
+                7L, List.of(OmrReconciliationStatus.UNMATCHED), pageQuery).items()).isEmpty();
         assertThat(adapter.findSourceImageKeysWithoutPermanentCopyByJobId(4L)).containsExactly("key");
     }
 }

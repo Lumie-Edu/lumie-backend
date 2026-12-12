@@ -35,6 +35,13 @@ public class ExamPersistenceAdapter implements ExamPersistencePort {
     }
 
     @Override
+    public PageResult<Exam> findBySourceAndNameContainingIgnoreCase(
+            ExamSource source, String name, PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findBySourceAndNameContainingIgnoreCase(
+                source, name, SpringPaging.toPageable(pageable)));
+    }
+
+    @Override
     public List<Exam> findBySource(ExamSource source) {
         return jpaRepository.findBySource(source);
     }

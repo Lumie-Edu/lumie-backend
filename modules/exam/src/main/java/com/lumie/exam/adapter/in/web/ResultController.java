@@ -5,6 +5,7 @@ import com.lumie.common.adapter.paging.SpringPaging;
 import com.lumie.common.util.ReportingTime;
 import com.lumie.common.api.JobAcceptedResponse;
 import com.lumie.common.api.AllowedSortFields;
+import com.lumie.common.api.PageResponse;
 import com.lumie.common.auth.AuthorizationGuard;
 import com.lumie.common.auth.Role;
 import com.lumie.common.idempotency.IdempotencyService;
@@ -22,7 +23,9 @@ import com.lumie.exam.application.dto.request.UpdateQuestionAnswerRequest;
 import com.lumie.exam.application.dto.response.ExamResultResponse;
 import com.lumie.exam.application.dto.response.OmrJobResponse;
 import com.lumie.exam.application.dto.response.OmrJobStatusResponse;
+import com.lumie.exam.application.dto.response.OmrJobSubmissionResponse;
 import com.lumie.exam.application.dto.response.OmrPresignResponse;
+import com.lumie.exam.application.dto.response.OmrReconciliationQueueItemResponse;
 import com.lumie.exam.application.dto.response.OmrSubmissionResponse;
 import com.lumie.exam.application.dto.response.OmrSubmissionReconciliationPreviewResponse;
 import com.lumie.exam.application.dto.response.QuestionResultResponse;
@@ -47,6 +50,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -178,7 +183,7 @@ public class ResultController {
     }
 
     @GetMapping("/exams/{examId}/omr-jobs/{jobId}/submissions")
-    public ResponseEntity<List<OmrSubmissionResponse>> getOmrJobSubmissions(
+    public ResponseEntity<List<OmrJobSubmissionResponse>> getOmrJobSubmissions(
             @PathVariable Long examId,
             @PathVariable Long jobId) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
@@ -186,9 +191,14 @@ public class ResultController {
     }
 
     @GetMapping("/exams/{examId}/omr-submissions/reconciliation")
-    public ResponseEntity<List<OmrSubmissionResponse>> getOmrReconciliationQueue(@PathVariable Long examId) {
+    @AllowedSortFields({"createdAt", "id"})
+    public ResponseEntity<PageResponse<OmrReconciliationQueueItemResponse>> getOmrReconciliationQueue(
+            @PathVariable Long examId,
+            @PageableDefault(size = 10, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC)
+            Pageable pageable) {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
-        return ResponseEntity.ok(omrSubmissionService.getReconciliationQueue(examId));
+        return ResponseEntity.ok(PageResponse.from(
+                omrSubmissionService.getReconciliationQueue(examId, SpringPaging.from(pageable))));
     }
 
     @PatchMapping("/exams/{examId}/omr-submissions/{submissionId}/phone")
