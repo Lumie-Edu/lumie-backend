@@ -339,3 +339,40 @@ tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
         html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/semantic-chatbot/html"))
     }
 }
+
+// Ordering constraints do not propagate failures like dependsOn: --continue can
+// still execute later, independent suites after an earlier phase fails.
+if (providers.gradleProperty("ciVerification").isPresent) {
+    val staticChecks = allprojects.map { owner ->
+        owner.tasks.matching { it.name in setOf("spotlessCheck", "lumieLint", "verifyModuleProjectDependencies") }
+    }
+    val compilationTasks = allprojects.map { owner -> owner.tasks.withType<JavaCompile>() }
+    val unitTests = allprojects.map { owner -> owner.tasks.withType<Test>().matching { it.name == "test" } }
+    val integrationTests = allprojects.map { owner ->
+        owner.tasks.withType<Test>().matching {
+            it.name in setOf("integrationTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
+        }
+    }
+    val workerTests = allprojects.map { owner ->
+        owner.tasks.withType<Test>().matching { it.name == "semanticChatbotAcceptanceTest" }
+    }
+    allprojects {
+        tasks.withType<JavaCompile>().configureEach { mustRunAfter(staticChecks) }
+        tasks.withType<Test>().configureEach {
+            mustRunAfter(staticChecks)
+            mustRunAfter(compilationTasks)
+            when (name) {
+                "integrationTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest" -> mustRunAfter(unitTests)
+                "semanticChatbotAcceptanceTest" -> {
+                    mustRunAfter(unitTests)
+                    mustRunAfter(integrationTests)
+                }
+            }
+        }
+        tasks.withType<JacocoReport>().configureEach { mustRunAfter(workerTests) }
+        tasks.withType<JacocoCoverageVerification>().configureEach { mustRunAfter(workerTests) }
+    }
+    listOf("checkLicensePreparation", "generateLicenseReport", "checkLicense").forEach { licenseTask ->
+        tasks.named(licenseTask) { mustRunAfter(staticChecks) }
+    }
+}
