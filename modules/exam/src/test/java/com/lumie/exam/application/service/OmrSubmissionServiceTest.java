@@ -381,11 +381,11 @@ class OmrSubmissionServiceTest {
     @Test
     @DisplayName("미등록 OMR 목록은 퇴원생 전화번호와 일치하는 학생 이름을 표시한다")
     void getReconciliationQueueIncludesInactiveStudentCandidateName() {
-        OmrSubmission submission = inactivePhoneSubmission(22L, "01012345678");
+        OmrSubmission submission = reconciliationQueueSubmission(
+                22L, "01012345678", null, "INACTIVE_STUDENT_PHONE", OmrReconciliationStatus.REJECTED);
         given(submissionRepository.findByExamIdAndReconciliationStatusIn(
                 eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
                 PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
-        given(resultRepository.findByCurrentSubmissionId(22L)).willReturn(Optional.empty());
         given(studentService.getStudentByPhone("test-academy", "01012345678")).willReturn(Optional.of(
                 new StudentService.StudentData(7L, 8L, "퇴원생", "01012345678", false, null, null)));
 
@@ -399,12 +399,11 @@ class OmrSubmissionServiceTest {
     @Test
     @DisplayName("미등록 OMR 목록은 이미 연결된 학생 이름도 표시한다")
     void getReconciliationQueueIncludesMatchedStudentName() {
-        OmrSubmission submission = responseReadySubmission(
+        OmrSubmission submission = reconciliationQueueSubmission(
                 23L, "01012345678", 7L, null, OmrReconciliationStatus.MATCHED);
         given(submissionRepository.findByExamIdAndReconciliationStatusIn(
                 eq(1L), any(), eq(RECONCILIATION_PAGE))).willReturn(
                 PageResult.of(List.of(submission), RECONCILIATION_PAGE, 1));
-        given(resultRepository.findByCurrentSubmissionId(23L)).willReturn(Optional.empty());
         given(studentService.getStudent("test-academy", 7L)).willReturn(Optional.of(
                 new StudentService.StudentData(7L, 8L, "연결 학생", "01012345678", true, null, null)));
 
@@ -470,6 +469,24 @@ class OmrSubmissionServiceTest {
     private OmrSubmission inactivePhoneSubmission(Long id, String phoneNumber) {
         return responseReadySubmission(
                 id, phoneNumber, null, "INACTIVE_STUDENT_PHONE", OmrReconciliationStatus.REJECTED);
+    }
+
+    private OmrSubmission reconciliationQueueSubmission(
+            Long id,
+            String phoneNumber,
+            Long matchedStudentId,
+            String reconciliationReason,
+            OmrReconciliationStatus reconciliationStatus) {
+        OmrSubmission submission = submission(id, OmrGradingStatus.SUCCEEDED);
+        given(submission.getJobId()).willReturn(100L);
+        given(submission.getImageIndex()).willReturn(0);
+        given(submission.getEffectivePhoneNumber()).willReturn(phoneNumber);
+        given(submission.getMatchedStudentId()).willReturn(matchedStudentId);
+        given(submission.getReconciliationStatus()).willReturn(reconciliationStatus);
+        given(submission.getReconciliationReason()).willReturn(reconciliationReason);
+        given(submission.getOmrImageKey()).willReturn("omr/submission.png");
+        given(submission.getCreatedAt()).willReturn(java.time.Instant.parse("2026-08-05T12:00:00Z"));
+        return submission;
     }
 
     private OmrSubmission responseReadySubmission(
