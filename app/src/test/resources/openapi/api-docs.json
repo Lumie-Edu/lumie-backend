@@ -6607,7 +6607,6 @@
         "type" : "object"
       },
       "Question" : {
-        "nullable" : true,
         "properties" : {
           "correctAnswer" : {
             "nullable" : true,

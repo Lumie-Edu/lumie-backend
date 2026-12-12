@@ -5,6 +5,7 @@ import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.entity.OmrSubmissionQuestion;
 import com.lumie.exam.domain.vo.OmrGradingStatus;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -34,7 +35,10 @@ public record OmrJobSubmissionResponse(
         boolean hasOmrImage,
         boolean isOfficial,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) List<Question> questions,
+        @ArraySchema(
+                arraySchema = @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED),
+                schema = @Schema(implementation = Question.class)
+        ) List<Question> questions,
         Instant createdAt
 ) {
     public static OmrJobSubmissionResponse from(OmrSubmission submission, String studentName, boolean official) {
