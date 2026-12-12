@@ -38,6 +38,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OmrSubmissionService {
 
+    private static final String INACTIVE_STUDENT_PHONE_REASON = "INACTIVE_STUDENT_PHONE";
+
     private final OmrSubmissionPersistencePort submissionRepository;
     private final ExamResultPersistencePort resultRepository;
     private final OmrGradingJobPersistencePort jobRepository;
@@ -194,7 +196,7 @@ public class OmrSubmissionService {
                         TenantContextHolder.getRequiredTenant(), phoneNumber)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.STUDENT_NOT_FOUND,
                         "입력한 전화번호와 일치하는 학생이 없습니다."));
-        if (!student.isActive()) {
+        if (!student.isActive() && !isInactiveStudentPhoneSubmission(submission, phoneNumber)) {
             throw new BusinessException(ExamErrorCode.INACTIVE_STUDENT_PHONE);
         }
         ExamResult currentResult = resultRepository.findByExamIdAndStudentId(examId, student.id()).orElse(null);
@@ -210,7 +212,7 @@ public class OmrSubmissionService {
                         TenantContextHolder.getRequiredTenant(), phoneNumber)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.STUDENT_NOT_FOUND,
                         "입력한 전화번호와 일치하는 학생이 없습니다."));
-        if (!student.isActive()) {
+        if (!student.isActive() && !isInactiveStudentPhoneSubmission(submission, phoneNumber)) {
             submission.reject("INACTIVE_STUDENT_PHONE");
             throw new BusinessException(ExamErrorCode.INACTIVE_STUDENT_PHONE);
         }
@@ -403,6 +405,13 @@ public class OmrSubmissionService {
         return normalized;
     }
 
+    private static boolean isInactiveStudentPhoneSubmission(OmrSubmission submission, String phoneNumber) {
+        String submissionPhoneNumber = submission.getEffectivePhoneNumber();
+        return INACTIVE_STUDENT_PHONE_REASON.equals(submission.getReconciliationReason())
+                && submissionPhoneNumber != null
+                && PhoneNumberUtils.toDigits(submissionPhoneNumber).equals(phoneNumber);
+    }
+
     private void requireCompletedSubmission(OmrSubmission submission) {
         if (submission.getGradingStatus() != OmrGradingStatus.SUCCEEDED) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA,
@@ -419,10 +428,19 @@ public class OmrSubmissionService {
     }
 
     private String resolveStudentName(OmrSubmission submission) {
-        if (submission.getMatchedStudentId() == null) {
+        String tenantSlug = TenantContextHolder.getRequiredTenant();
+        if (submission.getMatchedStudentId() != null) {
+            return studentService.getStudent(tenantSlug, submission.getMatchedStudentId())
+                    .map(StudentService.StudentData::studentName)
+                    .orElse(null);
+        }
+
+        if (!INACTIVE_STUDENT_PHONE_REASON.equals(submission.getReconciliationReason())
+                || submission.getEffectivePhoneNumber() == null) {
             return null;
         }
-        return studentService.getStudent(TenantContextHolder.getRequiredTenant(), submission.getMatchedStudentId())
+
+        return studentService.getStudentByPhone(tenantSlug, submission.getEffectivePhoneNumber())
                 .map(StudentService.StudentData::studentName)
                 .orElse(null);
     }
