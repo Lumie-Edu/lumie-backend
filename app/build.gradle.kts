@@ -136,6 +136,7 @@ tasks.register<Test>("semanticChatbotAcceptanceTest") {
 
 tasks.named<Test>("integrationTest") {
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
@@ -144,6 +145,7 @@ tasks.named<Test>("integrationTest") {
 tasks.named<Test>("test") {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }

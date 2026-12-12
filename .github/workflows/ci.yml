@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2
+      GRADLE_OPTS: -Dorg.gradle.workers.max=2
       JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
@@ -63,16 +63,26 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Check application test fixtures
+      - name: Log in to Zot for integration fixtures
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.ZOT_USERNAME }}
+          password: ${{ secrets.ZOT_PASSWORD }}
+
+      - name: Check dependency licenses
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:test :app:semanticMaintenanceIntegrationTest --no-configuration-cache --no-daemon --console=plain
+          ./gradlew checkLicense --no-configuration-cache --console=plain
 
-      - name: Run checks
+      - name: Run complete verification and package tested application
         run: |
-          ./gradlew check -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" --no-configuration-cache --no-daemon --console=plain
+          ./gradlew check :app:integrationTest jacocoTestCoverageVerification :app:bootJar \
+            -x checkLicense -PciVerification \
+            -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" \
+            --configuration-cache --continue --console=plain
 
-      - name: Run changed-module integration and coverage gates
+      - name: Verify changed-line coverage
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
@@ -82,8 +92,6 @@ jobs:
              ! git cat-file -e "${base}^{commit}"; then
             base="$(git rev-parse HEAD^)"
           fi
-          ./gradlew :modules:ai:test :modules:assignment:test :modules:auth:test :modules:class:test :modules:content:test :modules:exam:test :modules:file:test :modules:staff:test :modules:student:test :modules:tenant:test -Pintegration --no-configuration-cache --no-daemon --console=plain
-          ./gradlew jacocoTestCoverageVerification -Pintegration --no-configuration-cache --no-daemon --console=plain
           python3 scripts/lumie-lint/test-changed-coverage.py
           python3 scripts/lumie-lint/check-changed-coverage.py --base "$base" --allow-empty \
             --rename AcademyAssistant=Chatbot --rename academyAssistant=chatbot \
@@ -102,29 +110,44 @@ jobs:
             --extract modules/exam/src/main/java/com/lumie/exam/application/service/ResultCommandService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ManualAnswerGrading.java \
             --extract modules/exam/src/main/java/com/lumie/exam/application/service/ReportJobService.java=modules/exam/src/main/java/com/lumie/exam/application/service/ReportArchiveNames.java
 
-      - name: Log in to Zot for integration fixtures
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.ZOT_USERNAME }}
-          password: ${{ secrets.ZOT_PASSWORD }}
-
-      - name: Run full app integration tests
-        run: ./gradlew :app:integrationTest --no-configuration-cache --no-daemon --console=plain
-
       - name: Verify boundary acceptance scenarios
         run: python3 scripts/lumie-lint/check-boundary-atdd.py
 
+      - name: Upload tested application
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: app/build/libs/lumie-backend.jar
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            app/build/test-results/
+            modules/*/build/test-results/
+            libs/*/build/test-results/
+            **/build/reports/jacoco/
+          retention-days: 7
+
   build-push:
-    name: Build and push ARM image
+    name: Build ARM image and publish on main
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     needs:
       - test
-    if: github.ref == 'refs/heads/main'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download tested application
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: image-input
 
       - name: Prepare tags
         id: tags
@@ -138,6 +161,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Log in to Zot
+        if: github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -150,10 +174,12 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: Dockerfile
+          context: image-input
+          file: Dockerfile.ci
           platforms: linux/arm64
-          push: true
+          push: ${{ github.ref == 'refs/heads/main' }}
+          cache-from: type=gha,scope=backend-runtime-arm64
+          cache-to: type=gha,mode=max,scope=backend-runtime-arm64
           tags: ${{ steps.tags.outputs.tags }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}

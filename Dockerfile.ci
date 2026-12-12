@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1.7
+# The input JAR is produced by the same Gradle invocation as the release checks.
+FROM eclipse-temurin:21-jre-alpine AS extract
+WORKDIR /workspace
+COPY lumie-backend.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
+
+FROM eclipse-temurin:21-jre-alpine
+RUN addgroup -g 1000 spring && adduser -u 1000 -G spring -D spring
+WORKDIR /app
+COPY --from=extract --chown=spring:spring /workspace/extracted/dependencies/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/spring-boot-loader/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/snapshot-dependencies/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/application/ ./
+USER spring:spring
+EXPOSE 8080
+ENV TZ=UTC
+ENV JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom -Duser.timezone=UTC"
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

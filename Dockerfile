@@ -17,13 +17,16 @@ COPY libs libs
 COPY modules modules
 COPY app app
 
-# Build with BuildKit cache mounts — Gradle deps + wrapper + per-module
-# build outputs persist across image rebuilds. Cuts cold-rebuild time
-# from ~6 min to ~30s when only a single source file changes.
+# Local builder cache mounts accelerate repeated builds on a persistent builder.
 RUN --mount=type=cache,target=/root/.gradle,id=gradle-home \
     --mount=type=cache,target=/workspace/.gradle,id=gradle-project \
     chmod +x gradlew && \
     ./gradlew :app:bootJar -x test --no-daemon
+
+FROM eclipse-temurin:21-jre-alpine AS extract
+WORKDIR /workspace
+COPY --from=builder /workspace/app/build/libs/lumie-backend.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine
@@ -33,9 +36,10 @@ RUN addgroup -g 1000 spring && \
 
 WORKDIR /app
 
-COPY --from=builder /workspace/app/build/libs/lumie-backend.jar app.jar
-
-RUN chown -R spring:spring /app
+COPY --from=extract --chown=spring:spring /workspace/extracted/dependencies/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/spring-boot-loader/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/snapshot-dependencies/ ./
+COPY --from=extract --chown=spring:spring /workspace/extracted/application/ ./
 
 USER spring:spring
 
