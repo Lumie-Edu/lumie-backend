@@ -70,6 +70,9 @@ jobs:
             -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" \
             --no-configuration-cache --no-daemon --console=plain
 
+      - name: Verify boundary acceptance scenarios
+        run: python3 scripts/lumie-lint/check-boundary-atdd.py
+
   module-integration:
     name: Changed-module integration and coverage
     runs-on: ubuntu-24.04-arm
@@ -152,9 +155,6 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew :app:integrationTest --no-configuration-cache --no-daemon --console=plain
-
-      - name: Verify boundary acceptance scenarios
-        run: python3 scripts/lumie-lint/check-boundary-atdd.py
 
   build-push:
     name: Build and push ARM image
