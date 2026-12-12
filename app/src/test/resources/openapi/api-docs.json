@@ -3398,6 +3398,63 @@
         } ],
         "type" : "object"
       },
+      "ExamListItemResponse" : {
+        "properties" : {
+          "averageScore" : {
+            "format" : "double",
+            "nullable" : true,
+            "type" : "number"
+          },
+          "category" : {
+            "enum" : [ "GRADED", "PASS_FAIL" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "gradeScale" : {
+            "enum" : [ "NINE_GRADE", "FIVE_GRADE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "gradingType" : {
+            "enum" : [ "RELATIVE", "ABSOLUTE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "participantCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "passScore" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "totalPossibleScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalQuestions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "averageScore", "category", "createdAt", "gradeScale", "gradingType", "id", "name", "participantCount", "passScore", "totalPossibleScore", "totalQuestions", "updatedAt" ],
+        "type" : "object"
+      },
       "ExamPassEvidence" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -3576,63 +3633,6 @@
           },
           "type" : "object"
         } ],
-        "type" : "object"
-      },
-      "ExamListItemResponse" : {
-        "properties" : {
-          "averageScore" : {
-            "format" : "double",
-            "nullable" : true,
-            "type" : "number"
-          },
-          "category" : {
-            "enum" : [ "GRADED", "PASS_FAIL" ],
-            "type" : "string"
-          },
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "gradeScale" : {
-            "enum" : [ "NINE_GRADE", "FIVE_GRADE" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "gradingType" : {
-            "enum" : [ "RELATIVE", "ABSOLUTE" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "participantCount" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "passScore" : {
-            "format" : "int32",
-            "nullable" : true,
-            "type" : "integer"
-          },
-          "totalPossibleScore" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "totalQuestions" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "averageScore", "category", "createdAt", "gradeScale", "gradingType", "id", "name", "participantCount", "passScore", "totalPossibleScore", "totalQuestions", "updatedAt" ],
         "type" : "object"
       },
       "ExamResponse" : {
@@ -4895,50 +4895,6 @@
         "required" : [ "createdAt", "examId", "failCount", "jobId", "processedImages", "savedCount", "status", "successCount", "totalImages" ],
         "type" : "object"
       },
-      "OmrPresignRequest" : {
-        "properties" : {
-          "fileNames" : {
-            "items" : {
-              "type" : "string"
-            },
-            "maxItems" : 100,
-            "minItems" : 1,
-            "type" : "array"
-          }
-        },
-        "required" : [ "fileNames" ],
-        "type" : "object"
-      },
-      "OmrPresignResponse" : {
-        "properties" : {
-          "batchKey" : {
-            "type" : "string"
-          },
-          "uploads" : {
-            "items" : {
-              "$ref" : "#/components/schemas/PresignedUpload"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "batchKey", "uploads" ],
-        "type" : "object"
-      },
-      "OmrSubmissionReconciliationPreviewResponse" : {
-        "properties" : {
-          "currentResult" : {
-            "$ref" : "#/components/schemas/CurrentResult"
-          },
-          "replaceRequired" : {
-            "type" : "boolean"
-          },
-          "student" : {
-            "$ref" : "#/components/schemas/Student"
-          }
-        },
-        "required" : [ "currentResult", "replaceRequired", "student" ],
-        "type" : "object"
-      },
       "OmrJobSubmissionResponse" : {
         "properties" : {
           "createdAt" : {
@@ -5019,7 +4975,36 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdAt", "examId", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus" ],
+        "required" : [ "createdAt", "examId", "grade", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "questions", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus", "score" ],
+        "type" : "object"
+      },
+      "OmrPresignRequest" : {
+        "properties" : {
+          "fileNames" : {
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "fileNames" ],
+        "type" : "object"
+      },
+      "OmrPresignResponse" : {
+        "properties" : {
+          "batchKey" : {
+            "type" : "string"
+          },
+          "uploads" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PresignedUpload"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "batchKey", "uploads" ],
         "type" : "object"
       },
       "OmrReconciliationQueueItemResponse" : {
@@ -5075,6 +5060,21 @@
           }
         },
         "required" : [ "createdAt", "examId", "gradingStatus", "hasOmrImage", "id", "imageIndex", "jobId", "matchedStudentId", "matchedStudentName", "phoneNumber", "reconciliationReason", "reconciliationStatus" ],
+        "type" : "object"
+      },
+      "OmrSubmissionReconciliationPreviewResponse" : {
+        "properties" : {
+          "currentResult" : {
+            "$ref" : "#/components/schemas/CurrentResult"
+          },
+          "replaceRequired" : {
+            "type" : "boolean"
+          },
+          "student" : {
+            "$ref" : "#/components/schemas/Student"
+          }
+        },
+        "required" : [ "currentResult", "replaceRequired", "student" ],
         "type" : "object"
       },
       "OmrSubmissionResponse" : {
@@ -5157,7 +5157,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdAt", "examId", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus" ],
+        "required" : [ "createdAt", "examId", "grade", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "questions", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus", "score" ],
         "type" : "object"
       },
       "OmrUploadTelemetryFile" : {
@@ -5469,37 +5469,6 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/ExamListItemResponse"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "perPage" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "total" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
-        "type" : "object"
-      },
-      "PageResponseExamResponse" : {
-        "properties" : {
-          "hasNext" : {
-            "type" : "boolean"
-          },
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/ExamResponse"
             },
             "type" : "array"
           },
@@ -6638,6 +6607,7 @@
         "type" : "object"
       },
       "Question" : {
+        "nullable" : true,
         "properties" : {
           "correctAnswer" : {
             "nullable" : true,
