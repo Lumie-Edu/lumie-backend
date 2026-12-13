@@ -3,6 +3,7 @@
 import datetime
 import json
 import os
+import statistics
 from pathlib import Path
 import subprocess
 import sys
@@ -86,7 +87,57 @@ def disks():
     return result
 
 
-def java_processes(identities):
+def thread_samples(directory):
+    result = {}
+    ticks = os.sysconf("SC_CLK_TCK")
+    schedstats = read("/proc/sys/kernel/sched_schedstats").strip() == "1"
+    for thread in (directory / "task").glob("[0-9]*"):
+        raw = read(thread / "stat")
+        if ")" not in raw:
+            continue
+        f = raw[raw.rfind(")") + 2:].split()
+        if len(f) < 20:
+            continue
+        scheduler = read(thread / "schedstat").split()
+        result[f"{thread.name}:{f[19]}"] = {
+            "name": raw[raw.find("(") + 1:raw.rfind(")")],
+            "cpu_seconds": (int(f[11]) + int(f[12])) / ticks,
+            "runqueue_seconds": int(scheduler[1]) / 1e9 if schedstats and len(scheduler) >= 2 else None,
+        }
+    return result
+
+
+def cpu_calibration():
+    # Effective throughput, not MHz: hosted VMs commonly hide the physical clock.
+    iterations = 2_000_000
+    affinity = os.sched_getaffinity(0) if hasattr(os, "sched_getaffinity") else None
+    samples = []
+    pinned = False
+    def operation():
+        return sum(value * value for value in range(iterations))
+    try:
+        if affinity:
+            try:
+                os.sched_setaffinity(0, {min(affinity)})
+                pinned = True
+            except OSError:
+                pass
+        operation()  # Warm the same Python bytecode before measuring.
+        for _ in range(3):
+            wall, cpu = time.perf_counter(), time.process_time()
+            checksum = operation()
+            samples.append({"wall_seconds": time.perf_counter() - wall,
+                            "cpu_seconds": time.process_time() - cpu, "checksum": checksum})
+    finally:
+        if pinned:
+            os.sched_setaffinity(0, affinity)
+    return {"algorithm": "python-int-squares-v1", "iterations": iterations,
+            "python": sys.version, "pinned_cpu": min(affinity) if pinned else None,
+            "samples": samples, "median_wall_seconds": statistics.median(s["wall_seconds"] for s in samples),
+            "median_cpu_seconds": statistics.median(s["cpu_seconds"] for s in samples)}
+
+
+def java_processes(identities, include_threads=False):
     result = {}
     ticks = os.sysconf("SC_CLK_TCK")
     for directory in Path("/proc").glob("[0-9]*"):
@@ -114,11 +165,12 @@ def java_processes(identities):
                             "minor_faults": int(f[7]), "major_faults": int(f[9]),
                             "rss_kib": int(f[21]) * os.sysconf("SC_PAGE_SIZE") / 1024,
                             "threads": int(f[17]), "state": f[0],
-                            "io": pairs(directory / "io")}
+                            "io": pairs(directory / "io"),
+                            "thread_samples": thread_samples(directory) if include_threads else {}}
     return result
 
 
-def sample(identities):
+def sample(identities, include_threads=False):
     raw = read("/proc/stat")
     if not raw:
         return None
@@ -130,7 +182,7 @@ def sample(identities):
         "memory_total_kib": int(memory["MemTotal"].split()[0]),
         "memory_available_kib": int(memory["MemAvailable"].split()[0]),
         "frequency": frequencies(), "pressure_us": pressure(), "disks": disks(),
-        "cgroups": cgroups(), "java": java_processes(identities),
+        "cgroups": cgroups(), "java": java_processes(identities, include_threads),
     }
 
 
@@ -161,6 +213,8 @@ def runner_metadata():
             "lscpu": lscpu, "cpuinfo_model": model, "frequency": frequencies(),
             "kernel": list(os.uname()), "cgroups": cgroups(),
             "clock_ticks_per_second": os.sysconf("SC_CLK_TCK"),
+            "schedstat_enabled": read("/proc/sys/kernel/sched_schedstats").strip() or None,
+            "cpu_calibration": cpu_calibration(),
             "gradle_opts": os.environ.get("GRADLE_OPTS"),
             "java_tool_options": os.environ.get("JAVA_TOOL_OPTIONS")}
 
@@ -177,7 +231,11 @@ def main():
     started = time.monotonic()
     profiler_cpu = time.process_time()
     identities, process_totals = {}, {}
-    first = previous = sample(identities)
+    detailed = os.environ.get("PROFILE_FULL_RUN") == "true"
+    first = previous = sample(identities, detailed)
+    next_threads = time.monotonic() + 1
+    last_threads = {(pid, tid): value for pid, process in (first["java"] if first else {}).items()
+                    for tid, value in process["thread_samples"].items()}
     last_java = dict(first["java"]) if first else {}
     minimum_available = first["memory_available_kib"] if first else None
     timeline = output.with_suffix(".samples.jsonl")
@@ -186,7 +244,10 @@ def main():
             stream.write(json.dumps(first) + "\n")
         child = subprocess.Popen(sys.argv[2:])
         while True:
-            current = sample(identities)
+            include_threads = detailed and time.monotonic() >= next_threads
+            current = sample(identities, include_threads)
+            if include_threads:
+                next_threads = time.monotonic() + 1
             if current:
                 minimum_available = min(minimum_available, current["memory_available_kib"])
                 current["interval_cpu"] = cpu_delta(previous["cpu_ticks"], current["cpu_ticks"])
@@ -197,6 +258,15 @@ def main():
                     for field in ("cpu_seconds", "minor_faults", "major_faults"):
                         totals[field] += max(0, value[field] - old.get(field, 0))
                     totals["peak_rss_kib"] = max(totals["peak_rss_kib"], value["rss_kib"])
+                    for tid, thread in value["thread_samples"].items():
+                        prior = last_threads.get((key, tid), {})
+                        by_name = totals.setdefault("thread_cpu_seconds_by_name", {})
+                        name = thread["name"]
+                        by_name[name] = by_name.get(name, 0) + max(0, thread["cpu_seconds"] - prior.get("cpu_seconds", 0))
+                        if thread["runqueue_seconds"] is not None:
+                            queues = totals.setdefault("thread_runqueue_seconds_by_name", {})
+                            queues[name] = queues.get(name, 0) + max(0, thread["runqueue_seconds"] - (prior.get("runqueue_seconds") or 0))
+                        last_threads[(key, tid)] = thread
                     last_java[key] = value
                 stream.write(json.dumps(current) + "\n")
                 previous = current
