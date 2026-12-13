@@ -6,6 +6,8 @@ import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
+abstract class CiSpringTestCapacity : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>
+
 plugins {
     java
     jacoco
@@ -111,6 +113,13 @@ subprojects {
     // stay fast; CI or explicit `./gradlew integrationTest` runs the full
     // suite. Opt into a single combined run via `-Pintegration`.
     val runIntegration = project.hasProperty("integration")
+    val ciVerification = providers.gradleProperty("ciVerification").isPresent
+    // Match the existing CI integration scope; ordinary check keeps all unit suites.
+    val ciIntegrationModule = path in setOf(
+        ":modules:ai", ":modules:assignment", ":modules:auth", ":modules:class",
+        ":modules:content", ":modules:exam", ":modules:file", ":modules:staff",
+        ":modules:student", ":modules:tenant",
+    )
 
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
@@ -128,6 +137,8 @@ subprojects {
         testClassesDirs = testSourceSet.output.classesDirs
         classpath = testSourceSet.runtimeClasspath
         filter {
+            // Some modules have no integration-tagged tests.
+            isFailOnNoMatchingTests = false
             excludeTestsMatching("com.lumie.app.security.bdd.StaffApiBddTest")
             excludeTestsMatching("com.lumie.app.security.bdd.StaffApiAtddTest")
         }
@@ -173,17 +184,30 @@ subprojects {
     // alongside the CI informational-gate flip once baseline modules clear 30%.
     tasks.named<JacocoReport>("jacocoTestReport") {
         dependsOn(tasks.named<Test>("test"))
+        if (ciVerification && ciIntegrationModule) {
+            dependsOn(tasks.named("integrationTest"))
+            executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
+        }
+        if (ciVerification && path == ":app:jacocoTestReport") {
+            dependsOn("semanticMaintenanceIntegrationTest")
+            executionData(layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"))
+        }
         reports {
             xml.required.set(true)
-            html.required.set(true)
+            html.required.set(!ciVerification)
         }
     }
 
     tasks.named<Test>("test") {
-        finalizedBy(tasks.named("jacocoTestReport"))
+        if (!ciVerification) finalizedBy(tasks.named("jacocoTestReport"))
     }
 
     tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+        if (ciVerification) {
+            dependsOn(tasks.named("jacocoTestReport"))
+            if (ciIntegrationModule) executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
+            if (project.path == ":app") executionData(layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"))
+        }
         violationRules {
             rule {
                 limit {
@@ -237,31 +261,33 @@ tasks.named("check") {
 tasks.register("verifyModuleProjectDependencies") {
     description = "Reject direct production dependencies between backend modules."
     group = "verification"
-    doLast {
-        val scopes = listOf("api", "implementation", "compileOnly", "runtimeOnly")
-        val violations = subprojects
-            .filter { it.path.startsWith(":modules:") }
-            .flatMap { module ->
-                scopes.flatMap { scope ->
-                    module.configurations.findByName(scope)
-                        ?.dependencies
-                        ?.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
-                        ?.mapNotNull { dependency ->
-                            val target = dependency.path
-                            if (target.startsWith(":modules:") && target != module.path) {
-                                "${module.path} ${scope} -> ${target}"
-                            } else {
-                                null
-                            }
+    val scopes = listOf("api", "implementation", "compileOnly", "runtimeOnly")
+    val violations = subprojects
+        .filter { it.path.startsWith(":modules:") }
+        .flatMap { module ->
+            scopes.flatMap { scope ->
+                module.configurations.findByName(scope)
+                    ?.dependencies
+                    ?.withType(org.gradle.api.artifacts.ProjectDependency::class.java)
+                    ?.mapNotNull { dependency ->
+                        val target = dependency.path
+                        if (target.startsWith(":modules:") && target != module.path) {
+                            "${module.path} ${scope} -> ${target}"
+                        } else {
+                            null
                         }
-                        .orEmpty()
-                }
+                    }
+                    .orEmpty()
             }
-            .sorted()
-        if (violations.isNotEmpty()) {
+        }
+        .sorted()
+    inputs.property("violations", violations)
+    doLast {
+        val recordedViolations = inputs.properties["violations"] as List<*>
+        if (recordedViolations.isNotEmpty()) {
             throw GradleException(
                 "Backend modules must depend on libs/internal-api rather than other modules:\n"
-                    + violations.joinToString("\n")
+                    + recordedViolations.joinToString("\n")
             )
         }
     }
@@ -313,5 +339,29 @@ tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
         xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/semantic-chatbot/coverage.xml"))
         html.required.set(true)
         html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/semantic-chatbot/html"))
+    }
+}
+
+// Keep fast static checks first. Let Gradle schedule compilation, tests and
+// reports using their real dependencies, without global test-suite barriers.
+if (providers.gradleProperty("ciVerification").isPresent) {
+    val springTestCapacity = gradle.sharedServices.registerIfAbsent("ciSpringTestCapacity", CiSpringTestCapacity::class) {
+        maxParallelUsages.set(2)
+    }
+    allprojects {
+        tasks.withType<Test>().configureEach {
+            // App suites and explicit integration tasks start full Spring/DB fixtures.
+            if (project.path == ":app" || name != "test") usesService(springTestCapacity)
+        }
+    }
+    val staticChecks = allprojects.map { owner ->
+        owner.tasks.matching { it.name in setOf("spotlessCheck", "lumieLint", "verifyModuleProjectDependencies") }
+    }
+    allprojects {
+        tasks.withType<JavaCompile>().configureEach { mustRunAfter(staticChecks) }
+        tasks.withType<Test>().configureEach { mustRunAfter(staticChecks) }
+    }
+    listOf("checkLicensePreparation", "generateLicenseReport", "checkLicense").forEach { licenseTask ->
+        tasks.named(licenseTask) { mustRunAfter(staticChecks) }
     }
 }

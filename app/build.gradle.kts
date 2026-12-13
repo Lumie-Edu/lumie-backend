@@ -1,3 +1,5 @@
+import java.nio.file.Files
+
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
@@ -78,6 +80,7 @@ dependencies {
     testImplementation("io.cucumber:cucumber-spring:7.34.9")
     testImplementation("io.cucumber:cucumber-junit-platform-engine:7.34.9")
     testImplementation("org.junit.platform:junit-platform-suite")
+    testImplementation("org.junit.platform:junit-platform-launcher")
     testImplementation("org.testcontainers:minio")
     testImplementation(libs.minio)
     // Flyway Java API for the migration-chain integration test. Present at
@@ -136,6 +139,7 @@ tasks.register<Test>("semanticChatbotAcceptanceTest") {
 
 tasks.named<Test>("integrationTest") {
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
@@ -144,6 +148,7 @@ tasks.named<Test>("integrationTest") {
 tasks.named<Test>("test") {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
+    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
@@ -244,4 +249,12 @@ tasks.register<Exec>("snapshotOpenApi") {
         standardOutput = outputFile.outputStream()
     }
     doLast { logger.lifecycle("OpenAPI spec written to ${outputFile.path}") }
+}
+
+// Test-owned cleanup metrics use a stable public property rather than Gradle worker internals.
+tasks.withType<Test>().configureEach {
+    val cleanupReport = layout.buildDirectory.file("reports/context-cleanup/$name.jsonl")
+    systemProperty("lumie.test.contextCleanupReport", cleanupReport.get().asFile.absolutePath)
+    outputs.file(cleanupReport)
+    doFirst { Files.deleteIfExists(cleanupReport.get().asFile.toPath()) }
 }

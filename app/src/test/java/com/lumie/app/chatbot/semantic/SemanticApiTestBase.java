@@ -15,13 +15,14 @@ import org.testcontainers.containers.GenericContainer;
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 abstract class SemanticApiTestBase {
     static final String HMAC_SECRET = "semantic-acceptance-only-secret-32-bytes";
-    static final SemanticFixtureDatabase DATABASE = migratedDatabase();
+    static final SemanticFixtureDatabase DATABASE;
     static final GenericContainer<?> REDIS = AppDependencyContainers.redis();
     static final GenericContainer<?> RABBIT = AppDependencyContainers.rabbitMq();
 
     static {
-        REDIS.start();
-        RABBIT.start();
+        var services = org.testcontainers.lifecycle.Startables.deepStart(java.util.stream.Stream.of(REDIS, RABBIT));
+        DATABASE = migratedDatabase();
+        services.join();
     }
 
     private static SemanticFixtureDatabase migratedDatabase() {

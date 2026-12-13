@@ -43,9 +43,7 @@ public abstract class FullContextTestBase {
     static final GenericContainer<?> RABBITMQ = AppDependencyContainers.rabbitMq();
 
     static {
-        POSTGRES.start();
-        REDIS.start();
-        RABBITMQ.start();
+        org.testcontainers.lifecycle.Startables.deepStart(java.util.stream.Stream.of(POSTGRES, REDIS, RABBITMQ)).join();
     }
 
     @DynamicPropertySource
