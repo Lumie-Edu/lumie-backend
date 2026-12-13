@@ -160,6 +160,7 @@ def java_processes(identities, include_threads=False):
                 "test_task": label,
                 "role": "test" if label else "gradle-daemon" if "GradleDaemon" in args else "java",
                 "heap_flags": [a for a in args.split("\0") if a.startswith(("-Xmx", "-Xms"))],
+                "jit_flags": [a for a in args.split("\0") if a.startswith("-XX:TieredStopAtLevel=")],
             }
         result[identity] = {"cpu_seconds": (int(f[11]) + int(f[12])) / ticks,
                             "minor_faults": int(f[7]), "major_faults": int(f[9]),

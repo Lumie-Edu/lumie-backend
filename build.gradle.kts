@@ -123,6 +123,8 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        // CI test JVMs favor startup over long-running C2 optimization.
+        if (ciVerification) jvmArgs("-XX:TieredStopAtLevel=1")
         if (providers.environmentVariable("PROFILE_FULL_RUN").getOrElse("false").toBoolean()) {
             environment("LUMIE_CI_TEST_TASK", path)
         }
