@@ -38,6 +38,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 /** Code-only load lane. No provider calls or browser-latency claim. */
+@org.springframework.boot.test.context.SpringBootTest(classes = com.lumie.app.LumieApplication.class,
+        webEnvironment = org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Tag("integration")
 class SemanticChatbotLoadTest extends SemanticApiTestBase {
     private final ObjectMapper mapper;

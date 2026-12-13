@@ -47,7 +47,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("integration")
 @Testcontainers
 @Timeout(value = 180, unit = TimeUnit.SECONDS)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class FileStorageLifecycleIntegrationTest extends FullContextTestBase {
 
     private static final String BUCKET = "lumie-files";
@@ -63,10 +62,6 @@ class FileStorageLifecycleIntegrationTest extends FullContextTestBase {
 
     static {
         MINIO.start();
-        System.setProperty("lumie.test.minio.endpoint", MINIO.getS3URL());
-        System.setProperty("lumie.test.minio.external-endpoint", MINIO.getS3URL());
-        System.setProperty("lumie.test.minio.access-key", MINIO.getUserName());
-        System.setProperty("lumie.test.minio.secret-key", MINIO.getPassword());
     }
 
     @Autowired private MinioClient minioClient;
@@ -92,12 +87,12 @@ class FileStorageLifecycleIntegrationTest extends FullContextTestBase {
         assertThat(flyway.migrate().success).isTrue();
     }
 
-    @org.junit.jupiter.api.AfterAll
-    static void clearMinioProperties() {
-        System.clearProperty("lumie.test.minio.endpoint");
-        System.clearProperty("lumie.test.minio.external-endpoint");
-        System.clearProperty("lumie.test.minio.access-key");
-        System.clearProperty("lumie.test.minio.secret-key");
+    @org.springframework.test.context.DynamicPropertySource
+    static void minioProperties(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("minio.endpoint", MINIO::getS3URL);
+        registry.add("minio.external-endpoint", MINIO::getS3URL);
+        registry.add("minio.access-key", MINIO::getUserName);
+        registry.add("minio.secret-key", MINIO::getPassword);
     }
 
     @BeforeEach

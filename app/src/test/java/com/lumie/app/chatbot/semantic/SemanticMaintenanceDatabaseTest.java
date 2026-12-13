@@ -35,6 +35,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Domain services and lumie_app RLS are real; only autonomous scheduler entrypoints are paused. */
+@org.junit.jupiter.api.Tag("integration")
 class SemanticMaintenanceDatabaseTest extends SemanticApiTestBase {
     @MockitoBean private ChatbotOutboxPublisher publisher;
     @MockitoBean private ChatbotRetentionScheduler scheduler;

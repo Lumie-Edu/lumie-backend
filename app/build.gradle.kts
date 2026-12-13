@@ -99,6 +99,8 @@ tasks.bootJar {
     archiveFileName.set("lumie-backend.jar")
 }
 
+val ciVerification = providers.gradleProperty("ciVerification").isPresent
+
 // One isolated owning route for the semantic-v2 BDD/ATDD feature files.
 // The tag override is for incremental RED/GREEN work; the default retains every fake-model scenario.
 tasks.register<Test>("semanticChatbotAcceptanceTest") {
@@ -138,10 +140,16 @@ tasks.register<Test>("semanticChatbotAcceptanceTest") {
 }
 
 tasks.named<Test>("integrationTest") {
+    // Each fork owns isolated Spring contexts and Testcontainers fixtures.
+    if (ciVerification) maxParallelForks = 2
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
-    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
+    if (!ciVerification) {
+        filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
+    }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotLoadTest") }
-    filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
+    if (!ciVerification) {
+        filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
+    }
 }
 
 // This suite has one owning task with its matched Worker and tag policy.
@@ -153,7 +161,10 @@ tasks.named<Test>("test") {
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticHttpContractTest") }
 }
 tasks.named("check") {
-    dependsOn("semanticChatbotAcceptanceTest", "semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
+    dependsOn("semanticChatbotAcceptanceTest")
+    // CI runs HTTP and maintenance checks once in the shared integration JVM.
+    if (ciVerification) dependsOn("integrationTest")
+    else dependsOn("semanticMaintenanceIntegrationTest", "semanticHttpContractTest")
 }
 
 tasks.register<Test>("semanticChatbotLoadTest") {
