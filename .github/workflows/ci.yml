@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     env:
-      GRADLE_OPTS: -Dorg.gradle.workers.max=2
+      GRADLE_OPTS: -Dorg.gradle.workers.max=4
       JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
       TESTCONTAINERS_RYUK_DISABLED: "true"
       PROFILE_FULL_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_full_run || false }}
@@ -77,7 +77,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Restore Gradle state
+        id: gradle_cache
+        if: ${{ !cancelled() && steps.java.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-state-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gradle-state-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}-
+            gradle-state-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
 
       - name: Log in to Zot for integration fixtures
         id: registry
@@ -122,7 +135,7 @@ jobs:
           if [ "$PROFILE_FULL_RUN" = true ]; then
             profile_flags+=(--no-build-cache)
           fi
-          ./gradlew lumieLint verifyModuleProjectDependencies spotlessCheck checkLicense \
+          python3 scripts/lumie-lint/profile-ci-command.py build/reports/profile/static-resources.json ./gradlew lumieLint verifyModuleProjectDependencies spotlessCheck checkLicense \
             -PciVerification --no-configuration-cache --continue --console=plain "${profile_flags[@]}"
 
       - name: Run complete verification and package tested application
@@ -134,7 +147,7 @@ jobs:
           if [ "$PROFILE_FULL_RUN" = true ]; then
             profile_flags+=(--no-build-cache)
           fi
-          ./gradlew check :app:integrationTest jacocoTestCoverageVerification :app:bootJar \
+          python3 scripts/lumie-lint/profile-ci-command.py build/reports/profile/verification-resources.json ./gradlew check :app:integrationTest jacocoTestCoverageVerification :app:bootJar \
             -x checkLicense -x lumieLint -x verifyModuleProjectDependencies -x spotlessCheck -PciVerification \
             -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" \
             --configuration-cache --continue --console=plain "${profile_flags[@]}"
@@ -237,10 +250,21 @@ jobs:
           name: verification-reports
           path: |
             app/build/test-results/
+            app/build/reports/context-cleanup/
             modules/*/build/test-results/
             libs/*/build/test-results/
             **/build/reports/jacoco/
           retention-days: 7
+
+      - name: Save updated Gradle state
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.gradle_cache.outcome == 'success' && steps.java.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle_cache.outputs.cache-primary-key }}
 
       - name: Upload Gradle performance profiles
         if: always()

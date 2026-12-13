@@ -29,6 +29,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * the filter chain and permits {@code /v3/api-docs}).
  */
 @SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@org.junit.jupiter.api.extension.ExtendWith(com.lumie.app.TestContextShutdown.class)
 @AutoConfigureMockMvc
 public abstract class FullContextTestBase {
 
@@ -43,9 +44,7 @@ public abstract class FullContextTestBase {
     static final GenericContainer<?> RABBITMQ = AppDependencyContainers.rabbitMq();
 
     static {
-        POSTGRES.start();
-        REDIS.start();
-        RABBITMQ.start();
+        org.testcontainers.lifecycle.Startables.deepStart(java.util.stream.Stream.of(POSTGRES, REDIS, RABBITMQ)).join();
     }
 
     @DynamicPropertySource

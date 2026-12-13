@@ -1,3 +1,5 @@
+import java.nio.file.Files
+
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
@@ -246,4 +248,12 @@ tasks.register<Exec>("snapshotOpenApi") {
         standardOutput = outputFile.outputStream()
     }
     doLast { logger.lifecycle("OpenAPI spec written to ${outputFile.path}") }
+}
+
+// Test-owned cleanup metrics use a stable public property rather than Gradle worker internals.
+tasks.withType<Test>().configureEach {
+    val cleanupReport = layout.buildDirectory.file("reports/context-cleanup/$name.jsonl")
+    systemProperty("lumie.test.contextCleanupReport", cleanupReport.get().asFile.absolutePath)
+    outputs.file(cleanupReport)
+    doFirst { Files.deleteIfExists(cleanupReport.get().asFile.toPath()) }
 }
