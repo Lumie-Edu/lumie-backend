@@ -10,6 +10,11 @@ on:
       - develop
       - main
   workflow_dispatch:
+    inputs:
+      profile_full_run:
+        description: Measure full task execution with dependency cache retained and task output cache disabled
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +36,7 @@ jobs:
       GRADLE_OPTS: -Dorg.gradle.workers.max=2
       JAVA_TOOL_OPTIONS: -Xmx1536m -XX:MaxRAMPercentage=75.0
       TESTCONTAINERS_RYUK_DISABLED: "true"
+      PROFILE_FULL_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_full_run || false }}
     steps:
       - name: Checkout
         id: checkout
@@ -82,24 +88,56 @@ jobs:
           username: ${{ secrets.ZOT_USERNAME }}
           password: ${{ secrets.ZOT_PASSWORD }}
 
+      - name: Record profiling runner capacity
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_full_run }}
+        continue-on-error: true
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
+          capacity = {
+              "logical_cpus": os.cpu_count(),
+              "affinity_cpus": len(os.sched_getaffinity(0)),
+              "memory_total": memory["MemTotal"].strip(),
+              "memory_available": memory["MemAvailable"].strip(),
+              "gradle_opts": os.environ.get("GRADLE_OPTS"),
+              "java_tool_options": os.environ.get("JAVA_TOOL_OPTIONS"),
+          }
+          output = Path("build/reports/profile/runner.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(capacity, indent=2) + "\n")
+          print(output.read_text())
+          PYTHON
+
       - name: Run fast static and license checks
         id: quick_checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.java.outcome == 'success' }}
         continue-on-error: true
         run: |
           chmod +x ./gradlew
+          profile_flags=(--profile)
+          if [ "$PROFILE_FULL_RUN" = true ]; then
+            profile_flags+=(--no-build-cache)
+          fi
           ./gradlew lumieLint verifyModuleProjectDependencies spotlessCheck checkLicense \
-            -PciVerification --no-configuration-cache --continue --console=plain
+            -PciVerification --no-configuration-cache --continue --console=plain "${profile_flags[@]}"
 
       - name: Run complete verification and package tested application
         id: verification
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.java.outcome == 'success' }}
         continue-on-error: true
         run: |
+          profile_flags=(--profile)
+          if [ "$PROFILE_FULL_RUN" = true ]; then
+            profile_flags+=(--no-build-cache)
+          fi
           ./gradlew check :app:integrationTest jacocoTestCoverageVerification :app:bootJar \
             -x checkLicense -x lumieLint -x verifyModuleProjectDependencies -x spotlessCheck -PciVerification \
             -PsemanticWorkerRoot="$GITHUB_WORKSPACE/.contract-worker" \
-            --configuration-cache --continue --console=plain
+            --configuration-cache --continue --console=plain "${profile_flags[@]}"
 
       - name: Check coverage verification tooling
         id: coverage_tooling
@@ -202,6 +240,14 @@ jobs:
             modules/*/build/test-results/
             libs/*/build/test-results/
             **/build/reports/jacoco/
+          retention-days: 7
+
+      - name: Upload Gradle performance profiles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-profiles
+          path: build/reports/profile/
           retention-days: 7
 
   build-push:
