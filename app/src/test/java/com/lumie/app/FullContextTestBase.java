@@ -29,7 +29,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * the filter chain and permits {@code /v3/api-docs}).
  */
 @SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@org.junit.jupiter.api.extension.ExtendWith(com.lumie.app.TestContextShutdown.class)
 @AutoConfigureMockMvc
 public abstract class FullContextTestBase {
 

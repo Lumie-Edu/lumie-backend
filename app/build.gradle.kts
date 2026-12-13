@@ -80,6 +80,7 @@ dependencies {
     testImplementation("io.cucumber:cucumber-spring:7.34.9")
     testImplementation("io.cucumber:cucumber-junit-platform-engine:7.34.9")
     testImplementation("org.junit.platform:junit-platform-suite")
+    testImplementation("org.junit.platform:junit-platform-launcher")
     testImplementation("org.testcontainers:minio")
     testImplementation(libs.minio)
     // Flyway Java API for the migration-chain integration test. Present at

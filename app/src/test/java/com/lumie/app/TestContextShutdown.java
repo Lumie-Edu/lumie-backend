@@ -6,21 +6,24 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import org.junit.jupiter.api.extension.BeforeAllCallback;
-import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.platform.launcher.LauncherSession;
+import org.junit.platform.launcher.LauncherSessionListener;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.test.annotation.DirtiesContext.HierarchyMode;
 import org.springframework.test.context.TestContext;
 import org.springframework.test.context.TestExecutionListener;
 
-/** Retain shared contexts during an engine run, then close before container shutdown. */
-public final class TestContextShutdown implements TestExecutionListener, BeforeAllCallback {
+/** Retain contexts across every engine/Suite, then close at the outermost launcher session end. */
+public final class TestContextShutdown implements TestExecutionListener, LauncherSessionListener {
     private static final Set<TestContext> SHARED_CONTEXTS = ConcurrentHashMap.newKeySet();
+    private static final AtomicInteger SHARED_SESSIONS = new AtomicInteger();
     private final Set<TestContext> contexts;
+    private final AtomicInteger sessions;
     private final boolean recordMetrics;
 
-    public TestContextShutdown() { this.contexts = SHARED_CONTEXTS; this.recordMetrics = true; }
+    public TestContextShutdown() { this.contexts = SHARED_CONTEXTS; this.sessions = SHARED_SESSIONS; this.recordMetrics = true; }
 
-    TestContextShutdown(Set<TestContext> contexts) { this.contexts = contexts; this.recordMetrics = false; }
+    TestContextShutdown(Set<TestContext> contexts) { this.contexts = contexts; this.sessions = new AtomicInteger(); this.recordMetrics = false; }
 
     @Override
     public void afterTestClass(TestContext testContext) {
@@ -28,14 +31,12 @@ public final class TestContextShutdown implements TestExecutionListener, BeforeA
     }
 
     @Override
-    public void beforeAll(ExtensionContext context) {
-        context.getRoot().getStore(ExtensionContext.Namespace.create(TestContextShutdown.class))
-                .getOrComputeIfAbsent("cleanup", key -> (ExtensionContext.Store.CloseableResource) this::closeContexts,
-                        ExtensionContext.Store.CloseableResource.class);
-    }
+    public void launcherSessionOpened(LauncherSession session) { sessions.incrementAndGet(); }
 
-    /** Cucumber runs outside the Jupiter extension lifecycle. */
-    public static void closeRemainingContexts() { new TestContextShutdown().closeContexts(); }
+    @Override
+    public void launcherSessionClosed(LauncherSession session) {
+        if (sessions.updateAndGet(count -> Math.max(0, count - 1)) == 0) closeContexts();
+    }
 
     void closeContexts() {
         long started = System.nanoTime();

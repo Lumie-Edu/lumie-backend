@@ -26,11 +26,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /** Incremental real-API bindings. Unimplemented scenarios remain Undefined, never skipped. */
 public class SemanticChatbotSteps {
-    @io.cucumber.java.AfterAll
-    public static void closeSpringContextsAfterFeatures() {
-        com.lumie.app.TestContextShutdown.closeRemainingContexts();
-    }
-
     private final MockMvc mvc;
     private final ObjectMapper mapper;
     private final AuthSessionService authentication;

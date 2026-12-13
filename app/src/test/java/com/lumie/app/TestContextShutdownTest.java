@@ -25,10 +25,10 @@ class TestContextShutdownTest {
             listener.afterTestClass(second);
             assertThat(application.isActive()).isTrue();
             assertThat(closed).hasValue(0);
-            listener.closeContexts();
+            listener.launcherSessionClosed(null);
             assertThat(application.isActive()).isFalse();
             assertThat(closed).hasValue(1);
-            listener.closeContexts();
+            listener.launcherSessionClosed(null);
             assertThat(closed).hasValue(1);
         } finally {
             application.close();
@@ -48,17 +48,35 @@ class TestContextShutdownTest {
         var listener = new TestContextShutdown(new HashSet<>());
         TestContext context = mock(TestContext.class);
         listener.afterTestClass(context);
-        listener.closeContexts();
+        listener.launcherSessionClosed(null);
         verify(context, never()).getApplicationContext();
         verify(context, never()).markApplicationContextDirty(any());
     }
 
     @Test
-    void cleanupIsRegisteredWithSpringAndTheJupiterBase() {
+    void nestedSuitesDoNotCloseTheOuterSessionContext() throws Exception {
+        var application = new GenericApplicationContext();
+        application.refresh();
+        var listener = new TestContextShutdown(new HashSet<>());
+        try {
+            listener.launcherSessionOpened(null);
+            listener.launcherSessionOpened(null);
+            listener.afterTestClass(testContext(application));
+            listener.launcherSessionClosed(null);
+            assertThat(application.isActive()).isTrue();
+            listener.launcherSessionClosed(null);
+            assertThat(application.isActive()).isFalse();
+        } finally {
+            application.close();
+        }
+    }
+
+    @Test
+    void cleanupIsRegisteredWithSpringAndTheLauncherSession() {
         assertThat(org.springframework.core.io.support.SpringFactoriesLoader.loadFactoryNames(
                 org.springframework.test.context.TestExecutionListener.class, getClass().getClassLoader()))
                 .contains(TestContextShutdown.class.getName());
-        assertThat(FullContextTestBase.class.getAnnotation(org.junit.jupiter.api.extension.ExtendWith.class).value())
-                .contains(TestContextShutdown.class);
+        assertThat(java.util.ServiceLoader.load(org.junit.platform.launcher.LauncherSessionListener.class).stream()
+                .anyMatch(provider -> provider.type() == TestContextShutdown.class)).isTrue();
     }
 }

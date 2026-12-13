@@ -43,11 +43,6 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 public class StaffApiAuthorizationSteps {
-    @io.cucumber.java.AfterAll
-    public static void closeSpringContextsAfterFeatures() {
-        com.lumie.app.TestContextShutdown.closeRemainingContexts();
-    }
-
 
     // lint: allow B-no-field-injection -- Cucumber Spring injects scenario glue fields.
     @Autowired

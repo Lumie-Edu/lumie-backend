@@ -6,6 +6,8 @@ import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
+abstract class CiSpringTestCapacity : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>
+
 plugins {
     java
     jacoco
@@ -343,6 +345,15 @@ tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
 // Keep fast static checks first. Let Gradle schedule compilation, tests and
 // reports using their real dependencies, without global test-suite barriers.
 if (providers.gradleProperty("ciVerification").isPresent) {
+    val springTestCapacity = gradle.sharedServices.registerIfAbsent("ciSpringTestCapacity", CiSpringTestCapacity::class) {
+        maxParallelUsages.set(2)
+    }
+    allprojects {
+        tasks.withType<Test>().configureEach {
+            // App suites and explicit integration tasks start full Spring/DB fixtures.
+            if (project.path == ":app" || name != "test") usesService(springTestCapacity)
+        }
+    }
     val staticChecks = allprojects.map { owner ->
         owner.tasks.matching { it.name in setOf("spotlessCheck", "lumieLint", "verifyModuleProjectDependencies") }
     }

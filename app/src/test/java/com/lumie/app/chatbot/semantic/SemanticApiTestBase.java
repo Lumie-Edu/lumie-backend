@@ -11,7 +11,6 @@ import org.testcontainers.containers.GenericContainer;
 
 /** Real domain services, migrations, restricted pools, authentication and internal HMAC. */
 @SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@org.junit.jupiter.api.extension.ExtendWith(com.lumie.app.TestContextShutdown.class)
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 abstract class SemanticApiTestBase {
