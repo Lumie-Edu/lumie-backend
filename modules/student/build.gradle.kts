@@ -21,3 +21,9 @@ dependencies {
 
     testRuntimeOnly("org.postgresql:postgresql")
 }
+
+// Cached Spring contexts own their containers. External Ryuk cleanup waits for
+// JVM exit; the disabled-Ryuk JVM hook can race Spring's destruction callbacks.
+tasks.withType<Test>().configureEach {
+    environment("TESTCONTAINERS_RYUK_DISABLED", "false")
+}
