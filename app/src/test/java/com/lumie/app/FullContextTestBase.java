@@ -28,7 +28,13 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * autoconfig is excluded (the app's own {@code @EnableWebSecurity SecurityConfig} provides
  * the filter chain and permits {@code /v3/api-docs}).
  */
-@SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@SpringBootTest(classes = LumieApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK,
+        properties = {
+                "minio.endpoint=http://localhost:9000",
+                "minio.external-endpoint=http://localhost:9000",
+                "minio.access-key=test",
+                "minio.secret-key=test"
+        })
 @AutoConfigureMockMvc
 public abstract class FullContextTestBase {
 
@@ -96,10 +102,5 @@ public abstract class FullContextTestBase {
         registry.add("telegram.bot-token", () -> "test-token");
         registry.add("paddle.api-key", () -> "test-key");
         registry.add("paddle.webhook-secret", () -> "test-secret");
-        registry.add("minio.endpoint", () -> System.getProperty("lumie.test.minio.endpoint", "http://localhost:9000"));
-        registry.add("minio.external-endpoint", () -> System.getProperty(
-                "lumie.test.minio.external-endpoint", "http://localhost:9000"));
-        registry.add("minio.access-key", () -> System.getProperty("lumie.test.minio.access-key", "test"));
-        registry.add("minio.secret-key", () -> System.getProperty("lumie.test.minio.secret-key", "test"));
     }
 }

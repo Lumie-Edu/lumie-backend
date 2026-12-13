@@ -144,7 +144,7 @@ subprojects {
         }
         dependsOn(tasks.named("testClasses"))
         useJUnitPlatform { includeTags("integration") }
-        shouldRunAfter("test")
+        if (!ciVerification) shouldRunAfter("test")
     }
 
     if (childProjects.isEmpty()) {
@@ -189,8 +189,8 @@ subprojects {
             executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
         }
         if (ciVerification && path == ":app:jacocoTestReport") {
-            dependsOn("semanticMaintenanceIntegrationTest")
-            executionData(layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"))
+            dependsOn("integrationTest")
+            executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
         }
         reports {
             xml.required.set(true)
@@ -206,7 +206,7 @@ subprojects {
         if (ciVerification) {
             dependsOn(tasks.named("jacocoTestReport"))
             if (ciIntegrationModule) executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
-            if (project.path == ":app") executionData(layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"))
+            if (project.path == ":app") executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
         }
         violationRules {
             rule {
@@ -326,13 +326,17 @@ tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
     // Include the real app unit/contract producer tests as well as domain suites.
     val unitOwners = owners
     dependsOn(unitOwners.map { "$it:test" })
-    dependsOn(":app:semanticChatbotAcceptanceTest", ":app:semanticMaintenanceIntegrationTest", ":app:semanticHttpContractTest")
+    val ciVerification = providers.gradleProperty("ciVerification").isPresent
+    dependsOn(":app:semanticChatbotAcceptanceTest")
+    if (ciVerification) dependsOn(":app:integrationTest")
+    else dependsOn(":app:semanticMaintenanceIntegrationTest", ":app:semanticHttpContractTest")
     val mainSources = owners.map { project(it).extensions.getByType<SourceSetContainer>().named("main") }
     classDirectories.from(mainSources.map { it.get().output.classesDirs })
     sourceDirectories.from(mainSources.map { it.get().allJava.srcDirs })
     executionData.from(unitOwners.map { project(it).layout.buildDirectory.file("jacoco/test.exec") })
-    executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticChatbotAcceptanceTest.exec"),
-        project(":app").layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"),
+    executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticChatbotAcceptanceTest.exec"))
+    if (ciVerification) executionData.from(project(":app").layout.buildDirectory.file("jacoco/integrationTest.exec"))
+    else executionData.from(project(":app").layout.buildDirectory.file("jacoco/semanticMaintenanceIntegrationTest.exec"),
         project(":app").layout.buildDirectory.file("jacoco/semanticHttpContractTest.exec"))
     reports {
         xml.required.set(true)
