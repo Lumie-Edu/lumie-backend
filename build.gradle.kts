@@ -123,6 +123,9 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        if (providers.environmentVariable("PROFILE_FULL_RUN").getOrElse("false").toBoolean()) {
+            environment("LUMIE_CI_TEST_TASK", path)
+        }
         useJUnitPlatform {
             if (!runIntegration && name == "test") {
                 excludeTags("integration")

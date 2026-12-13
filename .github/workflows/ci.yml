@@ -105,25 +105,10 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_full_run }}
         continue-on-error: true
         run: |
-          python3 - <<'PYTHON'
-          import json
-          import os
-          from pathlib import Path
-
-          memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
-          capacity = {
-              "logical_cpus": os.cpu_count(),
-              "affinity_cpus": len(os.sched_getaffinity(0)),
-              "memory_total": memory["MemTotal"].strip(),
-              "memory_available": memory["MemAvailable"].strip(),
-              "gradle_opts": os.environ.get("GRADLE_OPTS"),
-              "java_tool_options": os.environ.get("JAVA_TOOL_OPTIONS"),
-          }
-          output = Path("build/reports/profile/runner.json")
-          output.parent.mkdir(parents=True, exist_ok=True)
-          output.write_text(json.dumps(capacity, indent=2) + "\n")
-          print(output.read_text())
-          PYTHON
+          mkdir -p build/reports/profile
+          export JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Xlog:gc*,safepoint,os+cpu=info,os+container=debug:file=$GITHUB_WORKSPACE/build/reports/profile/jvm-%p.log:time,uptime,level,tags:filecount=0"
+          printf '%s\n' "JAVA_TOOL_OPTIONS=$JAVA_TOOL_OPTIONS" >> "$GITHUB_ENV"
+          python3 scripts/lumie-lint/profile-ci-command.py --runner build/reports/profile/runner.json
 
       - name: Run fast static and license checks
         id: quick_checks
