@@ -355,7 +355,7 @@ tasks.register<JacocoReport>("semanticChatbotCoverageReport") {
 // reports using their real dependencies, without global test-suite barriers.
 if (providers.gradleProperty("ciVerification").isPresent) {
     val springTestCapacity = gradle.sharedServices.registerIfAbsent("ciSpringTestCapacity", CiSpringTestCapacity::class) {
-        maxParallelUsages.set(2)
+        maxParallelUsages.set(3)
     }
     allprojects {
         tasks.withType<Test>().configureEach {
