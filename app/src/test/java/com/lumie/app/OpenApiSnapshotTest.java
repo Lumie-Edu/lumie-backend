@@ -84,6 +84,16 @@ class OpenApiSnapshotTest extends FullContextTestBase {
     }
 
     @Test
+    void goldenReviewImportSchemaRejectsAnEmptyBatch() throws Exception {
+        var raw = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var items = MAPPER.readTree(raw).path("components").path("schemas")
+                .path("ImportOmrQualityReviewsRequest").path("properties").path("items");
+        assertThat(items.path("minItems").asInt()).isEqualTo(1);
+        assertThat(items.path("maxItems").asInt()).isEqualTo(6000);
+    }
+
+    @Test
     @DisplayName("ATDD-US1-003:example-001 shared contract drift blocks integration")
     void specMatchesCommittedSnapshot() throws Exception {
         final String raw = mockMvc.perform(get("/v3/api-docs"))

@@ -5136,7 +5136,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "examId", "examName", "imageIndex", "reviewedAt", "status", "submittedAt", "submissionId" ],
+        "required" : [ "examId", "examName", "imageIndex", "reviewedAt", "status", "submissionId", "submittedAt" ],
         "type" : "object"
       },
       "OmrReconciliationQueueItemResponse" : {
