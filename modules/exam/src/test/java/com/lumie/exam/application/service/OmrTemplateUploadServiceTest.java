@@ -28,7 +28,7 @@ class OmrTemplateUploadServiceTest {
     }
 
     @Test
-    void storesBlankImageAndStartsAnExamScopedJob() throws Exception {
+    void storesBlankImageAndStartsALibraryScopedJob() throws Exception {
         TenantContextHolder.setTenant("academy-a");
         var storage = mock(OmrStoragePort.class);
         var tx = mock(OmrTemplateService.Tx.class);
@@ -37,7 +37,7 @@ class OmrTemplateUploadServiceTest {
         var service = new OmrTemplateService(storage, tx);
         var result = service.uploadLibraryForm(42L, blankPng(), "request-1");
         assertThat(result.jobId()).isEqualTo(11L);
-        verify(tx).requireExam(42L);
+        verify(tx).requireLibraryForm(42L);
         verify(storage).putObject(anyString(), any(byte[].class), eq("image/png"));
     }
 
@@ -100,7 +100,6 @@ class OmrTemplateUploadServiceTest {
 
     @Test
     void replayedLibraryRequestChecksDigestAndDoesNotQueueAnotherAnalysis() {
-        var exams = mock(com.lumie.exam.application.port.out.ExamPersistencePort.class);
         var registrations = mock(com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort.class);
         var jobs = mock(com.lumie.exam.application.port.out.OmrTemplateAnalysisJobPersistencePort.class);
         var events = mock(org.springframework.context.ApplicationEventPublisher.class);

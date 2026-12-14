@@ -47,7 +47,7 @@ class StaffRouteMatrixTest extends FullContextTestBase {
                     continue;
                 }
                 for (RequestMethod method : methods) {
-                    String route = method.name() + " " + path;
+                    String route = method.name() + " " + path.replaceAll("\\{([^{}:]+):[^{}]+}", "{$1}");
                     if (isApiRoute(path)) live.add(route);
                     if (policy(path, handler) == null) {
                         unclassified.add(route + " -> " + handler);

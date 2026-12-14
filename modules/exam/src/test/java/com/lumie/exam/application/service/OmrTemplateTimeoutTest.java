@@ -29,6 +29,7 @@ class OmrTemplateTimeoutTest {
         var registration = OmrTemplateRegistration.create(mock(Exam.class));
         long generation = registration.beginAnalysis("old", "a".repeat(64));
         var job = OmrTemplateAnalysisJob.create(registration, "academy", generation, "old", "a".repeat(64), "key");
+        registration.failAnalysis(generation, "a".repeat(64));
         registration.beginAnalysis("new", "b".repeat(64));
         var jobs = mock(OmrTemplateAnalysisJobPersistencePort.class);
         Instant cutoff = Instant.now();

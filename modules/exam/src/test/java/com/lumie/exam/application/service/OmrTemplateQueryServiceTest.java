@@ -2,7 +2,6 @@ package com.lumie.exam.application.service;
 
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.application.port.out.OmrStoragePort;
-import com.lumie.exam.application.port.out.OmrTemplateAnalysisJobPersistencePort;
 import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.domain.entity.Exam;
 import com.lumie.exam.domain.entity.OmrTemplateRegistration;

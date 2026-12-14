@@ -105,7 +105,10 @@ public class OmrRegistrationSteps {
                     cells.removeIf(cell -> Integer.valueOf(8).equals(cell.column()) && "9".equals(cell.value()));
             default -> throw new IllegalArgumentException(area);
         }
-        registration.updateDraft(new OmrTemplateDocument(100, 100, cells, sourceColumns, null));
+        registration = OmrTemplateRegistration.createLibraryForm("수학 OMR");
+        long generation = registration.beginAnalysis("original", ORIGINAL_DIGEST);
+        registration.completeAnalysis(generation, ORIGINAL_DIGEST,
+                new OmrTemplateDocument(100, 100, cells, sourceColumns, null));
         var columns = selected;
         assertThatThrownBy(() -> registration.confirm(columns)).isInstanceOf(BusinessException.class);
         assertThat(registration.getStatus()).isEqualTo("DRAFT");

@@ -152,72 +152,22 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
     com.lumie.exam.application.service.OmrTemplateCallbackProcessor templateCallbacks;
 
     @Test
-    void blankOmrUploadCallbackEditAndConfirmRemainTenantScoped() throws Exception {
-        Instant now = Instant.now();
+    void removedExamScopedOmrWriteRoutesStayUnavailable() throws Exception {
+        var now = Instant.now();
         given(authQueryService.findActiveSession("template-session")).willReturn(Optional.of(new AuthSession(
                 "template-session", 901L, "Owner", "tenant-one", 1L, Role.OWNER, "test",
                 DeviceCategory.UNKNOWN, now, now.plusSeconds(3600))));
-        given(omrStoragePort.getPresignedUrl(anyString())).willReturn("https://storage.example.invalid/blank");
-        var buffer = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(100, 100,
-                java.awt.image.BufferedImage.TYPE_INT_RGB), "png", buffer);
-        byte[] image = buffer.toByteArray();
-        given(omrStoragePort.getObject(anyString())).willReturn(image);
-        given(fileStoragePort.getObject(anyString())).willAnswer(invocation -> new java.io.ByteArrayInputStream(image));
-        var upload = new org.springframework.mock.web.MockMultipartFile("image", "blank.png", "image/png", image);
-        String body = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
-                        "/v1/exams/{examId}/omr-template/analyses", 990201L).file(upload)
+        var session = new Cookie(sessionConfig.getCookieName(), "template-session");
+        var upload = new org.springframework.mock.web.MockMultipartFile("image", "blank.png", "image/png", new byte[]{1});
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                "/v1/exams/990201/omr-template/analyses").file(upload)
                 .header("Host", "localhost").header("Origin", "http://localhost")
-                .header("Idempotency-Key", "template-integration-1")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
-                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
-        long jobId = objectMapper.readTree(body).path("jobId").asLong();
-        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(image));
-        var cells = new java.util.ArrayList<com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell>();
-        for (int column = 1; column <= 8; column++) for (int digit = 0; digit < 10; digit++) cells.add(
-                new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("phone", column * 10, 20 + digit, Integer.toString(digit), null, column, null));
-        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 20, 50, "1", 1, null, null));
-        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "2", 1, null, null));
-        var draft = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null, cells);
-        var callback = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback(jobId, 990201L,
-                "tenant-one", digest, 1, true, draft, null);
-        TenantContextHolder.withinContext("tenant-one", 1L, (Runnable) () -> assertThat(templateCallbacks.process(callback)).isTrue());
-        String draftResponse = mockMvc.perform(get("/v1/exams/{examId}/omr-template", 990201L)
-                .header("Host", "localhost").cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        JsonNode draftJson = objectMapper.readTree(draftResponse);
-        long version = draftJson.path("version").asLong();
-        String document = draftJson.path("draftDocument").toString();
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/v1/exams/{examId}/omr-template/draft", 990201L)
-                .header("Host", "localhost").header("Origin", "http://localhost")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":" + version + ",\"document\":" + document + "}")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "template-session"))).andExpect(status().isNoContent());
-        String updatedResponse = mockMvc.perform(get("/v1/exams/{examId}/omr-template", 990201L)
-                .header("Host", "localhost").cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        long updatedVersion = objectMapper.readTree(updatedResponse).path("version").asLong();
-        mockMvc.perform(post("/v1/exams/{examId}/omr-template/confirm", 990201L)
-                .header("Host", "localhost").header("Origin", "http://localhost").header("Idempotency-Key", "template-confirm-1")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":" + updatedVersion + ",\"document\":" + document + ",\"phoneColumns\":[1,2,3,4,5,6,7,8]}")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "template-session"))).andExpect(status().isNoContent());
-        String confirmed = mockMvc.perform(get("/v1/exams/{examId}/omr-template", 990201L)
-                .header("Host", "localhost").cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(objectMapper.readTree(confirmed).path("status").asText()).isEqualTo("CONFIRMED");
-        String imagePath = objectMapper.readTree(confirmed).path("confirmedImageUrl").asText();
-        assertThat(imagePath).startsWith("/v1/files/").endsWith("/download");
-        byte[] fetchedImage = mockMvc.perform(get(imagePath).header("Host", "localhost")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
-        assertThat(fetchedImage).isEqualTo(image);
-        given(authQueryService.findActiveSession("template-other")).willReturn(Optional.of(new AuthSession(
-                "template-other", 902L, "Other", "tenant-two", 2L, Role.OWNER, "test",
-                DeviceCategory.UNKNOWN, now, now.plusSeconds(3600))));
-        mockMvc.perform(get(imagePath).header("Host", "localhost")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "template-other")))
+                .header("Idempotency-Key", "removed-upload").cookie(session))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/v1/exams/{examId}/omr-template", 990202L)
-                .header("Host", "localhost").cookie(new Cookie(sessionConfig.getCookieName(), "template-session")))
+        mockMvc.perform(post("/v1/exams/990201/omr-template/confirm")
+                .header("Host", "localhost").header("Origin", "http://localhost")
+                .header("Idempotency-Key", "removed-confirm").cookie(session)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
 

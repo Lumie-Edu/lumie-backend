@@ -28,11 +28,11 @@ class OmrFormLibraryServiceTest {
     private final OmrFormLibraryService service = new OmrFormLibraryService(forms, exams, examPersistence);
 
     @Test
-    void staleVersionPreventsEditingConfirmingAndCreatingAnExam() {
+    void staleVersionPreventsDeletingConfirmingAndCreatingAnExam() {
         var form = confirmedForm();
         when(forms.lockLibraryForm(7L)).thenReturn(Optional.of(form));
 
-        assertThatThrownBy(() -> service.edit(7L, 3L))
+        assertThatThrownBy(() -> service.delete(7L, 3L))
                 .isInstanceOfSatisfying(BusinessException.class,
                         error -> assertThat(error.getErrorCode()).isEqualTo(CommonErrorCode.OPTIMISTIC_LOCK_CONFLICT));
         assertThatThrownBy(() -> service.confirm(7L, 3L, form.getConfirmedDocument(), List.of()))
@@ -46,19 +46,14 @@ class OmrFormLibraryServiceTest {
     }
 
     @Test
-    void confirmedImageSurvivesRejectedReplacementAndAnExplicitEdit() {
+    void confirmedFormRejectsReanalysisAndKeepsItsOriginalImage() {
         var form = confirmedForm();
         when(forms.findLibraryForm(7L)).thenReturn(Optional.of(form));
-        when(forms.lockLibraryForm(7L)).thenReturn(Optional.of(form));
         var original = form.getConfirmedDocument();
-        form.beginAnalysis("replacement.png", "b".repeat(64));
-        form.failAnalysis(2, "b".repeat(64));
+        assertThatThrownBy(() -> form.beginAnalysis("replacement.png", "b".repeat(64)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ExamErrorCode.OMR_FORM_IMMUTABLE));
         assertThat(service.imageKey(7L, true)).isEqualTo("original.png");
-        assertThat(service.imageKey(7L, false)).isEqualTo("replacement.png");
-
-        service.edit(7L, 4L);
-        service.saveDraft(7L, 4L, original);
-        assertThat(service.detail(7L).draftDocument()).isEqualTo(original);
         assertThat(service.detail(7L).confirmedDocument()).isEqualTo(original);
     }
 
