@@ -30,6 +30,8 @@ public enum ExamErrorCode implements ErrorCode {
     DUPLICATE_RESULT("EXAM_201", "해당 학생의 시험 결과가 이미 등록되어 있습니다.", 409),
     DUPLICATE_QUESTION_TYPE("EXAM_202", "이미 등록된 시험 문제 유형입니다.", 409),
     EXAM_HAS_ACTIVE_OMR_JOB("EXAM_203", "OMR 채점 중에는 시험을 삭제할 수 없습니다.", 409),
+    OMR_FORM_IN_USE("EXAM_204", "시험에서 사용 중인 OMR 양식은 삭제할 수 없습니다.", 409),
+    OMR_FORM_IMMUTABLE("EXAM_205", "확정된 OMR 양식은 수정할 수 없습니다.", 409),
     INACTIVE_STUDENT_PHONE(
             StudentPhoneConflict.INACTIVE_STUDENT_PHONE.code(),
             StudentPhoneConflict.INACTIVE_STUDENT_PHONE.message(),

@@ -1,6 +1,8 @@
 package com.lumie.exam.adapter.out.messaging;
 
 import com.lumie.exam.application.dto.message.OmrGradingImageMessage;
+import com.lumie.exam.application.dto.message.OmrTemplateAnalysisMessage;
+import com.lumie.exam.application.event.OmrTemplateAnalysisRequestedEvent;
 import com.lumie.exam.application.dto.message.ReportBatchGenerationMessage;
 import com.lumie.exam.application.event.OmrGradingRequestedEvent;
 import com.lumie.exam.application.event.ReportBatchGenerationRequestedEvent;
@@ -74,6 +76,14 @@ public class JobRequestForwarder {
                     e);
             throw e;
         }
+    }
+
+    @ApplicationModuleListener
+    public void onOmrTemplateAnalysisRequested(OmrTemplateAnalysisRequestedEvent event) {
+        var message = new OmrTemplateAnalysisMessage(event.jobId(), event.examId(), event.tenantSlug(),
+                event.sourceDigest(), 1);
+        rabbitTemplate.convertAndSend(RabbitMqConstants.LUMIE_COMMANDS_EXCHANGE,
+                RabbitMqConstants.OMR_TEMPLATE_REQUEST_ROUTING_KEY, message);
     }
 
     @ApplicationModuleListener

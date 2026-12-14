@@ -8,6 +8,12 @@ import java.util.UUID;
  */
 public interface FileService {
 
+    /** Locate metadata for a tenant-scoped, already stored blank OMR template. */
+    java.util.Optional<UUID> findOmrTemplateFileId(Long examId, String objectKey);
+
+    /** Register an already stored blank OMR. Caller serializes concurrent registration for the exam. */
+    UUID registerOmrTemplateFile(Long examId, String objectKey, String contentType, long size);
+
     /** Validates and copies tmp objects outside the caller's DB transaction. */
     List<PreparedTemporaryFile> prepareTemporaryFiles(String entityType, List<TemporaryAttachment> attachments);
 

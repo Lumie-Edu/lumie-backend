@@ -19,6 +19,12 @@ public final class RabbitMqConstants {
     public static final String GRADING_OMR_REQUEST_ROUTING_KEY = "grading.omr.request";
     public static final String GRADING_OMR_CALLBACK_ROUTING_KEY = "grading.omr.callback";
 
+    // Blank OMR template analysis uses separate queues from student grading.
+    public static final String OMR_TEMPLATE_REQUEST_QUEUE = "grading.omr-template-request";
+    public static final String OMR_TEMPLATE_CALLBACK_QUEUE = "grading.omr-template-callback";
+    public static final String OMR_TEMPLATE_REQUEST_ROUTING_KEY = "grading.omr-template.request";
+    public static final String OMR_TEMPLATE_CALLBACK_ROUTING_KEY = "grading.omr-template.callback";
+
     // Queues - Report
     public static final String REPORT_REQUEST_QUEUE = "report.generation-request";
     public static final String REPORT_REQUEST_DLQ = "report.generation-request.dlq";

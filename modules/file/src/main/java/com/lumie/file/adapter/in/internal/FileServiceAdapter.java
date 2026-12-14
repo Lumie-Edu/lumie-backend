@@ -47,6 +47,34 @@ public class FileServiceAdapter implements FileService {
     private final UploadSessionService uploadSessionService;
     private final UploadSessionStateService uploadSessionStateService;
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> findOmrTemplateFileId(Long examId, String objectKey) {
+        return fileMetadataRepository.findByEntityTypeAndEntityId(EntityType.OMR, examId).stream()
+                .filter(file -> file.isReady() && Objects.equals(file.getObjectKey(), objectKey))
+                .map(FileMetadata::getId).findFirst();
+    }
+
+    @Override
+    @Transactional
+    public UUID registerOmrTemplateFile(Long examId, String objectKey, String contentType, long size) {
+        String tenant = com.lumie.common.tenant.TenantContextHolder.toStorageTenantId(
+                com.lumie.common.tenant.TenantContextHolder.getRequiredTenant());
+        if (examId == null || examId < 1 || objectKey == null
+                || !objectKey.startsWith(tenant + "/omr/templates/" + examId + "/")
+                || !("image/png".equals(contentType) || "image/jpeg".equals(contentType))
+                || size < 1 || size > 5 * 1024 * 1024) {
+            throw new BusinessException(FileErrorCode.INVALID_FILE_DATA);
+        }
+        return findOmrTemplateFileId(examId, objectKey).orElseGet(() -> {
+            var file = FileMetadata.create(EntityType.OMR, examId,
+                    "image/png".equals(contentType) ? "image.png" : "image.jpg",
+                    contentType, size, objectKey, null);
+            file.markReady();
+            return fileMetadataRepository.save(file).getId();
+        });
+    }
+
     /** Compatibility constructor for isolated legacy adapter fixtures. */
     public FileServiceAdapter(FileMetadataPersistencePort fileMetadataRepository, StoragePort storagePort,
                               FileStorageOperationPersistencePort operationPersistencePort) {
