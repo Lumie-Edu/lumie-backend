@@ -2,6 +2,7 @@ package com.lumie.exam.adapter.out.persistence;
 
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
+import com.lumie.exam.domain.vo.OmrQualityReviewStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +36,21 @@ public interface OmrSubmissionJpaRepository extends JpaRepository<OmrSubmission,
     @EntityGraph(attributePaths = "exam")
     Page<OmrSubmission> findByExamIdAndReconciliationStatusIn(
             Long examId, List<OmrReconciliationStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = "exam")
+    @Query("""
+            select submission from OmrSubmission submission
+            where submission.gradingStatus = com.lumie.exam.domain.vo.OmrGradingStatus.SUCCEEDED
+              and submission.omrImageKey is not null
+              and (:includeAll = true
+                   or (:todo = true and submission.qualityReviewStatus is null)
+                   or (:status is not null and submission.qualityReviewStatus = :status))
+            """)
+    Page<OmrSubmission> findGoldenReviewQueue(
+            @Param("status") OmrQualityReviewStatus status,
+            @Param("todo") boolean todo,
+            @Param("includeAll") boolean includeAll,
+            Pageable pageable);
 
     @EntityGraph(attributePaths = {"exam", "questions"})
     @Query("""

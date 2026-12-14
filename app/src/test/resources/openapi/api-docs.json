@@ -4294,6 +4294,30 @@
         "required" : [ "kind", "text" ],
         "type" : "object"
       },
+      "ImportOmrQualityReviewsRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrQualityReviewImportItemRequest"
+            },
+            "maxItems" : 6000,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "ImportOmrQualityReviewsResponse" : {
+        "properties" : {
+          "imported" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "imported" ],
+        "type" : "object"
+      },
       "InstructorClassList" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -5066,6 +5090,55 @@
         "required" : [ "batchKey", "uploads" ],
         "type" : "object"
       },
+      "OmrQualityReviewImportItemRequest" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          },
+          "submissionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "status", "submissionId" ],
+        "type" : "object"
+      },
+      "OmrQualityReviewItemResponse" : {
+        "properties" : {
+          "examId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "examName" : {
+            "type" : "string"
+          },
+          "imageIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "submissionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "submittedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "examId", "examName", "imageIndex", "reviewedAt", "status", "submittedAt", "submissionId" ],
+        "type" : "object"
+      },
       "OmrReconciliationQueueItemResponse" : {
         "properties" : {
           "createdAt" : {
@@ -5670,6 +5743,37 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/InvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "perPage" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseOmrQualityReviewItemResponse" : {
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrQualityReviewItemResponse"
             },
             "type" : "array"
           },
@@ -9971,6 +10075,16 @@
         },
         "type" : "object"
       },
+      "UpdateOmrQualityReviewRequest" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
       "UpdateOmrSubmissionPhoneRequest" : {
         "properties" : {
           "phoneNumber" : {
@@ -10855,6 +10969,158 @@
           }
         },
         "tags" : [ "internal-omr-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions" : {
+      "get" : {
+        "operationId" : "getOmrGoldenReviewQueue",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "default" : "TODO",
+            "enum" : [ "ALL", "TODO", "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseOmrQualityReviewItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/import" : {
+      "put" : {
+        "operationId" : "importOmrGoldenReviews",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportOmrQualityReviewsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportOmrQualityReviewsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/{submissionId}/image" : {
+      "get" : {
+        "operationId" : "getOmrGoldenReviewImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OMR image"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/{submissionId}/review" : {
+      "patch" : {
+        "operationId" : "updateOmrGoldenReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateOmrQualityReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OmrQualityReviewItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
       }
     },
     "/internal/reports/exams/{examId}/batch-data" : {

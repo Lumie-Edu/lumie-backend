@@ -313,6 +313,10 @@ public class OmrSubmissionService {
         return storagePort.getObject(imageKey);
     }
 
+    public byte[] getImageForGoldenReview(Long submissionId) {
+        return storagePort.getObject(tx.loadImageKeyForGoldenReview(submissionId));
+    }
+
     @Transactional(readOnly = true)
     public List<String> getSourceImageKeysWithoutPermanentCopy(Long jobId) {
         return submissionRepository.findSourceImageKeysWithoutPermanentCopyByJobId(jobId);
@@ -486,6 +490,16 @@ public class OmrSubmissionService {
             if (!submission.getExam().getId().equals(examId)) {
                 throw new BusinessException(ExamErrorCode.RESULT_NOT_FOUND);
             }
+            if (submission.getOmrImageKey() == null) {
+                throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
+            }
+            return submission.getOmrImageKey();
+        }
+
+        @Transactional(readOnly = true)
+        public String loadImageKeyForGoldenReview(Long submissionId) {
+            OmrSubmission submission = submissionRepository.findById(submissionId)
+                    .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
             if (submission.getOmrImageKey() == null) {
                 throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
             }
