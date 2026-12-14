@@ -35,6 +35,7 @@ import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.GradingType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
@@ -452,10 +453,22 @@ public class ResultCommandService {
 
     /** Owns the result deletion transaction so storage cleanup begins after commit. */
     @Component
-    @RequiredArgsConstructor
     public static class Tx {
         private final ExamResultPersistencePort resultRepository;
         private final ApplicationEventPublisher eventPublisher;
+        private final OmrSubmissionPersistencePort submissionRepository;
+
+        public Tx(ExamResultPersistencePort resultRepository, ApplicationEventPublisher eventPublisher) {
+            this(resultRepository, eventPublisher, null);
+        }
+
+        @Autowired
+        public Tx(ExamResultPersistencePort resultRepository, ApplicationEventPublisher eventPublisher,
+                  OmrSubmissionPersistencePort submissionRepository) {
+            this.resultRepository = resultRepository;
+            this.eventPublisher = eventPublisher;
+            this.submissionRepository = submissionRepository;
+        }
 
         @Transactional
         public String deleteResult(Long examId, Long resultId) {
@@ -467,6 +480,14 @@ public class ResultCommandService {
             eventPublisher.publishEvent(new ExamResultDeletingEvent(
                     TenantContextHolder.getTenantId(), examId, resultId));
             String imageKey = result.getOmrImageKey();
+            Long submissionId = result.getCurrentSubmissionId();
+            if (submissionId != null && submissionRepository != null) {
+                submissionRepository.findById(submissionId)
+                        .filter(submission -> submission.getExam().getId().equals(examId))
+                        .ifPresent(submission -> {
+                            submission.markUnmatched("RESULT_DELETED");
+                        });
+            }
             resultRepository.deleteById(resultId);
             return imageKey;
         }
