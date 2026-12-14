@@ -29,7 +29,17 @@ class OmrSubmissionPersistenceAdapterTest {
     void everyPortOperationDelegates() throws Exception {
         PersistenceAdapterContractAssertions.everyPortOperationDelegates(
                 com.lumie.exam.application.port.out.OmrSubmissionPersistencePort.class,
-                OmrSubmissionJpaRepository.class, adapter, jpaRepository);
+                OmrSubmissionJpaRepository.class, adapter, jpaRepository, java.util.Set.of("findByIds"));
+    }
+
+    @Test
+    void findsSubmissionIdsThroughSpringDataFindAllById() {
+        var ids = List.of(4L, 7L);
+        var submission = org.mockito.Mockito.mock(com.lumie.exam.domain.entity.OmrSubmission.class);
+        when(jpaRepository.findAllById(ids)).thenReturn(List.of(submission));
+
+        assertThat(adapter.findByIds(ids)).containsExactly(submission);
+        verify(jpaRepository).findAllById(ids);
     }
 
     @Test

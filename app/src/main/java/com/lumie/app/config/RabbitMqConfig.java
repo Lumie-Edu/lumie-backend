@@ -59,6 +59,12 @@ public class RabbitMqConfig {
             MessageConverter messageConverter,
             @Value("${lumie.rabbitmq.missing-queues-fatal:true}") boolean missingQueuesFatal,
             @Value("${lumie.rabbitmq.listener-auto-startup:true}") boolean listenerAutoStartup) {
+        return createListenerFactory(connectionFactory, messageConverter, missingQueuesFatal, listenerAutoStartup);
+    }
+
+    private static SimpleRabbitListenerContainerFactory createListenerFactory(
+            ConnectionFactory connectionFactory, MessageConverter messageConverter,
+            boolean missingQueuesFatal, boolean listenerAutoStartup) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(messageConverter);
@@ -68,5 +74,14 @@ public class RabbitMqConfig {
         factory.setMissingQueuesFatal(missingQueuesFatal);
         factory.setAutoStartup(listenerAutoStartup);
         return factory;
+    }
+
+    /** The optional template queue can appear after the backend during a rolling rollout. */
+    @Bean
+    public SimpleRabbitListenerContainerFactory omrTemplateRabbitListenerContainerFactory(
+            ConnectionFactory connectionFactory,
+            MessageConverter messageConverter,
+            @Value("${lumie.rabbitmq.listener-auto-startup:true}") boolean listenerAutoStartup) {
+        return createListenerFactory(connectionFactory, messageConverter, false, listenerAutoStartup);
     }
 }

@@ -1970,6 +1970,28 @@
         "required" : [ "orderId", "paymentKey" ],
         "type" : "object"
       },
+      "ConfirmRequest" : {
+        "properties" : {
+          "document" : {
+            "$ref" : "#/components/schemas/OmrTemplateDocument"
+          },
+          "phoneColumns" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 8,
+            "minItems" : 8,
+            "type" : "array"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "document", "phoneColumns", "version" ],
+        "type" : "object"
+      },
       "ContentAudience" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -2422,6 +2444,30 @@
           }
         },
         "required" : [ "name", "questionScores", "totalQuestions" ],
+        "type" : "object"
+      },
+      "CreateExamWithForm" : {
+        "properties" : {
+          "exam" : {
+            "$ref" : "#/components/schemas/CreateExamRequest"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "exam", "version" ],
+        "type" : "object"
+      },
+      "CreateForm" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
         "type" : "object"
       },
       "CreateQnaRequest" : {
@@ -4248,6 +4294,30 @@
         "required" : [ "kind", "text" ],
         "type" : "object"
       },
+      "ImportOmrQualityReviewsRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrQualityReviewImportItemRequest"
+            },
+            "maxItems" : 6000,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "ImportOmrQualityReviewsResponse" : {
+        "properties" : {
+          "imported" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "imported" ],
+        "type" : "object"
+      },
       "InstructorClassList" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -4440,6 +4510,19 @@
           }
         },
         "required" : [ "discrimination", "pValue", "quadrant", "questionNumber", "questionType" ],
+        "type" : "object"
+      },
+      "JobAccepted" : {
+        "properties" : {
+          "jobId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "statusUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "jobId", "statusUrl" ],
         "type" : "object"
       },
       "JobAcceptedResponse" : {
@@ -5007,6 +5090,55 @@
         "required" : [ "batchKey", "uploads" ],
         "type" : "object"
       },
+      "OmrQualityReviewImportItemRequest" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          },
+          "submissionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "status", "submissionId" ],
+        "type" : "object"
+      },
+      "OmrQualityReviewItemResponse" : {
+        "properties" : {
+          "examId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "examName" : {
+            "type" : "string"
+          },
+          "imageIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "submissionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "submittedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "examId", "examName", "imageIndex", "reviewedAt", "status", "submissionId", "submittedAt" ],
+        "type" : "object"
+      },
       "OmrReconciliationQueueItemResponse" : {
         "properties" : {
           "createdAt" : {
@@ -5158,6 +5290,86 @@
           }
         },
         "required" : [ "createdAt", "examId", "grade", "gradingStatus", "hasOmrImage", "id", "imageIndex", "isOfficial", "jobId", "matchedStudentId", "matchedStudentName", "ocrPhoneNumber", "phoneNumber", "questions", "reconciliationPhoneNumber", "reconciliationReason", "reconciliationStatus", "score" ],
+        "type" : "object"
+      },
+      "OmrTemplateCell" : {
+        "properties" : {
+          "column" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "place" : {
+            "type" : "string"
+          },
+          "question" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "x" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "y" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OmrTemplateDocument" : {
+        "properties" : {
+          "cells" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrTemplateCell"
+            },
+            "type" : "array"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sourcePhoneColumns" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "suggestedPhoneExcludedColumn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "OmrTemplateMapping" : {
+        "properties" : {
+          "excludedPhoneColumns" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "selectedPhoneColumns" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "excludedPhoneColumns", "selectedPhoneColumns" ],
         "type" : "object"
       },
       "OmrUploadTelemetryFile" : {
@@ -5554,6 +5766,37 @@
         "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
         "type" : "object"
       },
+      "PageResponseOmrQualityReviewItemResponse" : {
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrQualityReviewItemResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "perPage" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
+        "type" : "object"
+      },
       "PageResponseOmrReconciliationQueueItemResponse" : {
         "properties" : {
           "hasNext" : {
@@ -5810,6 +6053,37 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/SubmissionResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "perPage" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "perPage", "total", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseSummary" : {
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Summary"
             },
             "type" : "array"
           },
@@ -9102,6 +9376,30 @@
         "required" : [ "billingKeyId", "cancelledAt", "createdAt", "expiresAt", "id", "limits", "nextChargeAt", "pendingPlanId", "planId", "planName", "scheduledChangeAt", "startedAt", "status", "suspensionReason", "tenantId", "tenantSlug", "updatedAt" ],
         "type" : "object"
       },
+      "Summary" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "questionCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "questionCount", "status", "version" ],
+        "type" : "object"
+      },
       "SummaryScopeRequirements" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/SemanticQuery"
@@ -9145,6 +9443,37 @@
           }
         },
         "required" : [ "disambiguators", "name", "ordinal", "slot", "taskIndex" ],
+        "type" : "object"
+      },
+      "TemplateView" : {
+        "properties" : {
+          "confirmedDocument" : {
+            "$ref" : "#/components/schemas/OmrTemplateDocument"
+          },
+          "confirmedImageUrl" : {
+            "type" : "string"
+          },
+          "confirmedPhoneMapping" : {
+            "$ref" : "#/components/schemas/OmrTemplateMapping"
+          },
+          "draftDocument" : {
+            "$ref" : "#/components/schemas/OmrTemplateDocument"
+          },
+          "draftImageUrl" : {
+            "type" : "string"
+          },
+          "sourceFormName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "confirmedDocument", "confirmedImageUrl", "confirmedPhoneMapping", "draftDocument", "draftImageUrl", "sourceFormName", "status", "version" ],
         "type" : "object"
       },
       "TemporaryAttachment" : {
@@ -9744,6 +10073,16 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "UpdateOmrQualityReviewRequest" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "UpdateOmrSubmissionPhoneRequest" : {
@@ -10533,6 +10872,33 @@
         "tags" : [ "internal-worker-file-controller" ]
       }
     },
+    "/internal/files/worker/omr-template-jobs/{jobId}/download-url" : {
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "jobId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DownloadGrant"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-template-file-controller" ]
+      }
+    },
     "/internal/files/worker/report-jobs/{jobId}/items/{reportIndex}/upload-url" : {
       "post" : {
         "operationId" : "reportUpload",
@@ -10603,6 +10969,158 @@
           }
         },
         "tags" : [ "internal-omr-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions" : {
+      "get" : {
+        "operationId" : "getOmrGoldenReviewQueue",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "default" : "TODO",
+            "enum" : [ "ALL", "TODO", "GOOD", "BAD", "UNSURE" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseOmrQualityReviewItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/import" : {
+      "put" : {
+        "operationId" : "importOmrGoldenReviews",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportOmrQualityReviewsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportOmrQualityReviewsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/{submissionId}/image" : {
+      "get" : {
+        "operationId" : "getOmrGoldenReviewImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OMR image"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
+      }
+    },
+    "/internal/omr/golden-review/submissions/{submissionId}/review" : {
+      "patch" : {
+        "operationId" : "updateOmrGoldenReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateOmrQualityReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OmrQualityReviewItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-golden-review-controller" ]
       }
     },
     "/internal/reports/exams/{examId}/batch-data" : {
@@ -14141,6 +14659,74 @@
         "tags" : [ "result-controller" ]
       }
     },
+    "/v1/exams/{examId}/omr-template" : {
+      "get" : {
+        "operationId" : "getOmrTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "examId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemplateView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-template-controller" ]
+      }
+    },
+    "/v1/exams/{examId}/omr-template/image/{variant}" : {
+      "get" : {
+        "operationId" : "getExamOmrTemplateImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "examId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "variant",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-template-controller" ]
+      }
+    },
     "/v1/exams/{examId}/reports/ai-batch" : {
       "post" : {
         "operationId" : "createAiBatchReport",
@@ -15261,6 +15847,315 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/v1/omr-templates" : {
+      "get" : {
+        "operationId" : "listOmrForms",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "confirmedOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      },
+      "post" : {
+        "operationId" : "createOmrForm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      }
+    },
+    "/v1/omr-templates/{id}" : {
+      "delete" : {
+        "operationId" : "deleteOmrForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      },
+      "get" : {
+        "operationId" : "getOmrForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemplateView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      }
+    },
+    "/v1/omr-templates/{id}/analyses" : {
+      "post" : {
+        "operationId" : "uploadOmrForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "image" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "image" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobAccepted"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      }
+    },
+    "/v1/omr-templates/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirmOmrForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      }
+    },
+    "/v1/omr-templates/{id}/exams" : {
+      "post" : {
+        "operationId" : "createExamWithOmrForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateExamWithForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
+      }
+    },
+    "/v1/omr-templates/{id}/image/{variant}" : {
+      "get" : {
+        "operationId" : "getOmrFormImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "variant",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "omr-form-library-controller" ]
       }
     },
     "/v1/payments/confirm" : {

@@ -61,7 +61,7 @@ class ExamTransactionBoundaryTest {
         given(exam.getId()).willReturn(11L);
         given(result.getOmrImageKey()).willReturn("tenant/exam/image.png");
 
-        String key = new ResultCommandService.Tx(results, events).deleteResult(11L, 22L);
+        String key = new ResultCommandService.Tx(results, events, submissions).deleteResult(11L, 22L);
 
         assertThat(key).isEqualTo("tenant/exam/image.png");
         verify(events).publishEvent(new ExamResultDeletingEvent(1L, 11L, 22L));
@@ -71,7 +71,7 @@ class ExamTransactionBoundaryTest {
     @Test
     void resultDeletionRejectsMissingAndForeignExamBeforeMutation() {
         given(results.findById(22L)).willReturn(Optional.empty());
-        assertResultNotFound(() -> new ResultCommandService.Tx(results, events).deleteResult(11L, 22L));
+        assertResultNotFound(() -> new ResultCommandService.Tx(results, events, submissions).deleteResult(11L, 22L));
         verifyNoInteractions(events);
         verify(results, never()).deleteById(22L);
 
@@ -80,8 +80,46 @@ class ExamTransactionBoundaryTest {
         given(results.findById(23L)).willReturn(Optional.of(foreign));
         given(foreign.getExam()).willReturn(exam);
         given(exam.getId()).willReturn(99L);
-        assertResultNotFound(() -> new ResultCommandService.Tx(results, events).deleteResult(11L, 23L));
+        assertResultNotFound(() -> new ResultCommandService.Tx(results, events, submissions).deleteResult(11L, 23L));
         verify(results, never()).deleteById(23L);
+    }
+
+    @Test
+    void deletingAResultReturnsItsCurrentSubmissionToTheUnmatchedQueue() {
+        var result = mock(ExamResult.class);
+        var exam = mock(Exam.class);
+        var submission = mock(OmrSubmission.class);
+        given(results.findById(22L)).willReturn(Optional.of(result));
+        given(result.getExam()).willReturn(exam);
+        given(exam.getId()).willReturn(11L);
+        given(result.getCurrentSubmissionId()).willReturn(33L);
+        given(submissions.findById(33L)).willReturn(Optional.of(submission));
+        given(submission.getExam()).willReturn(exam);
+
+        new ResultCommandService.Tx(results, events, submissions).deleteResult(11L, 22L);
+
+        verify(submission).markUnmatched("RESULT_DELETED");
+        verify(results).deleteById(22L);
+    }
+
+    @Test
+    void deletingAResultDoesNotChangeASubmissionFromAnotherExam() {
+        var result = mock(ExamResult.class);
+        var exam = mock(Exam.class);
+        var foreignExam = mock(Exam.class);
+        var submission = mock(OmrSubmission.class);
+        given(results.findById(22L)).willReturn(Optional.of(result));
+        given(result.getExam()).willReturn(exam);
+        given(exam.getId()).willReturn(11L);
+        given(result.getCurrentSubmissionId()).willReturn(33L);
+        given(submissions.findById(33L)).willReturn(Optional.of(submission));
+        given(submission.getExam()).willReturn(foreignExam);
+        given(foreignExam.getId()).willReturn(99L);
+
+        new ResultCommandService.Tx(results, events, submissions).deleteResult(11L, 22L);
+
+        verify(submission, never()).markUnmatched(org.mockito.ArgumentMatchers.anyString());
+        verify(results).deleteById(22L);
     }
 
     @Test
@@ -117,6 +155,17 @@ class ExamTransactionBoundaryTest {
         assertThatThrownBy(() -> new OmrSubmissionService.Tx(submissions).loadImageKey(11L, 24L))
                 .isInstanceOfSatisfying(BusinessException.class, error ->
                         assertThat(error.getErrorCode()).isEqualTo(ExamErrorCode.OMR_IMAGE_NOT_FOUND));
+    }
+
+    @Test
+    void goldenReviewImageLookupUsesTheTenantScopedSubmissionAndRequiresAnImage() {
+        var tx = new OmrSubmissionService.Tx(submissions);
+        assertResultNotFound(() -> tx.loadImageKeyForGoldenReview(99L));
+        var submission = mock(OmrSubmission.class);
+        given(submissions.findById(22L)).willReturn(Optional.of(submission));
+        assertThatThrownBy(() -> tx.loadImageKeyForGoldenReview(22L)).isInstanceOf(BusinessException.class);
+        given(submission.getOmrImageKey()).willReturn("tenant/omr.png");
+        assertThat(tx.loadImageKeyForGoldenReview(22L)).isEqualTo("tenant/omr.png");
     }
 
     @Test

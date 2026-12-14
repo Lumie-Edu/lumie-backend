@@ -456,6 +456,7 @@ public class ResultCommandService {
     public static class Tx {
         private final ExamResultPersistencePort resultRepository;
         private final ApplicationEventPublisher eventPublisher;
+        private final OmrSubmissionPersistencePort submissionRepository;
 
         @Transactional
         public String deleteResult(Long examId, Long resultId) {
@@ -467,6 +468,14 @@ public class ResultCommandService {
             eventPublisher.publishEvent(new ExamResultDeletingEvent(
                     TenantContextHolder.getTenantId(), examId, resultId));
             String imageKey = result.getOmrImageKey();
+            Long submissionId = result.getCurrentSubmissionId();
+            if (submissionId != null) {
+                submissionRepository.findById(submissionId)
+                        .filter(submission -> submission.getExam().getId().equals(examId))
+                        .ifPresent(submission -> {
+                            submission.markUnmatched("RESULT_DELETED");
+                        });
+            }
             resultRepository.deleteById(resultId);
             return imageKey;
         }

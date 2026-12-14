@@ -100,6 +100,9 @@ final class PersistenceAdapterContractAssertions {
         if (type == Long.class || type == long.class) {
             return 1L;
         }
+        if (type == Boolean.class || type == boolean.class) {
+            return false;
+        }
         if (type == Integer.class || type == int.class) {
             return 1;
         }

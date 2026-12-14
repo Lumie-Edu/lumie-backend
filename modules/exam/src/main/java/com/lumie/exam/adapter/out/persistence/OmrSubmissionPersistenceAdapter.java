@@ -6,6 +6,7 @@ import com.lumie.common.paging.PageResult;
 import com.lumie.exam.application.port.out.OmrSubmissionPersistencePort;
 import com.lumie.exam.domain.entity.OmrSubmission;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
+import com.lumie.exam.domain.vo.OmrQualityReviewStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -32,6 +33,11 @@ public class OmrSubmissionPersistenceAdapter implements OmrSubmissionPersistence
         return SpringPaging.from(jpaRepository.findByExamIdAndReconciliationStatusIn(
                 examId, statuses, SpringPaging.toPageable(pageable)));
     }
+    @Override public PageResult<OmrSubmission> findGoldenReviewQueue(
+            OmrQualityReviewStatus status, boolean todo, boolean includeAll, PageQuery pageable) {
+        return SpringPaging.from(jpaRepository.findGoldenReviewQueue(
+                status, todo, includeAll, SpringPaging.toPageable(pageable)));
+    }
     @Override public List<OmrSubmission> findSucceededByExamId(Long examId) {
         return jpaRepository.findSucceededByExamId(examId);
     }
@@ -43,6 +49,7 @@ public class OmrSubmissionPersistenceAdapter implements OmrSubmissionPersistence
         return jpaRepository.findSourceImageKeysWithoutPermanentCopyByJobId(jobId);
     }
     @Override public Optional<OmrSubmission> findById(Long id) { return jpaRepository.findById(id); }
+    @Override public List<OmrSubmission> findByIds(List<Long> ids) { return jpaRepository.findAllById(ids); }
     @Override public List<OmrSubmission> saveAll(Iterable<OmrSubmission> submissions) {
         return jpaRepository.saveAll(submissions);
     }

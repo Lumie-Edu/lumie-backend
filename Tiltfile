@@ -186,9 +186,9 @@ spec:
         resources:
           requests:
             cpu: 250m
-            memory: 768Mi
-          limits:
             memory: 1Gi
+          limits:
+            memory: 3Gi
         livenessProbe:
           httpGet:
             path: /actuator/health/liveness
@@ -253,12 +253,13 @@ custom_build(
     skips_local_docker=True,
     disable_push=True,
     live_update=[
+        # Flyway must start from a clean image when migration files change.
+        fall_back_on('app/src/main/resources/db/migration'),
         sync('app/src/main', '/workspace/app/src/main'),
         sync('libs', '/workspace/libs'),
         sync('modules', '/workspace/modules'),
         run(
-            './gradlew -Dorg.gradle.jvmargs=-Xmx256m -Dorg.gradle.workers.max=1 :devClasses --no-daemon',
-            trigger=['app/src/main/**', 'libs/**', 'modules/**'],
+            'cd /workspace && ./gradlew -Dorg.gradle.jvmargs=-Xmx256m -Dorg.gradle.workers.max=1 :devClasses --no-daemon',
         ),
     ],
     ignore=[

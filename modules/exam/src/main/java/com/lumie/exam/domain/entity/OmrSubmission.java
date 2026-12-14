@@ -4,14 +4,15 @@ import com.lumie.common.domain.TenantScopedEntity;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.domain.vo.OmrGradingStatus;
+import com.lumie.exam.domain.vo.OmrQualityReviewStatus;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.util.ArrayList;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -72,6 +73,13 @@ public class OmrSubmission extends TenantScopedEntity {
 
     @Column(name = "reconciliation_reason", length = 100)
     private String reconciliationReason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "quality_review_status", length = 8)
+    private OmrQualityReviewStatus qualityReviewStatus;
+
+    @Column(name = "quality_reviewed_at")
+    private Instant qualityReviewedAt;
 
     @OneToMany(mappedBy = "omrSubmission", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("questionNumber ASC")
@@ -170,6 +178,18 @@ public class OmrSubmission extends TenantScopedEntity {
 
     public String getEffectivePhoneNumber() {
         return reconciliationPhoneNumber != null ? reconciliationPhoneNumber : ocrPhoneNumber;
+    }
+
+    public void setQualityReviewStatus(OmrQualityReviewStatus status, Instant reviewedAt) {
+        if (gradingStatus != OmrGradingStatus.SUCCEEDED || omrImageKey == null) {
+            throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND,
+                    "채점이 완료된 OMR 이미지에만 검수 상태를 지정할 수 있습니다.");
+        }
+        if (qualityReviewStatus == status) {
+            return;
+        }
+        qualityReviewStatus = status;
+        qualityReviewedAt = reviewedAt;
     }
 
     public boolean isNewerThan(OmrSubmission other) {

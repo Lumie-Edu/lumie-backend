@@ -142,6 +142,8 @@ tasks.register<Test>("semanticChatbotAcceptanceTest") {
 tasks.named<Test>("integrationTest") {
     // Each fork owns isolated Spring contexts and Testcontainers fixtures.
     if (ciVerification) maxParallelForks = 2
+    // OMR state acceptance runs in the test task's Cucumber engine.
+    filter { excludeTestsMatching("com.lumie.app.exam.omracceptance.OmrRegistrationAcceptanceTest") }
     filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticChatbotAcceptanceTest") }
     if (!ciVerification) {
         filter { excludeTestsMatching("com.lumie.app.chatbot.semantic.SemanticMaintenanceDatabaseTest") }
