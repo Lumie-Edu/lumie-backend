@@ -1438,6 +1438,130 @@ class MigrationsRlsIntegrationTest {
         }
     }
 
+    @Test
+    void omrTemplateRegistrationEnforcesTenantIsolation() throws Exception {
+        try (Connection conn = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT relrowsecurity, relforcerowsecurity "
+                     + "FROM pg_class WHERE oid = to_regclass('public.omr_template_registrations')")) {
+            assertThat(rs.next()).as("template registration table exists").isTrue();
+            assertThat(rs.getBoolean("relrowsecurity")).isTrue();
+            assertThat(rs.getBoolean("relforcerowsecurity")).isTrue();
+        }
+    }
+
+    @Test
+    void omrTemplateAnalysisJobEnforcesTenantIsolation() throws Exception {
+        try (Connection conn = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT relrowsecurity, relforcerowsecurity "
+                     + "FROM pg_class WHERE oid = to_regclass('public.omr_template_analysis_jobs')")) {
+            assertThat(rs.next()).as("template analysis job table exists").isTrue();
+            assertThat(rs.getBoolean("relrowsecurity")).isTrue();
+            assertThat(rs.getBoolean("relforcerowsecurity")).isTrue();
+        }
+    }
+
+    @Test
+    void upgradesPreviouslyAppliedV162AndBackfillsExistingJobs() throws Exception {
+        String upgradeUrl = POSTGRES.getJdbcUrl().replaceFirst("/[^/?]+(\\?.*)?$", "/omr_upgrade$1");
+        try (Connection admin = adminConnection(); Statement st = admin.createStatement()) {
+            st.execute("CREATE DATABASE omr_upgrade");
+        }
+        var oldConfig = Flyway.configure().dataSource(upgradeUrl, POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration/public").target("162");
+        oldConfig.getConfigurationExtension(PostgreSQLConfigurationExtension.class).setTransactionalLock(false);
+        Flyway oldFlyway = oldConfig.load();
+        oldFlyway.migrate();
+        try (Connection conn = DriverManager.getConnection(upgradeUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement st = conn.createStatement()) {
+            try (ResultSet history = st.executeQuery("SELECT checksum FROM flyway_schema_history WHERE version = '162'")) {
+                assertThat(history.next()).isTrue();
+                assertThat(history.getInt(1)).isEqualTo(-1854380616);
+            }
+            long tenant = insertReturningId(st, "INSERT INTO tenants (slug, name, status, plan_id) "
+                    + "VALUES ('upgrade-academy', 'Upgrade', 'ACTIVE', 'BASIC') RETURNING id");
+            long exam = insertReturningId(st, "INSERT INTO exams (name, total_questions, correct_answers, question_scores, tenant_id) "
+                    + "VALUES ('Upgrade', 1, '[1]'::jsonb, '[1]'::jsonb, " + tenant + ") RETURNING id");
+            long registration = insertReturningId(st, "INSERT INTO omr_template_registrations (tenant_id, exam_id, status) "
+                    + "VALUES (" + tenant + ", " + exam + ", 'NEW') RETURNING id");
+            st.execute("INSERT INTO omr_template_analysis_jobs (tenant_id, registration_id, tenant_slug, generation, source_key, source_digest, status) "
+                    + "VALUES (" + tenant + ", " + registration + ", 'upgrade-academy', 1, 'source', repeat('a',64), 'PENDING')");
+            st.execute("ALTER TABLE omr_template_analysis_jobs OWNER TO " + APP_ROLE);
+            st.execute("ALTER TABLE flyway_schema_history OWNER TO " + APP_ROLE);
+            st.execute("GRANT SELECT ON tenants TO " + APP_ROLE);
+            st.execute("GRANT USAGE, CREATE ON SCHEMA public TO " + APP_ROLE);
+        }
+        var newConfig = Flyway.configure().dataSource(upgradeUrl, APP_ROLE, APP_ROLE_PASSWORD)
+                .locations("classpath:db/migration/public").target("163");
+        newConfig.getConfigurationExtension(PostgreSQLConfigurationExtension.class).setTransactionalLock(false);
+        Flyway upgraded = newConfig.load();
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
+        try (Connection conn = DriverManager.getConnection(upgradeUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT idempotency_key FROM omr_template_analysis_jobs")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getString(1)).startsWith("legacy-migration-");
+        }
+
+        // Subsequent migrations always run with the production migrator role.
+        var libraryConfig = Flyway.configure().dataSource(upgradeUrl, POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration/public").target("164");
+        libraryConfig.getConfigurationExtension(PostgreSQLConfigurationExtension.class).setTransactionalLock(false);
+        assertThat(libraryConfig.load().migrate().migrationsExecuted).isEqualTo(1);
+        try (Connection conn = DriverManager.getConnection(upgradeUrl, POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement st = conn.createStatement()) {
+            try (ResultSet rows = st.executeQuery("SELECT exam_id, name FROM omr_template_registrations")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getLong("exam_id")).isPositive();
+                assertThat(rows.getString("name")).isNull();
+                assertThat(rows.next()).isFalse();
+            }
+            assertThat(st.executeUpdate("""
+                    INSERT INTO omr_template_registrations (tenant_id, name, status)
+                    SELECT id, 'Library form', 'NEW' FROM tenants WHERE slug = 'upgrade-academy'
+                    """)).isEqualTo(1);
+            assertThatThrownBy(() -> st.executeUpdate("""
+                    INSERT INTO omr_template_registrations (tenant_id, status)
+                    SELECT id, 'NEW' FROM tenants WHERE slug = 'upgrade-academy'
+                    """)).hasMessageContaining("ck_omr_registration_owner");
+        }
+    }
+
+    @Test
+    void omrTemplateRowsAreInvisibleAndUnwritableAcrossTenants() throws Exception {
+        long tenantA;
+        long tenantB;
+        long examId;
+        long registrationId;
+        try (Connection admin = adminConnection(); Statement st = admin.createStatement()) {
+            tenantA = insertReturningId(st, "INSERT INTO tenants (slug, name, status, plan_id) "
+                    + "VALUES ('omr-a-' || substr(gen_random_uuid()::text, 1, 16), 'OMR A', 'ACTIVE', 'BASIC') RETURNING id");
+            tenantB = insertReturningId(st, "INSERT INTO tenants (slug, name, status, plan_id) "
+                    + "VALUES ('omr-b-' || substr(gen_random_uuid()::text, 1, 16), 'OMR B', 'ACTIVE', 'BASIC') RETURNING id");
+            examId = insertReturningId(st, "INSERT INTO exams (name, total_questions, correct_answers, question_scores, tenant_id) "
+                    + "VALUES ('OMR isolation', 1, '[1]'::jsonb, '[1]'::jsonb, " + tenantB + ") RETURNING id");
+            registrationId = insertReturningId(st, "INSERT INTO omr_template_registrations (tenant_id, exam_id, status) "
+                    + "VALUES (" + tenantB + ", " + examId + ", 'NEW') RETURNING id");
+            st.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON omr_template_registrations TO " + APP_ROLE);
+            st.execute("GRANT USAGE, SELECT ON SEQUENCE omr_template_registrations_id_seq TO " + APP_ROLE);
+        }
+        try (Connection app = appRoleConnection(); Statement st = app.createStatement()) {
+            setTenant(app, Long.toString(tenantA));
+            assertThat(countById(st, "omr_template_registrations", registrationId)).isZero();
+            assertThat(st.executeUpdate("UPDATE omr_template_registrations SET status='DRAFT' WHERE id=" + registrationId)).isZero();
+            assertThatThrownBy(() -> st.executeUpdate("INSERT INTO omr_template_registrations (tenant_id, exam_id, status) "
+                    + "VALUES (" + tenantB + ", " + examId + ", 'NEW')"))
+                    .isInstanceOf(SQLException.class)
+                    .satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("42501"));
+            setTenant(app, Long.toString(tenantB));
+            assertThat(countById(st, "omr_template_registrations", registrationId)).isEqualTo(1);
+        }
+    }
+
     private static void setTenant(Connection conn, String tenantId) throws Exception {
         try (Statement st = conn.createStatement()) {
             // SET is GUC/DDL-like; PreparedStatement parameters are not
