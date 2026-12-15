@@ -48,6 +48,9 @@ public class OmrSubmission extends TenantScopedEntity {
     @Column(name = "omr_image_key", length = 500)
     private String omrImageKey;
 
+    @Column(name = "image_sha256", length = 64)
+    private String imageSha256;
+
     @Column(name = "ocr_phone_number", length = 20)
     private String ocrPhoneNumber;
 
@@ -101,13 +104,31 @@ public class OmrSubmission extends TenantScopedEntity {
 
     public void complete(String phoneNumber, int score, Integer grade, String permanentImageKey,
                          List<OmrSubmissionQuestion> gradedQuestions) {
+        complete(phoneNumber, score, grade, permanentImageKey, null, gradedQuestions);
+    }
+
+    public void complete(String phoneNumber, int score, Integer grade, String permanentImageKey,
+                         String imageSha256, List<OmrSubmissionQuestion> gradedQuestions) {
         this.gradingStatus = OmrGradingStatus.SUCCEEDED;
         this.ocrPhoneNumber = phoneNumber;
         this.totalScore = score;
         this.grade = grade;
         this.omrImageKey = permanentImageKey;
+        setImageSha256(imageSha256);
         this.questions.clear();
         gradedQuestions.forEach(this::addQuestion);
+    }
+
+    public boolean setImageSha256(String imageSha256) {
+        if (imageSha256 == null) return false;
+        if (gradingStatus != OmrGradingStatus.SUCCEEDED || omrImageKey == null
+                || !imageSha256.matches("[0-9a-f]{64}")) {
+            throw new BusinessException(ExamErrorCode.OMR_GRADING_FAILED,
+                    "An image fingerprint requires a completed OMR and a SHA-256 digest.");
+        }
+        if (this.imageSha256 != null) return false;
+        this.imageSha256 = imageSha256;
+        return true;
     }
 
     public void regrade(List<QuestionRegrade> updates, Integer newGrade) {

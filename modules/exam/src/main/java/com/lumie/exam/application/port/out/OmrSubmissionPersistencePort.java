@@ -31,6 +31,12 @@ public interface OmrSubmissionPersistencePort {
 
     List<String> findSourceImageKeysWithoutPermanentCopyByJobId(Long jobId);
 
+    List<OmrSubmission> findSucceededWithoutImageSha256After(Long afterId, int limit);
+
+    long countSucceededWithoutImageSha256();
+
+    boolean setImageSha256IfMissing(Long id, String imageSha256);
+
     Optional<OmrSubmission> findById(Long id);
 
     List<OmrSubmission> findByIds(List<Long> ids);

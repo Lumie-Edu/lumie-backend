@@ -29,7 +29,25 @@ class OmrSubmissionPersistenceAdapterTest {
     void everyPortOperationDelegates() throws Exception {
         PersistenceAdapterContractAssertions.everyPortOperationDelegates(
                 com.lumie.exam.application.port.out.OmrSubmissionPersistencePort.class,
-                OmrSubmissionJpaRepository.class, adapter, jpaRepository, java.util.Set.of("findByIds"));
+                OmrSubmissionJpaRepository.class, adapter, jpaRepository,
+                java.util.Set.of("findByIds", "findSucceededWithoutImageSha256After",
+                        "countSucceededWithoutImageSha256", "setImageSha256IfMissing"));
+    }
+
+    @Test
+    void delegatesFingerprintBackfillOperations() {
+        var submission = org.mockito.Mockito.mock(com.lumie.exam.domain.entity.OmrSubmission.class);
+        when(jpaRepository.findSucceededWithoutImageSha256After(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(submission));
+        when(jpaRepository.countByGradingStatusAndOmrImageKeyIsNotNullAndImageSha256IsNull(
+                org.mockito.ArgumentMatchers.any())).thenReturn(3L);
+        when(jpaRepository.findById(9L)).thenReturn(Optional.of(submission));
+        when(submission.setImageSha256("a".repeat(64))).thenReturn(true);
+
+        assertThat(adapter.findSucceededWithoutImageSha256After(1L, 10)).containsExactly(submission);
+        assertThat(adapter.countSucceededWithoutImageSha256()).isEqualTo(3L);
+        assertThat(adapter.setImageSha256IfMissing(9L, "a".repeat(64))).isTrue();
     }
 
     @Test

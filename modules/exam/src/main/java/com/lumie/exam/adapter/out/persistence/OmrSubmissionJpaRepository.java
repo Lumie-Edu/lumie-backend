@@ -42,6 +42,9 @@ public interface OmrSubmissionJpaRepository extends JpaRepository<OmrSubmission,
             select submission from OmrSubmission submission
             where submission.gradingStatus = com.lumie.exam.domain.vo.OmrGradingStatus.SUCCEEDED
               and submission.omrImageKey is not null
+              and (submission.imageSha256 is null or submission.id = (
+                   select min(duplicate.id) from OmrSubmission duplicate
+                   where duplicate.imageSha256 = submission.imageSha256))
               and (:includeAll = true
                    or (:todo = true and submission.qualityReviewStatus is null)
                    or (:status is not null and submission.qualityReviewStatus = :status))
@@ -81,4 +84,17 @@ public interface OmrSubmissionJpaRepository extends JpaRepository<OmrSubmission,
               and submission.reconciliationReason = 'IMAGE_PERSISTENCE_FAILED'
             """)
     List<String> findSourceImageKeysWithoutPermanentCopyByJobId(@Param("jobId") Long jobId);
+
+    @Query("""
+            select submission from OmrSubmission submission
+            where submission.gradingStatus = com.lumie.exam.domain.vo.OmrGradingStatus.SUCCEEDED
+              and submission.omrImageKey is not null
+              and submission.imageSha256 is null
+              and submission.id > :afterId
+            order by submission.id
+            """)
+    List<OmrSubmission> findSucceededWithoutImageSha256After(@Param("afterId") Long afterId, Pageable pageable);
+
+    long countByGradingStatusAndOmrImageKeyIsNotNullAndImageSha256IsNull(
+            com.lumie.exam.domain.vo.OmrGradingStatus gradingStatus);
 }
