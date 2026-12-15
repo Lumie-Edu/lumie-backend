@@ -84,13 +84,11 @@ class OpenApiSnapshotTest extends FullContextTestBase {
     }
 
     @Test
-    void goldenReviewImportSchemaRejectsAnEmptyBatch() throws Exception {
+    void goldenReviewDoesNotExposeBulkImport() throws Exception {
         var raw = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        var items = MAPPER.readTree(raw).path("components").path("schemas")
-                .path("ImportOmrQualityReviewsRequest").path("properties").path("items");
-        assertThat(items.path("minItems").asInt()).isEqualTo(1);
-        assertThat(items.path("maxItems").asInt()).isEqualTo(6000);
+        var paths = MAPPER.readTree(raw).path("paths");
+        assertThat(paths.has("/internal/omr/golden-review/submissions/import")).isFalse();
     }
 
     @Test

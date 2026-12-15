@@ -3,8 +3,6 @@ package com.lumie.exam.adapter.in.web;
 import com.lumie.common.paging.PageQuery;
 import com.lumie.common.paging.PageResult;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.exam.application.dto.request.ImportOmrQualityReviewsRequest;
-import com.lumie.exam.application.dto.request.OmrQualityReviewImportItemRequest;
 import com.lumie.exam.application.dto.request.UpdateOmrQualityReviewRequest;
 import com.lumie.exam.application.service.OmrQualityReviewService;
 import com.lumie.exam.application.service.OmrSubmissionService;
@@ -45,7 +43,7 @@ class InternalOmrGoldenReviewControllerTest {
                 eq(filter == InternalOmrGoldenReviewController.QueueFilter.ALL), any());
     }
 
-    @Test void streamsImageWithoutCachingAndDelegatesReviewAndImport() {
+    @Test void streamsImageWithoutCachingAndDelegatesReviewUpdate() {
         TenantContextHolder.setTenant("joossameng");
         byte[] bytes = {1,2,3};
         when(submissions.getImageForGoldenReview(9L)).thenReturn(bytes);
@@ -55,21 +53,14 @@ class InternalOmrGoldenReviewControllerTest {
         assertThat(image.getHeaders().getContentLength()).isEqualTo(3);
         controller.update(9L, new UpdateOmrQualityReviewRequest(OmrQualityReviewStatus.BAD));
         verify(reviews).update(9L, OmrQualityReviewStatus.BAD);
-        var request = new ImportOmrQualityReviewsRequest(List.of(
-                new OmrQualityReviewImportItemRequest(9L, OmrQualityReviewStatus.GOOD)));
-        when(reviews.importReviews(request)).thenReturn(1);
-        assertThat(controller.importReviews(request).getBody().imported()).isEqualTo(1);
     }
 
     @Test void rejectsEveryOperationForAnotherTenantBeforeAccessingData() {
         TenantContextHolder.setTenant("another-tenant");
-        var request = new ImportOmrQualityReviewsRequest(List.of(
-                new OmrQualityReviewImportItemRequest(9L, OmrQualityReviewStatus.GOOD)));
         for (Runnable action : List.<Runnable>of(
                 () -> controller.list(InternalOmrGoldenReviewController.QueueFilter.ALL, PageRequest.of(0,10)),
                 () -> controller.image(9L),
-                () -> controller.update(9L, new UpdateOmrQualityReviewRequest(OmrQualityReviewStatus.GOOD)),
-                () -> controller.importReviews(request))) {
+                () -> controller.update(9L, new UpdateOmrQualityReviewRequest(OmrQualityReviewStatus.GOOD)))) {
             assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,
                     error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
         }
