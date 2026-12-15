@@ -4294,30 +4294,6 @@
         "required" : [ "kind", "text" ],
         "type" : "object"
       },
-      "ImportOmrQualityReviewsRequest" : {
-        "properties" : {
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/OmrQualityReviewImportItemRequest"
-            },
-            "maxItems" : 6000,
-            "minItems" : 1,
-            "type" : "array"
-          }
-        },
-        "required" : [ "items" ],
-        "type" : "object"
-      },
-      "ImportOmrQualityReviewsResponse" : {
-        "properties" : {
-          "imported" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "imported" ],
-        "type" : "object"
-      },
       "InstructorClassList" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -5088,20 +5064,6 @@
           }
         },
         "required" : [ "batchKey", "uploads" ],
-        "type" : "object"
-      },
-      "OmrQualityReviewImportItemRequest" : {
-        "properties" : {
-          "status" : {
-            "enum" : [ "GOOD", "BAD", "UNSURE" ],
-            "type" : "string"
-          },
-          "submissionId" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "status", "submissionId" ],
         "type" : "object"
       },
       "OmrQualityReviewItemResponse" : {
@@ -11021,34 +10983,6 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PageResponseOmrQualityReviewItemResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "internal-omr-golden-review-controller" ]
-      }
-    },
-    "/internal/omr/golden-review/submissions/import" : {
-      "put" : {
-        "operationId" : "importOmrGoldenReviews",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ImportOmrQualityReviewsRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ImportOmrQualityReviewsResponse"
                 }
               }
             },

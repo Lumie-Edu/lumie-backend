@@ -5,9 +5,7 @@ import com.lumie.common.api.AllowedSortFields;
 import com.lumie.common.api.PageResponse;
 import com.lumie.common.paging.PageQuery;
 import com.lumie.common.tenant.TenantContextHolder;
-import com.lumie.exam.application.dto.request.ImportOmrQualityReviewsRequest;
 import com.lumie.exam.application.dto.request.UpdateOmrQualityReviewRequest;
-import com.lumie.exam.application.dto.response.ImportOmrQualityReviewsResponse;
 import com.lumie.exam.application.dto.response.OmrQualityReviewItemResponse;
 import com.lumie.exam.application.service.OmrQualityReviewService;
 import com.lumie.exam.application.service.OmrSubmissionService;
@@ -28,7 +26,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -88,14 +85,6 @@ public class InternalOmrGoldenReviewController {
             @Valid @RequestBody UpdateOmrQualityReviewRequest request) {
         requireGoldenReviewTenant();
         return ResponseEntity.ok(reviewService.update(submissionId, request.status()));
-    }
-
-    @PutMapping("/submissions/import")
-    @Operation(operationId = "importOmrGoldenReviews")
-    public ResponseEntity<ImportOmrQualityReviewsResponse> importReviews(
-            @Valid @RequestBody ImportOmrQualityReviewsRequest request) {
-        requireGoldenReviewTenant();
-        return ResponseEntity.ok(new ImportOmrQualityReviewsResponse(reviewService.importReviews(request)));
     }
 
     private void requireGoldenReviewTenant() {
