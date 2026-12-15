@@ -37,4 +37,45 @@ class OmrImageFingerprintBackfillServiceTest {
         verify(submissionService).setImageSha256IfMissing(55L,
                 "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a");
     }
+
+    @Test
+    void continuesAfterAnUnreadableImageAndReturnsTheLastScannedId() {
+        var submission = mock(OmrSubmission.class);
+        when(submission.getId()).thenReturn(56L);
+        when(submission.getOmrImageKey()).thenReturn("missing.png");
+        when(submissions.findSucceededWithoutImageSha256After(55L, 1)).thenReturn(List.of(submission));
+        when(storage.getObject("missing.png")).thenReturn(new byte[0]);
+        when(submissions.countSucceededWithoutImageSha256()).thenReturn(2L);
+
+        var result = service.backfillBatch(55L, 1);
+
+        assertThat(result).isEqualTo(new OmrImageFingerprintBackfillService.BatchResult(1, 0, 1, 2, 56L));
+    }
+
+    @Test
+    void returnsAnEmptyBatchWhenNoCandidateRemainsAfterTheCursor() {
+        when(submissions.findSucceededWithoutImageSha256After(99L, 250)).thenReturn(List.of());
+        when(submissions.countSucceededWithoutImageSha256()).thenReturn(1L);
+
+        var result = service.backfillBatch(99L, 250);
+
+        assertThat(result).isEqualTo(new OmrImageFingerprintBackfillService.BatchResult(0, 0, 0, 1, null));
+    }
+
+    @Test
+    void doesNotCountAHashWhenAnotherWriterAlreadyStoredIt() {
+        var submission = mock(OmrSubmission.class);
+        when(submission.getId()).thenReturn(57L);
+        when(submission.getOmrImageKey()).thenReturn("already-fingerprinted.png");
+        when(submissions.findSucceededWithoutImageSha256After(56L, 1)).thenReturn(List.of(submission));
+        when(storage.getObject("already-fingerprinted.png")).thenReturn(new byte[] {1});
+        when(submissionService.setImageSha256IfMissing(
+                57L, "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"))
+                .thenReturn(false);
+        when(submissions.countSucceededWithoutImageSha256()).thenReturn(1L);
+
+        var result = service.backfillBatch(56L, 1);
+
+        assertThat(result).isEqualTo(new OmrImageFingerprintBackfillService.BatchResult(1, 0, 0, 1, 57L));
+    }
 }

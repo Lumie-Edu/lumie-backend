@@ -87,6 +87,19 @@ class OmrSubmissionServiceTest {
     }
 
     @Test
+    void setsFingerprintOnAnExistingSubmissionAndRejectsMissingSubmissions() {
+        OmrSubmission submission = mock(OmrSubmission.class);
+        given(submissionRepository.findById(55L)).willReturn(Optional.of(submission));
+        given(submission.setImageSha256("a".repeat(64))).willReturn(true);
+
+        assertThat(service.setImageSha256IfMissing(55L, "a".repeat(64))).isTrue();
+
+        given(submissionRepository.findById(56L)).willReturn(Optional.empty());
+        assertThatThrownBy(() -> service.setImageSha256IfMissing(56L, "b".repeat(64)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void passFailCallbackKeepsScoreWithoutPersistingWorkerNumericGrade() {
         Exam exam = Exam.create("단어 시험", com.lumie.exam.domain.vo.ExamCategory.PASS_FAIL,
                 com.lumie.exam.domain.vo.GradingType.ABSOLUTE,
