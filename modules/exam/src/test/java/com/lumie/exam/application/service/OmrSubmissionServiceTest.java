@@ -87,6 +87,19 @@ class OmrSubmissionServiceTest {
     }
 
     @Test
+    void setsFingerprintOnAnExistingSubmissionAndRejectsMissingSubmissions() {
+        OmrSubmission submission = mock(OmrSubmission.class);
+        given(submissionRepository.findById(55L)).willReturn(Optional.of(submission));
+        given(submission.setImageSha256("a".repeat(64))).willReturn(true);
+
+        assertThat(service.setImageSha256IfMissing(55L, "a".repeat(64))).isTrue();
+
+        given(submissionRepository.findById(56L)).willReturn(Optional.empty());
+        assertThatThrownBy(() -> service.setImageSha256IfMissing(56L, "b".repeat(64)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void passFailCallbackKeepsScoreWithoutPersistingWorkerNumericGrade() {
         Exam exam = Exam.create("단어 시험", com.lumie.exam.domain.vo.ExamCategory.PASS_FAIL,
                 com.lumie.exam.domain.vo.GradingType.ABSOLUTE,
@@ -99,7 +112,7 @@ class OmrSubmissionServiceTest {
         OmrGradingCallbackRequest callback = new OmrGradingCallbackRequest(
                 62L, 81L, "test-academy", 0, 1, true, null, null, 20, 8, List.of());
 
-        assertThat(service.completeIfPending(62L, 0, callback, "omr/submission.png")).isTrue();
+        assertThat(service.completeIfPending(62L, 0, callback, "omr/submission.png", "a".repeat(64))).isTrue();
         assertThat(submission.getTotalScore()).isEqualTo(20);
         assertThat(submission.getGrade()).isNull();
         assertThat(OmrSubmissionResponse.from(submission, null, false).grade()).isNull();
@@ -127,7 +140,7 @@ class OmrSubmissionServiceTest {
         OmrGradingCallbackRequest callback = new OmrGradingCallbackRequest(
                 63L, 81L, "test-academy", 0, 1, true, null, "01012345678", 20, 8, List.of());
 
-        assertThat(service.completeIfPending(63L, 0, callback, "omr/submission.png")).isTrue();
+        assertThat(service.completeIfPending(63L, 0, callback, "omr/submission.png", "a".repeat(64))).isTrue();
         assertThat(submission.getGrade()).isNull();
         org.mockito.Mockito.verify(resultRepository).saveAndFlush(any(ExamResult.class));
     }

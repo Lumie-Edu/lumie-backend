@@ -68,7 +68,12 @@ public class OmrSubmissionService {
     }
 
     @Transactional
-    public boolean completeIfPending(Long jobId, int imageIndex, OmrGradingCallbackRequest request, String permanentImageKey) {
+    public boolean completeIfPending(
+            Long jobId,
+            int imageIndex,
+            OmrGradingCallbackRequest request,
+            String permanentImageKey,
+            String imageSha256) {
         OmrSubmission submission = getSubmissionForUpdate(jobId, imageIndex);
         if (submission.getGradingStatus() != OmrGradingStatus.PENDING) {
             return false;
@@ -79,7 +84,7 @@ public class OmrSubmissionService {
                 .toList();
         submission.complete(normalizeCallbackPhone(request.phoneNumber()), request.totalScore(),
                 submission.getExam().isPassFail() ? null : request.grade(),
-                permanentImageKey, questions);
+                permanentImageKey, imageSha256, questions);
 
         if (submission.getEffectivePhoneNumber() == null) {
             submission.markUnmatched("PHONE_NOT_DETECTED");
@@ -101,6 +106,13 @@ public class OmrSubmissionService {
         submission.markMatched(student.id());
         applyAutomatic(submission, student);
         return true;
+    }
+
+    @Transactional
+    public boolean setImageSha256IfMissing(Long submissionId, String imageSha256) {
+        OmrSubmission submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
+        return submission.setImageSha256(imageSha256);
     }
 
     @Transactional

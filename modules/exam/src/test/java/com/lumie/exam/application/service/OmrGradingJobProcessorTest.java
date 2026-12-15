@@ -52,13 +52,16 @@ class OmrGradingJobProcessorTest {
         given(jobRepository.existsByIdAndStatusIn(1L, List.of(JobStatus.PENDING, JobStatus.PROCESSING))).willReturn(true);
         given(submissionService.getSubmission(1L, 0)).willReturn(submission);
         given(submission.getSourceImageKey()).willReturn("tmp/abc123/omr/batch/sheet.png");
-        given(submissionService.completeIfPending(1L, 0, request, "abc123/omr/submissions/55.png")).willReturn(true);
+        String imageSha256 = "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a";
+        given(submissionService.completeIfPending(
+                1L, 0, request, "abc123/omr/submissions/55.png", imageSha256)).willReturn(true);
         given(storagePort.getObject(any())).willReturn(new byte[] {1});
         given(storagePort.putObject(any(), any(), any())).willReturn("abc123/omr/submissions/55.png");
 
         processor.processGradingCallback(request);
 
-        verify(submissionService).completeIfPending(1L, 0, request, "abc123/omr/submissions/55.png");
+        verify(submissionService).completeIfPending(
+                1L, 0, request, "abc123/omr/submissions/55.png", imageSha256);
         verify(jobRepository).incrementSuccess(1L);
         verify(jobRepository).tryFinalize(1L, 1);
     }
@@ -75,11 +78,12 @@ class OmrGradingJobProcessorTest {
         given(tx.prepareSuccess(request)).willReturn(prep);
         given(storagePort.getObject(any())).willReturn(new byte[] {1});
         given(storagePort.putObject(any(), any(), any())).willReturn("abc123/omr/submissions/55.png");
-        given(tx.saveSuccess(request, prep, "abc123/omr/submissions/55.png")).willReturn(false);
+        String imageSha256 = "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a";
+        given(tx.saveSuccess(request, prep, "abc123/omr/submissions/55.png", imageSha256)).willReturn(false);
 
         duplicateProcessor.processGradingCallback(request);
 
-        verify(tx).saveSuccess(request, prep, "abc123/omr/submissions/55.png");
+        verify(tx).saveSuccess(request, prep, "abc123/omr/submissions/55.png", imageSha256);
         verify(tx).finalizeIfDone(1L, 1);
         verify(jobRepository, never()).incrementSuccess(any());
     }
@@ -106,7 +110,7 @@ class OmrGradingJobProcessorTest {
 
         processor.processGradingCallback(successCallback());
 
-        verify(submissionService, never()).completeIfPending(any(), anyInt(), any(), any());
+        verify(submissionService, never()).completeIfPending(any(), anyInt(), any(), any(), any());
         verify(storagePort, never()).getObject(any());
     }
 }

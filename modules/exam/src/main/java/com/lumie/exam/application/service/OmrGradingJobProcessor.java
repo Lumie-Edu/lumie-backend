@@ -57,26 +57,29 @@ public class OmrGradingJobProcessor {
             Tx.SuccessPrep prep = tx.prepareSuccess(request);
 
             // Phase 2 (no tx): copy image in MinIO. A failed copy keeps the source image for recovery.
-            String permanentKey;
+            StoredImage storedImage;
             try {
-                permanentKey = copyImage(prep.sourceImageKey(), prep.permanentKey());
+                storedImage = copyImage(prep.sourceImageKey(), prep.permanentKey());
             } catch (Exception e) {
                 log.warn("Failed to copy OMR image to permanent path: {}", prep.permanentKey(), e);
                 return tx.recordFail(request.jobId(), request.imageIndex(), "IMAGE_PERSISTENCE_FAILED");
             }
 
             // Phase 3 (write tx): persist raw submission, then conditionally project it.
-            return tx.saveSuccess(request, prep, permanentKey);
+            return tx.saveSuccess(request, prep, storedImage.permanentKey(), storedImage.imageSha256());
         }
         String reason = request.error() == null ? "OMR_GRADING_FAILED" : request.error().substring(0, Math.min(100, request.error().length()));
         return tx.recordFail(request.jobId(), request.imageIndex(), reason);
     }
 
-    private String copyImage(String sourceImageKey, String permanentKey) {
+    private StoredImage copyImage(String sourceImageKey, String permanentKey) {
         byte[] imageData = storagePort.getObject(sourceImageKey);
+        String imageSha256 = OmrImageFingerprint.sha256(imageData);
         storagePort.putObject(permanentKey, imageData, "image/png");
-        return permanentKey;
+        return new StoredImage(permanentKey, imageSha256);
     }
+
+    record StoredImage(String permanentKey, String imageSha256) {}
 
     private void cleanupImages(Long jobId) {
         try {
@@ -137,9 +140,10 @@ public class OmrGradingJobProcessor {
         }
 
         @Transactional
-        public boolean saveSuccess(OmrGradingCallbackRequest request, SuccessPrep prep, String permanentKey) {
+        public boolean saveSuccess(
+                OmrGradingCallbackRequest request, SuccessPrep prep, String permanentKey, String imageSha256) {
             boolean transitioned = submissionService.completeIfPending(
-                    request.jobId(), request.imageIndex(), request, permanentKey);
+                    request.jobId(), request.imageIndex(), request, permanentKey, imageSha256);
             if (transitioned) {
                 jobRepository.incrementSuccess(request.jobId());
             }

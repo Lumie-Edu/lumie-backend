@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import com.lumie.common.exception.BusinessException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("OmrSubmission source order")
 class OmrSubmissionTest {
@@ -46,5 +48,20 @@ class OmrSubmissionTest {
         assertThat(submission.getOcrPhoneNumber()).isEqualTo("01011112222");
         assertThat(submission.getReconciliationPhoneNumber()).isEqualTo("01033334444");
         assertThat(submission.getEffectivePhoneNumber()).isEqualTo("01033334444");
+    }
+
+    @Test
+    void acceptsOnlyOneFingerprintForACompletedImage() {
+        OmrSubmission submission = OmrSubmission.pending(
+                null, 14L, 0, "tmp/source", Instant.parse("2026-07-25T00:00:00Z"));
+        String sha256 = "a".repeat(64);
+
+        assertThat(submission.setImageSha256(null)).isFalse();
+        assertThatThrownBy(() -> submission.setImageSha256(sha256)).isInstanceOf(BusinessException.class);
+
+        submission.complete("01011112222", 100, 1, "permanent/source", List.of());
+        assertThat(submission.setImageSha256(sha256)).isTrue();
+        assertThat(submission.setImageSha256("b".repeat(64))).isFalse();
+        assertThatThrownBy(() -> submission.setImageSha256("invalid")).isInstanceOf(BusinessException.class);
     }
 }
