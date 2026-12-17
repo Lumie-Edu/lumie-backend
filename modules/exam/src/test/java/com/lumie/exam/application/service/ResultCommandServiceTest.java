@@ -172,7 +172,7 @@ class ResultCommandServiceTest {
         Long studentId = 100L;
         Exam exam = buildExam();
         var layout = new OmrServicePort.RegisteredLayout(100, 100, List.of(),
-                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64));
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64), null);
         var form = new OmrServicePort.RegisteredForm(layout, new byte[]{8});
         given(examRepository.findById(examId)).willReturn(Optional.of(exam));
         given(examRepository.findByIdForUpdate(examId)).willReturn(Optional.of(exam));

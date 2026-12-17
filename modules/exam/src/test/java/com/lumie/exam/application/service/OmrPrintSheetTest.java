@@ -50,11 +50,11 @@ class OmrPrintSheetTest {
         when(repo.findByIdForUpdate(1L)).thenReturn(applied ? Optional.of(job) : Optional.empty());
         var store = mock(OmrStoragePort.class);
         when(store.getObject(key)).thenReturn(raw);
-        var processor = new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repo), store);
+        var processor = new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repo), store, mock(com.lumie.exam.application.port.out.OmrServicePort.class));
         var draft = new WorkerDraft(w, h, false, null, null, List.of(
                 new WorkerCell("objective", w / 2.0, h / 2.0, "1", 1, null, null, 4, 6),
                 new WorkerCell("objective", 10, 10, "2", 1, null, null, null, null)),
-                applied ? List.of(0.1, 0.1, 0.9, 0.9) : null, false);
+                applied ? List.of(0.1, 0.1, 0.9, 0.9) : null, null);
         var callback = new OmrTemplateAnalysisCallback(1L, 42L, "academy", digest, 1, true, draft, null);
         assertThat(processor.process(callback)).isEqualTo(applied);
         var output = ArgumentCaptor.forClass(byte[].class);
@@ -73,6 +73,11 @@ class OmrPrintSheetTest {
         if (applied) {
             assertThat(registration.getDraftSourceDigest()).isEqualTo(OmrTemplateService.sha256(output.getValue()));
             var document = registration.getDraftDocument();
+            assertThat(document.cornerMarks()).containsExactly(
+                    new OmrTemplateDocument.CornerMark(83.5, 83.5, 48, 48),
+                    new OmrTemplateDocument.CornerMark(printWidth - 84.5, 83.5, 48, 48),
+                    new OmrTemplateDocument.CornerMark(printWidth - 84.5, printHeight - 84.5, 48, 48),
+                    new OmrTemplateDocument.CornerMark(83.5, printHeight - 84.5, 48, 48));
             var cell = document.cells().getFirst();
             assertThat(cell.x()).isEqualTo(printWidth / 2.0);
             assertThat(cell.y()).isEqualTo(printHeight / 2.0);
@@ -95,7 +100,7 @@ class OmrPrintSheetTest {
     @Test
     void rejectsIncompleteNameBoxAndMismatchedSourceDimensions() {
         for (var box : List.of(List.of(0.1), java.util.Arrays.asList(0.1, null, 0.8, 0.9))) {
-            var draft = new WorkerDraft(10, 10, false, null, null, List.of(), box, false);
+            var draft = new WorkerDraft(10, 10, false, null, null, List.of(), box, null);
             assertThatThrownBy(draft::toDocument).isInstanceOf(BusinessException.class);
         }
         var source = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);

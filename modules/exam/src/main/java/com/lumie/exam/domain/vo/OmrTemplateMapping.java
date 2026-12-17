@@ -12,13 +12,13 @@ public record OmrTemplateMapping(List<Integer> selectedPhoneColumns, List<Intege
 
     public OmrTemplateMapping {
         if (selectedPhoneColumns == null || excludedPhoneColumns == null
-                || selectedPhoneColumns.size() != 8 || excludedPhoneColumns.size() > 1
+                || selectedPhoneColumns.size() != 8
                 || selectedPhoneColumns.stream().anyMatch(Objects::isNull)
                 || excludedPhoneColumns.stream().anyMatch(Objects::isNull)
                 || selectedPhoneColumns.stream().anyMatch(column -> column < 1 || column > 100)
                 || excludedPhoneColumns.stream().anyMatch(column -> column < 1 || column > 100)
                 || Set.copyOf(selectedPhoneColumns).size() != 8
-                || !strictlyIncreasing(selectedPhoneColumns)
+                || !strictlyIncreasing(selectedPhoneColumns) || !strictlyIncreasing(excludedPhoneColumns)
                 || excludedPhoneColumns.stream().anyMatch(selectedPhoneColumns::contains)) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
         }
@@ -28,7 +28,7 @@ public record OmrTemplateMapping(List<Integer> selectedPhoneColumns, List<Intege
 
     public static OmrTemplateMapping confirm(List<Integer> sourceColumns, List<Integer> selectedColumns) {
         if (sourceColumns == null || selectedColumns == null
-                || (sourceColumns.size() != 8 && sourceColumns.size() != 9)
+                || sourceColumns.size() < 8
                 || selectedColumns.size() != 8
                 || sourceColumns.stream().anyMatch(Objects::isNull)
                 || selectedColumns.stream().anyMatch(Objects::isNull)

@@ -10,6 +10,7 @@ import com.lumie.exam.domain.entity.ExamResult;
 import com.lumie.exam.domain.entity.QuestionResult;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.domain.vo.ExamCategory;
 import com.lumie.exam.domain.vo.GradeScale;
@@ -35,6 +36,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ExamCommandServiceTest {
     @Mock ExamPersistencePort examRepository;
+    @Mock OmrTemplateRegistrationPersistencePort omrForms;
     @Mock ExamResultPersistencePort resultRepository;
     @Spy GradeCalculator gradeCalculator;
     @Mock ApplicationEventPublisher eventPublisher;

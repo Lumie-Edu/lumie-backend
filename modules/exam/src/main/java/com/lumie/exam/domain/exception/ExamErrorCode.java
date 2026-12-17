@@ -13,6 +13,7 @@ public enum ExamErrorCode implements ErrorCode {
     INVALID_EXAM_DATA("EXAM_001", "시험 정보가 올바르지 않습니다.", 400),
     INVALID_SCORE_DATA("EXAM_002", "점수 정보가 올바르지 않습니다.", 400),
     INVALID_ANSWER_DATA("EXAM_003", "답안 정보가 올바르지 않습니다.", 400),
+    OMR_VALIDATION_FAILED("EXAM_007", "OMR 양식의 마킹 영역을 확인해 주세요.", 422),
     INVALID_OMR_IMAGE("EXAM_004", "OMR 이미지 형식이 올바르지 않습니다.", 400),
     MISSING_TENANT_SLUG("EXAM_005", "요청에 학원 식별 정보가 없습니다.", 400),
 
@@ -31,6 +32,7 @@ public enum ExamErrorCode implements ErrorCode {
     DUPLICATE_QUESTION_TYPE("EXAM_202", "이미 등록된 시험 문제 유형입니다.", 409),
     EXAM_HAS_ACTIVE_OMR_JOB("EXAM_203", "OMR 채점 중에는 시험을 삭제할 수 없습니다.", 409),
     OMR_FORM_IN_USE("EXAM_204", "시험에서 사용 중인 OMR 양식은 삭제할 수 없습니다.", 409),
+    OMR_REGISTRATION_REQUIRED("EXAM_206", "기준표 정보가 없습니다. OMR 양식을 다시 등록해 주세요.", 409),
     OMR_FORM_IMMUTABLE("EXAM_205", "확정된 OMR 양식은 수정할 수 없습니다.", 409),
     INACTIVE_STUDENT_PHONE(
             StudentPhoneConflict.INACTIVE_STUDENT_PHONE.code(),

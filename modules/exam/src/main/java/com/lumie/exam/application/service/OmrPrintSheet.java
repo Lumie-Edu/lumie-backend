@@ -12,6 +12,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 
 /** A4 at 300 dpi. Keep registration marks in their own printable margin. */
 record OmrPrintSheet(byte[] bytes, String mime) {
@@ -40,10 +41,17 @@ record OmrPrintSheet(byte[] bytes, String mime) {
                 c.kind(), left + c.x() * sx, top + c.y() * sy, c.question(), c.value(), c.column(), c.place(),
                 scaled(c.width(), sx), scaled(c.height(), sy))).toList();
         var box = document.nameBox();
+        double near = INSET + (MARK - 1) / 2.0;
+        double right = width - 1 - near, bottom = height - 1 - near;
+        var corners = List.of(
+                new OmrTemplateDocument.CornerMark(near, near, MARK, MARK),
+                new OmrTemplateDocument.CornerMark(right, near, MARK, MARK),
+                new OmrTemplateDocument.CornerMark(right, bottom, MARK, MARK),
+                new OmrTemplateDocument.CornerMark(near, bottom, MARK, MARK));
         var fitted = new OmrTemplateDocument(width, height, cells, document.sourcePhoneColumns(),
                 document.suggestedPhoneExcludedColumn(), box == null ? null : new OmrTemplateDocument.NameBox(
                 (left + box.left() * w) / width, (top + box.top() * h) / height,
-                (left + box.right() * w) / width, (top + box.bottom() * h) / height));
+                (left + box.right() * w) / width, (top + box.bottom() * h) / height), corners);
         var page = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         var graphics = page.createGraphics();
         try {
@@ -52,10 +60,9 @@ record OmrPrintSheet(byte[] bytes, String mime) {
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             graphics.drawImage(source, left, top, w, h, null);
             graphics.setColor(Color.BLACK);
-            for (int x : new int[]{INSET, width - INSET - MARK}) {
-                for (int y : new int[]{INSET, height - INSET - MARK}) {
-                    graphics.fillRect(x, y, MARK, MARK);
-                }
+            for (var corner : corners) {
+                graphics.fillRect((int) (corner.x() - (MARK - 1) / 2.0),
+                        (int) (corner.y() - (MARK - 1) / 2.0), MARK, MARK);
             }
         } finally {
             graphics.dispose();

@@ -19,7 +19,7 @@ class OmrTemplateRegistrationTest {
         var cells = new ArrayList<>(initial.cells());
         cells.add(new OmrTemplateCell("PHONE", 90, 20, null, "0", 9, null));
         var draft = new OmrTemplateDocument(100, 100, cells,
-                List.of(1, 2, 3, 4, 5, 6, 7, 8, 9), 9);
+                List.of(1, 2, 3, 4, 5, 6, 7, 8, 9), 9, null, initial.cornerMarks());
         var form = OmrTemplateRegistration.createLibraryForm("원본");
         form.beginAnalysis("source", "a".repeat(64));
         form.completeAnalysis(1, "a".repeat(64), draft);
@@ -43,7 +43,7 @@ class OmrTemplateRegistrationTest {
         var form = OmrTemplateRegistration.createLibraryForm("양식");
         form.beginAnalysis("source", "a".repeat(64));
         form.completeAnalysis(1, "a".repeat(64), new OmrTemplateDocument(
-                100, 100, cells, original.sourcePhoneColumns(), null));
+                100, 100, cells, original.sourcePhoneColumns(), null, null, original.cornerMarks()));
         form.updateDraft(original);
         form.confirm(original.sourcePhoneColumns());
         assertThat(form.copyForExam(exam()).getConfirmedDocument().cells().get(80)).isEqualTo(measured);
@@ -51,9 +51,44 @@ class OmrTemplateRegistrationTest {
                 .isInstanceOf(BusinessException.class);
     }
 
+    @Test
+    void preservesServerMeasuredCornersAcrossEditsConfirmationAndExamLink() throws Exception {
+        var original = validDraft();
+        var marks = List.of(
+                new OmrTemplateDocument.CornerMark(5, 5, 4, 6),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 6),
+                new OmrTemplateDocument.CornerMark(95, 94, 6, 4),
+                new OmrTemplateDocument.CornerMark(5, 91, 6, 4));
+        var stored = new OmrTemplateDocument(100, 100, original.cells(),
+                original.sourcePhoneColumns(), null, null, marks);
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var form = OmrTemplateRegistration.createLibraryForm("양식");
+        form.beginAnalysis("source", "a".repeat(64));
+        form.completeAnalysis(1, "a".repeat(64),
+                mapper.readValue(mapper.writeValueAsBytes(stored), OmrTemplateDocument.class));
+        form.updateDraft(original);
+        form.confirm(original.sourcePhoneColumns());
+        assertThat(form.copyForExam(exam()).getConfirmedDocument().cornerMarks()).isEqualTo(marks);
+        assertThatThrownBy(() -> new OmrTemplateDocument(100, 100, original.cells(),
+                original.sourcePhoneColumns(), null, null, marks.reversed())).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void registrationWithoutGeometryMustBeReplaced() {
+        var draft = validDraft();
+        var form = OmrTemplateRegistration.createLibraryForm("양식");
+        form.beginAnalysis("source", "a".repeat(64));
+        form.completeAnalysis(1, "a".repeat(64), new OmrTemplateDocument(
+                100, 100, draft.cells(), draft.sourcePhoneColumns(), null));
+        assertThatThrownBy(() -> form.confirm(draft.sourcePhoneColumns()))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
+                        .isEqualTo(com.lumie.exam.domain.exception.ExamErrorCode.OMR_REGISTRATION_REQUIRED));
+    }
+
     private Exam exam() {
         Exam exam = mock(Exam.class);
         org.mockito.Mockito.when(exam.getTotalQuestions()).thenReturn(1);
+        org.mockito.Mockito.when(exam.getCorrectAnswers()).thenReturn(java.util.Map.of("1", "1"));
         return exam;
     }
 
@@ -66,7 +101,11 @@ class OmrTemplateRegistrationTest {
         }
         cells.add(new OmrTemplateCell("OBJECTIVE", 20, 50, 1, "1", null, null));
         cells.add(new OmrTemplateCell("OBJECTIVE", 30, 50, 1, "2", null, null));
-        return new OmrTemplateDocument(100, 100, cells, List.of(1, 2, 3, 4, 5, 6, 7, 8), null);
+        return new OmrTemplateDocument(100, 100, cells, List.of(1, 2, 3, 4, 5, 6, 7, 8), null, null, List.of(
+                new OmrTemplateDocument.CornerMark(5, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 95, 4, 4),
+                new OmrTemplateDocument.CornerMark(5, 95, 4, 4)));
     }
 
     @Test

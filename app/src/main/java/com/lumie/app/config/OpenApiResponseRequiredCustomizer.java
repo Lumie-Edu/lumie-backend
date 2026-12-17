@@ -80,6 +80,9 @@ public class OpenApiResponseRequiredCustomizer {
                 schema.setRequired(new ArrayList<>(schema.getProperties().keySet()));
             }
 
+            for (String field : List.of("cell", "question", "count")) {
+                markNullableRefProperty(schemas, "OmrIssue", field);
+            }
             markNullableRefProperty(schemas, "AssignmentSubmissionStatusResponse", "submission");
             markNullableRefProperty(schemas, "StudentAssignmentDetailResponse", "submission");
         };

@@ -1,11 +1,20 @@
 package com.lumie.exam.application.port.out;
 
 import com.lumie.exam.domain.vo.OmrTemplateCell;
+import com.lumie.exam.domain.vo.OmrIssue;
+import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark;
+
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.Map;
 
 public interface OmrServicePort {
+
+    List<OmrIssue> validateForm(byte[] reference, String tenantSlug, String digest,
+                                OmrTemplateDocument document, List<Integer> phoneColumns);
 
     OmrGradingResult gradeOmrImage(byte[] imageData,
                                     String tenantSlug,
@@ -21,7 +30,9 @@ public interface OmrServicePort {
                                              RegisteredForm form);
 
     record RegisteredLayout(int width, int height, List<OmrTemplateCell> cells,
-                            List<Integer> phoneColumns, String digest) {}
+                            List<Integer> phoneColumns, String digest,
+                            @ArraySchema(schema = @Schema(implementation = CornerMark.class),
+                                    minItems = 4, maxItems = 4) List<CornerMark> cornerMarks) {}
 
     record RegisteredForm(RegisteredLayout layout, byte[] reference) {}
 

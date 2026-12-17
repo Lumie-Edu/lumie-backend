@@ -141,6 +141,7 @@ public class OmrRegistrationSteps {
     private static Exam exam() {
         Exam exam = mock(Exam.class);
         when(exam.getTotalQuestions()).thenReturn(1);
+        when(exam.getCorrectAnswers()).thenReturn(java.util.Map.of("1", "1"));
         return exam;
     }
 
@@ -153,6 +154,10 @@ public class OmrRegistrationSteps {
         }
         cells.add(new OmrTemplateCell("OBJECTIVE", 20, y, 1, "1", null, null));
         cells.add(new OmrTemplateCell("OBJECTIVE", 30, y, 1, "2", null, null));
-        return new OmrTemplateDocument(100, 100, cells, PHONE_COLUMNS, null);
+        return new OmrTemplateDocument(100, 100, cells, PHONE_COLUMNS, null, null, List.of(
+                new OmrTemplateDocument.CornerMark(5, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 95, 4, 4),
+                new OmrTemplateDocument.CornerMark(5, 95, 4, 4)));
     }
 }

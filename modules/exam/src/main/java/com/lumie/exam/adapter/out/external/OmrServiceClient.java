@@ -1,6 +1,9 @@
 package com.lumie.exam.adapter.out.external;
 
 import com.lumie.exam.application.port.out.OmrServicePort;
+import com.lumie.exam.domain.vo.OmrIssue;
+import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import org.springframework.web.client.RestClientException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.common.exception.BusinessException;
@@ -44,6 +47,25 @@ public class OmrServiceClient implements OmrServicePort {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(OMR_READ_TIMEOUT);
         this.restClient = restClientBuilder.requestFactory(factory).build();
+    }
+
+    @Override
+    public List<OmrIssue> validateForm(byte[] reference, String tenantSlug, String digest,
+                                       OmrTemplateDocument document, List<Integer> phoneColumns) {
+        var layout = new RegisteredLayout(document.width(), document.height(), document.cells(),
+                phoneColumns, digest, document.requireCornerMarks());
+        try {
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("layout", objectMapper.writeValueAsString(layout));
+            body.add("reference", imagePart(reference, "reference.omr"));
+            var issues = restClient.post().uri(gradingServiceUrl + "/api/temp/grading/validate-form")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .header("X-Tenant-Slug", tenantSlug).body(body).retrieve().body(OmrIssue[].class);
+            if (issues == null) throw new BusinessException(ExamErrorCode.OMR_GRADING_FAILED);
+            return List.of(issues);
+        } catch (JsonProcessingException | RestClientException e) {
+            throw new BusinessException(ExamErrorCode.OMR_GRADING_FAILED, e);
+        }
     }
 
     @Override

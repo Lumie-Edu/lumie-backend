@@ -5,6 +5,8 @@ import com.lumie.exam.application.port.out.OmrStoragePort;
 import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import com.lumie.exam.domain.vo.OmrIssue;
+import java.util.List;
 import com.lumie.exam.domain.vo.OmrTemplateMapping;
 import com.lumie.file.api.FileService;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +27,7 @@ public class OmrTemplateQueryService {
         return new TemplateView(snapshot.version(), snapshot.status(), snapshot.draftDocument(),
                 snapshot.confirmedDocument(), snapshot.confirmedPhoneMapping(),
                 imagePath(examId, snapshot.draftKey(), "draft", snapshot.version()),
-                imagePath(examId, snapshot.confirmedKey(), "confirmed", snapshot.version()), snapshot.sourceFormName());
+                imagePath(examId, snapshot.confirmedKey(), "confirmed", snapshot.version()), snapshot.sourceFormName(), List.of());
     }
 
     private String imagePath(Long examId, String key, String variant, Long version) {
@@ -57,7 +59,7 @@ public class OmrTemplateQueryService {
 
     public record TemplateView(Long version, String status, OmrTemplateDocument draftDocument,
                                OmrTemplateDocument confirmedDocument, OmrTemplateMapping confirmedPhoneMapping,
-                               String draftImageUrl, String confirmedImageUrl, String sourceFormName) {}
+                               String draftImageUrl, String confirmedImageUrl, String sourceFormName, List<OmrIssue> issues) {}
 
     record Snapshot(Long version, String status, OmrTemplateDocument draftDocument,
                     OmrTemplateDocument confirmedDocument, OmrTemplateMapping confirmedPhoneMapping,

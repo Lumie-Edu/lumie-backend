@@ -4,6 +4,7 @@ import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.application.dto.request.ExamAnswerRegradePreviewRequest;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.application.port.out.ExamAnswerKeyRevisionPersistencePort;
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.application.port.out.OmrGradingJobPersistencePort;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.*;
 class ExamRegradePreviewServiceTest {
 
     @Mock ExamPersistencePort examRepository;
+    @Mock OmrTemplateRegistrationPersistencePort omrForms;
     @Mock ExamResultPersistencePort resultRepository;
     @Mock OmrSubmissionPersistencePort submissionRepository;
     @Mock ExamAnswerKeyRevisionPersistencePort revisionRepository;

@@ -44,7 +44,8 @@ public class OmrFormLibraryService {
         return new OmrTemplateQueryService.TemplateView(form.getVersion(), form.getStatus(), form.getDraftDocument(),
                 form.getConfirmedDocument(), form.getConfirmedPhoneMapping(),
                 form.getDraftSourceKey() == null ? null : base + "draft" + version,
-                form.getConfirmedSourceKey() == null ? null : base + "confirmed" + version, form.getName());
+                form.getConfirmedSourceKey() == null ? null : base + "confirmed" + version, form.getName(),
+                form.getValidationIssues() == null ? List.of() : form.getValidationIssues());
     }
 
     @Transactional(readOnly = true)
@@ -65,6 +66,16 @@ public class OmrFormLibraryService {
     }
 
 
+
+    public record Draft(String key, String digest, OmrTemplateDocument document) {}
+
+    @Transactional(readOnly = true)
+    public Draft preview(Long id, Long version, OmrTemplateDocument edits) {
+        var form = read(id);
+        // A repeated request must reach the atomic idempotency gate for replay.
+        if (!Objects.equals(version, form.getVersion()) || !"DRAFT".equals(form.getStatus())) return null;
+        return new Draft(form.getDraftSourceKey(), form.getDraftSourceDigest(), form.editedDraft(edits));
+    }
 
     @Transactional
     public void confirm(Long id, Long version, OmrTemplateDocument document, List<Integer> phoneColumns) {

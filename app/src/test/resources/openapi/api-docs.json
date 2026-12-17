@@ -2154,6 +2154,27 @@
         "required" : [ "contextVersion", "conversationId" ],
         "type" : "object"
       },
+      "CornerMark" : {
+        "properties" : {
+          "height" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "width" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "x" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "y" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "Count" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -4887,6 +4908,30 @@
         } ],
         "type" : "object"
       },
+      "OmrIssue" : {
+        "properties" : {
+          "cell" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "question" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cell", "code", "count", "question" ],
+        "type" : "object"
+      },
       "OmrJobEvidence" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/Values"
@@ -5318,6 +5363,12 @@
           "cells" : {
             "items" : {
               "$ref" : "#/components/schemas/OmrTemplateCell"
+            },
+            "type" : "array"
+          },
+          "cornerMarks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CornerMark"
             },
             "type" : "array"
           },
@@ -7394,6 +7445,14 @@
             },
             "type" : "array"
           },
+          "cornerMarks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CornerMark"
+            },
+            "maxItems" : 4,
+            "minItems" : 4,
+            "type" : "array"
+          },
           "digest" : {
             "type" : "string"
           },
@@ -7413,7 +7472,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "cells", "digest", "height", "phoneColumns", "width" ],
+        "required" : [ "cells", "cornerMarks", "digest", "height", "phoneColumns", "width" ],
         "type" : "object"
       },
       "RelativeClassGradeProjection" : {
@@ -9486,6 +9545,12 @@
           "draftImageUrl" : {
             "type" : "string"
           },
+          "issues" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrIssue"
+            },
+            "type" : "array"
+          },
           "sourceFormName" : {
             "type" : "string"
           },
@@ -9497,7 +9562,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "confirmedDocument", "confirmedImageUrl", "confirmedPhoneMapping", "draftDocument", "draftImageUrl", "sourceFormName", "status", "version" ],
+        "required" : [ "confirmedDocument", "confirmedImageUrl", "confirmedPhoneMapping", "draftDocument", "draftImageUrl", "issues", "sourceFormName", "status", "version" ],
         "type" : "object"
       },
       "TemporaryAttachment" : {

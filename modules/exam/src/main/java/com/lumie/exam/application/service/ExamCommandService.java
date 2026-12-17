@@ -12,6 +12,7 @@ import com.lumie.exam.domain.vo.ExamSource;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.application.port.out.OmrGradingJobPersistencePort;
 import com.lumie.exam.domain.vo.JobStatus;
@@ -32,6 +33,7 @@ import java.util.Objects;
 public class ExamCommandService {
 
     private final ExamPersistencePort examRepository;
+    private final OmrTemplateRegistrationPersistencePort omrForms;
     private final ExamResultPersistencePort resultRepository;
     private final OmrGradingJobPersistencePort omrGradingJobRepository;
     private final GradeCalculator gradeCalculator;
@@ -144,6 +146,10 @@ public class ExamCommandService {
                 request.passScore()
         );
 
+        if (request.correctAnswers() != null || request.totalQuestions() != null) {
+            omrForms.findByExamId(examId).map(form -> form.getConfirmedDocument())
+                    .ifPresent(doc -> doc.validateAnswerKey(exam.getTotalQuestions(), exam.getCorrectAnswers()));
+        }
         Exam updatedExam = examRepository.save(exam);
         if (gradingConfigurationChanged) {
             List<Integer> scores = existingResults.stream().map(result -> result.getTotalScore()).toList();

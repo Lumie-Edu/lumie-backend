@@ -4,6 +4,7 @@ import com.lumie.common.domain.TenantScopedEntity;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.domain.vo.OmrTemplateCell;
+import com.lumie.exam.domain.vo.OmrIssue;
 import com.lumie.exam.domain.vo.OmrTemplateDocument;
 import com.lumie.exam.domain.vo.OmrTemplateMapping;
 import jakarta.persistence.*;
@@ -74,7 +75,9 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
         if (exam != null || confirmedDocument == null || confirmedSourceKey == null || confirmedPhoneMapping == null) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
         }
+        confirmedDocument.requireCornerMarks();
         confirmedDocument.validateForConfirmation(confirmedPhoneMapping.selectedPhoneColumns(), target.getTotalQuestions());
+        confirmedDocument.validateAnswerKey(target.getTotalQuestions(), target.getCorrectAnswers());
         var copy = create(target);
         copy.sourceForm = this;
         copy.status = "CONFIRMED";
@@ -96,6 +99,14 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "draft_document", columnDefinition = "jsonb")
     private OmrTemplateDocument draftDocument;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "validation_issues", columnDefinition = "jsonb")
+    private List<OmrIssue> validationIssues;
+
+    public void recordIssues(List<OmrIssue> issues) {
+        validationIssues = List.copyOf(issues);
+    }
 
     @Column(name = "confirmed_source_key", length = 500)
     private String confirmedSourceKey;
@@ -133,6 +144,7 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
         draftSourceKey = sourceKey;
         draftSourceDigest = sourceDigest;
         draftDocument = null;
+        validationIssues = null;
         return generation;
     }
 
@@ -160,6 +172,10 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
 
 
     public void updateDraft(OmrTemplateDocument document) {
+        draftDocument = editedDraft(document);
+    }
+
+    public OmrTemplateDocument editedDraft(OmrTemplateDocument document) {
         requireMutable();
         if (!"DRAFT".equals(status) || document == null || draftDocument == null
                 || document.width() != draftDocument.width() || document.height() != draftDocument.height()
@@ -177,8 +193,8 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
             }
             edited.add(before.at(after.x(), after.y()));
         }
-        draftDocument = new OmrTemplateDocument(document.width(), document.height(), edited,
-                document.sourcePhoneColumns(), document.suggestedPhoneExcludedColumn(), draftDocument.nameBox());
+        return new OmrTemplateDocument(document.width(), document.height(), edited,
+                document.sourcePhoneColumns(), document.suggestedPhoneExcludedColumn(), draftDocument.nameBox(), draftDocument.cornerMarks());
     }
 
     public void confirm(List<Integer> selectedPhoneColumns) {
@@ -187,16 +203,18 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
         }
         draftDocument.validateForConfirmation(selectedPhoneColumns,
                 exam == null ? draftDocument.questionCount() : exam.getTotalQuestions());
+        draftDocument.requireCornerMarks();
         confirmedPhoneMapping = OmrTemplateMapping.confirm(draftDocument.sourcePhoneColumns(), selectedPhoneColumns);
         confirmedDocument = new OmrTemplateDocument(
                 draftDocument.width(), draftDocument.height(),
                 draftDocument.cells().stream()
                         .filter(cell -> !"PHONE".equals(cell.kind()) || selectedPhoneColumns.contains(cell.column()))
                         .toList(),
-                selectedPhoneColumns, null, draftDocument.nameBox());
+                selectedPhoneColumns, null, draftDocument.nameBox(), draftDocument.cornerMarks());
         draftDocument = confirmedDocument;
         confirmedSourceKey = draftSourceKey;
         confirmedSourceDigest = draftSourceDigest;
+        validationIssues = null;
         status = "CONFIRMED";
     }
 
