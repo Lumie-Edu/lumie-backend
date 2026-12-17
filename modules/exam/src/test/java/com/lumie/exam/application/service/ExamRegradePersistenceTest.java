@@ -6,6 +6,7 @@ import com.lumie.common.tenant.TenantContextHolder;
 import com.lumie.exam.application.dto.request.ExamAnswerRegradeConfirmRequest;
 import com.lumie.exam.application.port.out.ExamAnswerKeyRevisionPersistencePort;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.application.port.out.OmrGradingJobPersistencePort;
 import com.lumie.exam.application.port.out.OmrSubmissionPersistencePort;
@@ -50,6 +51,7 @@ import static org.mockito.Mockito.*;
 class ExamRegradePersistenceTest {
 
     @Mock ExamPersistencePort examRepository;
+    @Mock OmrTemplateRegistrationPersistencePort omrForms;
     @Mock ExamResultPersistencePort resultRepository;
     @Mock OmrSubmissionPersistencePort submissionRepository;
     @Mock OmrGradingJobPersistencePort omrGradingJobRepository;

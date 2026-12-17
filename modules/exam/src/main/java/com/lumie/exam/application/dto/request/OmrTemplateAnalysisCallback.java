@@ -18,7 +18,7 @@ public record OmrTemplateAnalysisCallback(Long jobId, Long examId, String tenant
                               @JsonProperty("suggested_phone_excluded_column") Integer suggestedPhoneExcludedColumn,
                               List<WorkerCell> cells,
                               @JsonProperty("name_box") List<Double> nameBox,
-                              @JsonProperty("reuse_corner_marks") Boolean reuseCornerMarks) {
+                              @JsonProperty("corner_marks") List<OmrTemplateDocument.CornerMark> cornerMarks) {
         public OmrTemplateDocument toDocument() {
             if (!Boolean.FALSE.equals(confirmed) || excludedPhoneColumn != null || cells == null) {
                 throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
@@ -31,7 +31,7 @@ public record OmrTemplateAnalysisCallback(Long jobId, Long examId, String tenant
             }
             var box = nameBox == null ? null : new OmrTemplateDocument.NameBox(
                     nameBox.get(0), nameBox.get(1), nameBox.get(2), nameBox.get(3));
-            return new OmrTemplateDocument(width, height, converted, columns, suggestedPhoneExcludedColumn, box);
+            return new OmrTemplateDocument(width, height, converted, columns, suggestedPhoneExcludedColumn, box, cornerMarks);
         }
     }
 

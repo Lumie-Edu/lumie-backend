@@ -69,12 +69,18 @@ class OmrGradingFormServiceTest {
         assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);
         when(form.getStatus()).thenReturn("CONFIRMED");
         assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);
-        when(form.getConfirmedDocument()).thenReturn(new OmrTemplateDocument(100, 80, List.of(), List.of(), null));
+        var marks = List.of(new OmrTemplateDocument.CornerMark(5, 5, 4, 5),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 5),
+                new OmrTemplateDocument.CornerMark(95, 75, 5, 4),
+                new OmrTemplateDocument.CornerMark(5, 75, 5, 4));
+        when(form.getConfirmedDocument()).thenReturn(
+                new OmrTemplateDocument(100, 80, List.of(), List.of(), null, null, marks));
         when(form.getConfirmedPhoneMapping()).thenReturn(
                 new OmrTemplateMapping(List.of(2, 3, 4, 5, 6, 7, 8, 9), List.of(1)));
         when(form.getConfirmedSourceDigest()).thenReturn(DIGEST);
         when(form.getConfirmedSourceKey()).thenReturn("confirmed/image.png");
         when(storage.getObject("confirmed/image.png")).thenReturn(new byte[]{1, 2});
+        assertThat(service.layout(42L).cornerMarks()).isEqualTo(marks);
         assertThat(service.layout(42L).phoneColumns()).containsExactly(2, 3, 4, 5, 6, 7, 8, 9);
         assertThatThrownBy(() -> service.reference(42L, "2".repeat(64))).isInstanceOf(BusinessException.class);
         verifyNoInteractions(storage);

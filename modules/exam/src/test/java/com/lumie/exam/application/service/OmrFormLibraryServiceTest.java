@@ -74,7 +74,11 @@ class OmrFormLibraryServiceTest {
         }
         cells.add(new OmrTemplateCell("OBJECTIVE", 10, 20, 1, "1", null, null));
         cells.add(new OmrTemplateCell("OBJECTIVE", 20, 20, 1, "2", null, null));
-        var document = new OmrTemplateDocument(100, 100, cells, List.of(1, 2, 3, 4, 5, 6, 7, 8), null);
+        var document = new OmrTemplateDocument(100, 100, cells, List.of(1, 2, 3, 4, 5, 6, 7, 8), null, null, List.of(
+                new OmrTemplateDocument.CornerMark(5, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 95, 4, 4),
+                new OmrTemplateDocument.CornerMark(5, 95, 4, 4)));
         form.beginAnalysis("original.png", "a".repeat(64));
         form.completeAnalysis(1, "a".repeat(64), document);
         form.confirm(document.sourcePhoneColumns());

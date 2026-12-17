@@ -10,6 +10,7 @@ import com.lumie.exam.application.dto.response.ExamAnswerRegradePreviewResponse.
 import com.lumie.exam.application.dto.response.ExamAnswerKeyRevisionResponse;
 import com.lumie.exam.application.port.out.ExamAnswerKeyRevisionPersistencePort;
 import com.lumie.exam.application.port.out.ExamPersistencePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.application.port.out.OmrGradingJobPersistencePort;
 import com.lumie.exam.application.port.out.ExamResultPersistencePort;
 import com.lumie.exam.application.port.out.OmrSubmissionPersistencePort;
@@ -46,6 +47,7 @@ import com.lumie.common.paging.PageQuery;
 public class ExamRegradeService {
 
     private final ExamPersistencePort examRepository;
+    private final OmrTemplateRegistrationPersistencePort omrForms;
     private final OmrGradingJobPersistencePort omrGradingJobRepository;
     private final ExamResultPersistencePort resultRepository;
     private final OmrSubmissionPersistencePort submissionRepository;
@@ -88,6 +90,7 @@ public class ExamRegradeService {
 
         List<ExamResult> results = resultRepository.findByExamId(examId);
         List<OmrSubmission> submissions = submissionRepository.findSucceededByExamId(examId);
+        validateOmrAnswers(exam, proposedKey);
         boolean noOp = changedAnswers.isEmpty();
         String fingerprint = fingerprint(exam, proposedKey, results, submissions);
         if (noOp) {
@@ -186,6 +189,7 @@ public class ExamRegradeService {
         Map<String, Integer> proposedScores = new TreeMap<>(request.questionScores());
         Map<String, String> proposedTypes = new TreeMap<>(request.questionTypes());
         validateQuestionConfiguration(exam, proposedKey, proposedScores, proposedTypes);
+        validateOmrAnswers(exam, proposedKey);
         Map<String, ExamAnswerKeyRevision.AnswerChange> changedFields = new LinkedHashMap<>();
         String proposedName = request.name().strip();
         addChange(changedFields, "name", exam.getName(), proposedName);
@@ -296,6 +300,11 @@ public class ExamRegradeService {
                 && exam.getPassScore() > scores.values().stream().mapToInt(Integer::intValue).sum()) {
             throw invalidAnswer("The pass score exceeds the revised total score.");
         }
+    }
+
+    private void validateOmrAnswers(Exam exam, Map<String, String> answers) {
+        omrForms.findByExamId(exam.getId()).map(form -> form.getConfirmedDocument())
+                .ifPresent(doc -> doc.validateAnswerKey(exam.getTotalQuestions(), answers));
     }
 
     private static void addChange(Map<String, ExamAnswerKeyRevision.AnswerChange> changes,

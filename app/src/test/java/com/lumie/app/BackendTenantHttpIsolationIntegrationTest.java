@@ -78,6 +78,9 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
     OmrStoragePort omrStoragePort;
 
     @MockitoBean
+    com.lumie.exam.application.port.out.OmrServicePort omrServicePort;
+
+    @MockitoBean
     com.lumie.file.application.port.out.StoragePort fileStoragePort;
 
     private final MockMvc mockMvc;
@@ -210,7 +213,11 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
                         "phone", column * 10, 20 + digit, Integer.toString(digit), null, column, null, 12, 20));
         cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 20, 50, "1", 1, null, null, 12, 20));
         cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "2", 1, null, null, 12, 20));
-        var draft = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null, cells, null, true);
+        var draft = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null, cells, null, java.util.List.of(
+                new com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark(5, 5, 4, 4),
+                new com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark(95, 5, 4, 4),
+                new com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark(95, 95, 4, 4),
+                new com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark(5, 95, 4, 4)));
         var callback = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback(jobId, jobId,
                 "tenant-one", digest, 1, true, draft, null);
         TenantContextHolder.withinContext("tenant-one", 1L, (Runnable) () -> assertThat(templateCallbacks.process(callback)).isTrue());

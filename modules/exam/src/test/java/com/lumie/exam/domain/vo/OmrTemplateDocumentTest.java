@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -111,7 +112,7 @@ class OmrTemplateDocumentTest {
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, null, List.of(), null),
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, java.util.Collections.nCopies(5001, null), List.of(), null),
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, List.of(), null, null),
-                org.junit.jupiter.params.provider.Arguments.of(100, 100, List.of(), java.util.stream.IntStream.rangeClosed(1, 21).boxed().toList(), null),
+                org.junit.jupiter.params.provider.Arguments.of(100, 100, List.of(), java.util.stream.IntStream.rangeClosed(1, 101).boxed().toList(), null),
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, java.util.Collections.singletonList(null), List.of(), null),
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, List.of(), java.util.Collections.singletonList(null), null),
                 org.junit.jupiter.params.provider.Arguments.of(100, 100, List.of(), List.of(1, 1), null),
@@ -130,5 +131,30 @@ class OmrTemplateDocumentTest {
             }
         }
         return cells;
+    }
+
+    @Test
+    void validatesThePrintedOptionsAndOnlyTheDigitsNeededForTheAnswer() {
+        var cells = completePhoneGrid();
+        for (int choice = 1; choice <= 4; choice++) {
+            cells.add(new OmrTemplateCell("OBJECTIVE", choice * 10, 45, 1, String.valueOf(choice), null, null));
+        }
+        cells.add(new OmrTemplateCell("NUMERIC", 20, 50, 2, "1", null, "hundreds"));
+        cells.add(new OmrTemplateCell("NUMERIC", 40, 50, 2, "5", null, "ones"));
+        var gap = new OmrTemplateDocument(100, 100, cells, PHONE_COLUMNS, null);
+        assertThatThrownBy(() -> gap.validateForConfirmation(PHONE_COLUMNS, 2)).isInstanceOf(BusinessException.class);
+        cells.add(new OmrTemplateCell("NUMERIC", 30, 50, 2, "0", null, "tens"));
+        var form = new OmrTemplateDocument(100, 100, cells, PHONE_COLUMNS, null);
+        form.validateForConfirmation(PHONE_COLUMNS, 2);
+        form.validateAnswerKey(1, Map.of("1", "4"));
+        form.validateAnswerKey(2, Map.of("1", "4", "2", "105"));
+        form.validateAnswerKey(2, Map.of("1", "1", "2", "5"));
+        for (String invalid : List.of("15", "100", "1050", "05", "-1", "abc")) {
+            assertThatThrownBy(() -> form.validateAnswerKey(2, Map.of("1", "1", "2", invalid)))
+                    .isInstanceOf(BusinessException.class);
+        }
+        assertThatThrownBy(() -> form.validateAnswerKey(1, Map.of("1", "5"))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> form.validateAnswerKey(2, Map.of("1", "1"))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> form.validateAnswerKey(1, Map.of("2", "4"))).isInstanceOf(BusinessException.class);
     }
 }

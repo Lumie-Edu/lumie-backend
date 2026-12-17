@@ -52,6 +52,13 @@ class OmrTemplateMappingTest {
                 .isInstanceOf(BusinessException.class);
     }
 
+    @Test
+    void selectsEightColumnsFromALongerIdentificationGrid() {
+        var columns = java.util.stream.IntStream.rangeClosed(1, 12).boxed().toList();
+        var mapping = OmrTemplateMapping.confirm(columns, List.of(1, 2, 4, 5, 7, 8, 10, 12));
+        assertThat(mapping.excludedPhoneColumns()).containsExactly(3, 6, 9, 11);
+    }
+
     private static final List<Integer> EIGHT = List.of(1, 2, 3, 4, 5, 6, 7, 8);
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -86,7 +93,7 @@ class OmrTemplateMappingTest {
         return java.util.stream.Stream.of(
                 org.junit.jupiter.params.provider.Arguments.of(null, List.of()),
                 org.junit.jupiter.params.provider.Arguments.of(EIGHT, null),
-                org.junit.jupiter.params.provider.Arguments.of(EIGHT, List.of(9, 10)),
+                org.junit.jupiter.params.provider.Arguments.of(EIGHT, List.of(9, 9)),
                 org.junit.jupiter.params.provider.Arguments.of(java.util.Arrays.asList(null, 2, 3, 4, 5, 6, 7, 8), List.of()),
                 org.junit.jupiter.params.provider.Arguments.of(EIGHT, java.util.Collections.singletonList(null)),
                 org.junit.jupiter.params.provider.Arguments.of(List.of(0, 2, 3, 4, 5, 6, 7, 8), List.of()),

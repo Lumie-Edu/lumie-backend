@@ -10,6 +10,7 @@ import com.lumie.common.idempotency.IdempotencyService;
 import com.lumie.exam.application.dto.request.CreateExamRequest;
 import com.lumie.exam.application.dto.response.ExamResponse;
 import com.lumie.exam.application.service.OmrFormLibraryService;
+import com.lumie.exam.application.service.OmrFormValidationService;
 import com.lumie.exam.application.service.OmrTemplateQueryService;
 import com.lumie.exam.application.service.OmrTemplateService;
 import com.lumie.exam.domain.exception.ExamErrorCode;
@@ -35,6 +36,7 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class OmrFormLibraryController {
     private final OmrFormLibraryService library;
+    private final OmrFormValidationService validation;
     private final OmrTemplateService uploads;
     private final OmrTemplateQueryService images;
     private final IdempotencyService idempotency;
@@ -86,6 +88,7 @@ public class OmrFormLibraryController {
             @Valid @RequestBody ConfirmRequest request, @RequestHeader("Idempotency-Key") String key) {
         requireInstructor();
         validateKey(key);
+        validation.check(id, request.version(), request.document(), request.phoneColumns());
         return idempotency.executeOnceAtomically(key, "POST /v1/omr-templates/{id}/confirm",
                 new Confirmation(id, request), () -> {
                     library.confirm(id, request.version(), request.document(), request.phoneColumns());

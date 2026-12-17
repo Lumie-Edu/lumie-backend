@@ -38,7 +38,7 @@ class InternalOmrControllerTest {
     void servesTheExamScopedLayoutAndDigestBoundReferenceWithoutHttpCaching() {
         String digest = "1".repeat(64);
         var layout = new RegisteredLayout(100, 80, List.of(),
-                List.of(1, 2, 3, 4, 5, 6, 7, 8), digest);
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), digest, null);
         byte[] reference = {1, 2};
         when(forms.layout(7L)).thenReturn(layout);
         when(forms.reference(7L, digest)).thenReturn(reference);

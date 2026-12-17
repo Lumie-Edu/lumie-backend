@@ -69,7 +69,7 @@ class OmrServiceClientTest {
     @Test
     void registeredMultipartCarriesTheConfirmedFormAndTenantOnItsOwnRoute() {
         var layout = new OmrServicePort.RegisteredLayout(100, 80, List.of(),
-                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64));
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64), null);
         var form = new OmrServicePort.RegisteredForm(layout, "synthetic-blank".getBytes(StandardCharsets.UTF_8));
 
         var result = client.gradeRegisteredOmrImage(new byte[]{1}, "academy",

@@ -80,7 +80,7 @@ public class OmrGradingFormService {
                     throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
                 }
                 return new Source(new RegisteredLayout(document.width(), document.height(), document.cells(),
-                        mapping.selectedPhoneColumns(), digest), key);
+                        mapping.selectedPhoneColumns(), digest, document.requireCornerMarks()), key);
             });
         }
     }
