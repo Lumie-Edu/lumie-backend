@@ -4,7 +4,6 @@ import com.lumie.exam.application.dto.response.ExamFullResponse;
 import com.lumie.exam.application.port.out.OmrServicePort.RegisteredLayout;
 import com.lumie.exam.application.service.ExamQueryService;
 import com.lumie.exam.application.service.OmrGradingFormService;
-import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import lombok.RequiredArgsConstructor;
@@ -37,14 +36,12 @@ public class InternalOmrController {
         return ResponseEntity.ok().header("X-Omr-Grading-Mode", mode).body(exam);
     }
 
-    @Hidden
     @GetMapping("/exams/{id}/registered-form")
     public ResponseEntity<RegisteredLayout> registeredForm(@PathVariable Long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(gradingForms.layout(id));
     }
 
-    @Hidden
-    @GetMapping("/exams/{id}/registered-form/reference/{digest}")
+    @GetMapping(value = "/exams/{id}/registered-form/reference/{digest}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<byte[]> registeredReference(@PathVariable Long id, @PathVariable String digest) {
         byte[] bytes = gradingForms.reference(id, digest);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
