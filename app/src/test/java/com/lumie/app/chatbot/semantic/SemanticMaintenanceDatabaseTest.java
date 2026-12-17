@@ -3,8 +3,6 @@ package com.lumie.app.chatbot.semantic;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lumie.ai.adapter.in.scheduling.ChatbotOutboxPublisher;
-import com.lumie.ai.adapter.in.scheduling.ChatbotRetentionScheduler;
 import com.lumie.ai.adapter.out.persistence.ChatbotConversationJpaRepository;
 import com.lumie.ai.adapter.out.persistence.ChatbotOutboxJpaRepository;
 import com.lumie.ai.adapter.out.persistence.ChatbotTurnJpaRepository;
@@ -29,7 +27,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,8 +34,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Domain services and lumie_app RLS are real; only autonomous scheduler entrypoints are paused. */
 @org.junit.jupiter.api.Tag("integration")
 class SemanticMaintenanceDatabaseTest extends SemanticApiTestBase {
-    @MockitoBean private ChatbotOutboxPublisher publisher;
-    @MockitoBean private ChatbotRetentionScheduler scheduler;
     @Autowired private ChatbotOutboxService recovery;
     @Autowired private com.lumie.ai.application.service.ChatbotTurnService lifecycle;
     @Autowired private ChatbotRetentionService retention;

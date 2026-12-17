@@ -33,6 +33,24 @@ class OmrTemplateRegistrationTest {
         assertThat(form.getConfirmedSourceKey()).isEqualTo("source");
     }
 
+    @Test
+    void keepsMeasuredSizeWhenClientOnlyReturnsCoordinates() {
+        var original = validDraft();
+        var measured = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell(
+                "objective", 20, 50, "1", 1, null, null, 6, 8).toCell();
+        var cells = new ArrayList<>(original.cells());
+        cells.set(80, measured);
+        var form = OmrTemplateRegistration.createLibraryForm("양식");
+        form.beginAnalysis("source", "a".repeat(64));
+        form.completeAnalysis(1, "a".repeat(64), new OmrTemplateDocument(
+                100, 100, cells, original.sourcePhoneColumns(), null));
+        form.updateDraft(original);
+        form.confirm(original.sourcePhoneColumns());
+        assertThat(form.copyForExam(exam()).getConfirmedDocument().cells().get(80)).isEqualTo(measured);
+        assertThatThrownBy(() -> new OmrTemplateCell("OBJECTIVE", 20, 50, 1, "1", null, null, -1, 8))
+                .isInstanceOf(BusinessException.class);
+    }
+
     private Exam exam() {
         Exam exam = mock(Exam.class);
         org.mockito.Mockito.when(exam.getTotalQuestions()).thenReturn(1);

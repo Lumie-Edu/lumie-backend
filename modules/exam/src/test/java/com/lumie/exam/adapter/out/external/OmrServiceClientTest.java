@@ -2,6 +2,7 @@ package com.lumie.exam.adapter.out.external;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lumie.common.exception.BusinessException;
+import com.lumie.exam.application.port.out.OmrServicePort;
 import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -61,6 +63,21 @@ class OmrServiceClientTest {
         assertThat(path.get()).isEqualTo("/api/temp/grading");
         assertThat(tenant.get()).isEqualTo("academy");
         assertThat(requestBody.get()).contains("{\"1\":\"a\\\"b\"}");
+        assertThat(result.totalScore()).isEqualTo(4);
+    }
+
+    @Test
+    void registeredMultipartCarriesTheConfirmedFormAndTenantOnItsOwnRoute() {
+        var layout = new OmrServicePort.RegisteredLayout(100, 80, List.of(),
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64));
+        var form = new OmrServicePort.RegisteredForm(layout, "synthetic-blank".getBytes(StandardCharsets.UTF_8));
+
+        var result = client.gradeRegisteredOmrImage(new byte[]{1}, "academy",
+                Map.of("1", "2"), Map.of("1", 4), Map.of("1", "SHORT"), form);
+
+        assertThat(path.get()).isEqualTo("/api/temp/grading/registered");
+        assertThat(tenant.get()).isEqualTo("academy");
+        assertThat(requestBody.get()).contains("synthetic-blank", layout.digest(), "phoneColumns");
         assertThat(result.totalScore()).isEqualTo(4);
     }
 

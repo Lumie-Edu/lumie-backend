@@ -4784,6 +4784,27 @@
         "required" : [ "cumulativeCount", "dropoutCount", "month", "netChange", "newCount" ],
         "type" : "object"
       },
+      "NameBox" : {
+        "properties" : {
+          "bottom" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "left" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "right" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "top" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "NormalizedExamScore" : {
         "properties" : {
           "examDate" : {
@@ -5260,6 +5281,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "kind" : {
             "type" : "string"
           },
@@ -5272,6 +5297,10 @@
           },
           "value" : {
             "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "x" : {
             "format" : "double",
@@ -5295,6 +5324,9 @@
           "height" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "nameBox" : {
+            "$ref" : "#/components/schemas/NameBox"
           },
           "sourcePhoneColumns" : {
             "items" : {
@@ -7352,6 +7384,36 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "RegisteredLayout" : {
+        "properties" : {
+          "cells" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrTemplateCell"
+            },
+            "type" : "array"
+          },
+          "digest" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "phoneColumns" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cells", "digest", "height", "phoneColumns", "width" ],
         "type" : "object"
       },
       "RelativeClassGradeProjection" : {
@@ -10924,6 +10986,68 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ExamFullResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-controller" ]
+      }
+    },
+    "/internal/omr/exams/{id}/registered-form" : {
+      "get" : {
+        "operationId" : "registeredForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegisteredLayout"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "internal-omr-controller" ]
+      }
+    },
+    "/internal/omr/exams/{id}/registered-form/reference/{digest}" : {
+      "get" : {
+        "operationId" : "registeredReference",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "digest",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
                 }
               }
             },

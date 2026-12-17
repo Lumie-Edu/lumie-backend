@@ -3,6 +3,7 @@ package com.lumie.exam.domain.entity;
 import com.lumie.common.domain.TenantScopedEntity;
 import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.exception.ExamErrorCode;
+import com.lumie.exam.domain.vo.OmrTemplateCell;
 import com.lumie.exam.domain.vo.OmrTemplateDocument;
 import com.lumie.exam.domain.vo.OmrTemplateMapping;
 import jakarta.persistence.*;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Exam-scoped draft and last confirmed blank-OMR layout. */
@@ -135,8 +137,15 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
     }
 
     public boolean completeAnalysis(long expectedGeneration, String digest, OmrTemplateDocument document) {
+        return completeAnalysis(expectedGeneration, digest, document, draftSourceKey, digest);
+    }
+
+    public boolean completeAnalysis(long expectedGeneration, String digest, OmrTemplateDocument document,
+                                    String printKey, String printDigest) {
         if (!matchesAnalysis(expectedGeneration, digest)) return false;
         if (document == null) throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
+        draftSourceKey = printKey;
+        draftSourceDigest = printDigest;
         draftDocument = document;
         status = "DRAFT";
         return true;
@@ -159,14 +168,17 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
                 || !java.util.Objects.equals(document.suggestedPhoneExcludedColumn(), draftDocument.suggestedPhoneExcludedColumn())) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
         }
+        var edited = new ArrayList<OmrTemplateCell>(document.cells().size());
         for (int index = 0; index < document.cells().size(); index++) {
             var before = draftDocument.cells().get(index);
             var after = document.cells().get(index);
             if (!after.semanticKey().equals(before.semanticKey())) {
                 throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
             }
+            edited.add(before.at(after.x(), after.y()));
         }
-        draftDocument = document;
+        draftDocument = new OmrTemplateDocument(document.width(), document.height(), edited,
+                document.sourcePhoneColumns(), document.suggestedPhoneExcludedColumn(), draftDocument.nameBox());
     }
 
     public void confirm(List<Integer> selectedPhoneColumns) {
@@ -181,7 +193,7 @@ public class OmrTemplateRegistration extends TenantScopedEntity {
                 draftDocument.cells().stream()
                         .filter(cell -> !"PHONE".equals(cell.kind()) || selectedPhoneColumns.contains(cell.column()))
                         .toList(),
-                selectedPhoneColumns, null);
+                selectedPhoneColumns, null, draftDocument.nameBox());
         draftDocument = confirmedDocument;
         confirmedSourceKey = draftSourceKey;
         confirmedSourceDigest = draftSourceDigest;

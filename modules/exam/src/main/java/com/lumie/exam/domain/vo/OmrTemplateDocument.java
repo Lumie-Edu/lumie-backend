@@ -10,7 +10,22 @@ import java.util.Set;
 
 /** Original-image dimensions, valid cell proposals, and source phone columns. */
 public record OmrTemplateDocument(int width, int height, List<OmrTemplateCell> cells,
-                                  List<Integer> sourcePhoneColumns, Integer suggestedPhoneExcludedColumn) {
+                                  List<Integer> sourcePhoneColumns, Integer suggestedPhoneExcludedColumn,
+                                  NameBox nameBox) {
+    /** Normalized handwriting bounds, independent of the marking grid. */
+    public record NameBox(double left, double top, double right, double bottom) {
+        public NameBox {
+            if (!(0 <= left && left < right && right <= 1 && 0 <= top && top < bottom && bottom <= 1)) {
+                throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
+            }
+        }
+    }
+
+    public OmrTemplateDocument(int width, int height, List<OmrTemplateCell> cells,
+                               List<Integer> columns, Integer suggestion) {
+        this(width, height, cells, columns, suggestion, null);
+    }
+
     public OmrTemplateDocument {
         if (width < 1 || height < 1 || width > 32768 || height > 32768
                 || cells == null || cells.size() > 5000 || sourcePhoneColumns == null
@@ -24,7 +39,9 @@ public record OmrTemplateDocument(int width, int height, List<OmrTemplateCell> c
         Set<String> semantics = new HashSet<>();
         Set<String> positions = new HashSet<>();
         for (OmrTemplateCell cell : cells) {
-            if (cell.x() >= width || cell.y() >= height || !semantics.add(cell.semanticKey())
+            if (cell.x() >= width || cell.y() >= height
+                    || (cell.width() != null && (cell.width() > width || cell.height() > height))
+                    || !semantics.add(cell.semanticKey())
                     || !positions.add(cell.x() + ":" + cell.y())
                     || ("PHONE".equals(cell.kind()) && !sourcePhoneColumns.contains(cell.column()))) {
                 throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);

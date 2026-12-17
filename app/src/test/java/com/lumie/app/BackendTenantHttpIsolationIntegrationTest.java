@@ -193,21 +193,24 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(100, 100,
                 java.awt.image.BufferedImage.TYPE_INT_RGB), "png", buffer);
         byte[] image = buffer.toByteArray();
-        given(omrStoragePort.getObject(anyString())).willReturn(image);
         var upload = new org.springframework.mock.web.MockMultipartFile("image", "blank.png", "image/png", image);
         var uploaded = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
                         form + "/analyses").file(upload).header("Host", "localhost").header("Origin", "http://localhost")
                 .header("Idempotency-Key", "library-upload").cookie(owner))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         long jobId = objectMapper.readTree(uploaded).path("jobId").asLong();
-        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(image));
+        var stored = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        org.mockito.Mockito.verify(omrStoragePort).putObject(anyString(), stored.capture(), anyString());
+        byte[] marked = stored.getValue();
+        given(omrStoragePort.getObject(anyString())).willReturn(marked);
+        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(marked));
         var cells = new java.util.ArrayList<com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell>();
         for (int column = 1; column <= 8; column++) for (int digit = 0; digit < 10; digit++) cells.add(
                 new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell(
-                        "phone", column * 10, 20 + digit, Integer.toString(digit), null, column, null));
-        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 20, 50, "1", 1, null, null));
-        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "2", 1, null, null));
-        var draft = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null, cells);
+                        "phone", column * 10, 20 + digit, Integer.toString(digit), null, column, null, 12, 20));
+        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 20, 50, "1", 1, null, null, 12, 20));
+        cells.add(new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "2", 1, null, null, 12, 20));
+        var draft = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null, cells, null, true);
         var callback = new com.lumie.exam.application.dto.request.OmrTemplateAnalysisCallback(jobId, jobId,
                 "tenant-one", digest, 1, true, draft, null);
         TenantContextHolder.withinContext("tenant-one", 1L, (Runnable) () -> assertThat(templateCallbacks.process(callback)).isTrue());
@@ -234,10 +237,12 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
                 .content(request.toString())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long examId = objectMapper.readTree(exam).path("id").asLong();
         var snapshot = readOmr("/v1/exams/" + examId + "/omr-template", owner);
+        assertThat(snapshot.at("/confirmedDocument/cells/0/width").asInt()).isEqualTo(12);
+        assertThat(snapshot.at("/confirmedDocument/cells/0/height").asInt()).isEqualTo(20);
         assertThat(snapshot.path("confirmedDocument")).isEqualTo(confirmed.path("confirmedDocument"));
         String imagePath = snapshot.path("confirmedImageUrl").asText().substring("/api".length());
         mockMvc.perform(get(imagePath).header("Host", "localhost").cookie(owner)).andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(image));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(marked));
         mockMvc.perform(get(imagePath).header("Host", "localhost").cookie(other)).andExpect(status().isNotFound());
     }
 

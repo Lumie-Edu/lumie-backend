@@ -38,7 +38,12 @@ class OmrTemplateUploadServiceTest {
         var result = service.uploadLibraryForm(42L, blankPng(), "request-1");
         assertThat(result.jobId()).isEqualTo(11L);
         verify(tx).requireLibraryForm(42L);
-        verify(storage).putObject(anyString(), any(byte[].class), eq("image/png"));
+        var stored = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(storage).putObject(anyString(), stored.capture(), eq("image/png"));
+        assertThat(stored.getValue()).isEqualTo(blankPng());
+        String digest = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(stored.getValue()));
+        verify(tx).beginLibraryForm(eq(42L), anyString(), eq(digest), eq("academy-a"), eq("request-1"));
     }
 
     @Test

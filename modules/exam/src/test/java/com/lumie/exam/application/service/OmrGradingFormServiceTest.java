@@ -1,0 +1,88 @@
+package com.lumie.exam.application.service;
+
+import com.lumie.common.exception.BusinessException;
+import com.lumie.exam.application.port.out.OmrStoragePort;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
+import com.lumie.exam.domain.entity.OmrTemplateRegistration;
+import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import com.lumie.exam.domain.vo.OmrTemplateMapping;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class OmrGradingFormServiceTest {
+    private static final String DIGEST = "1".repeat(64);
+    private final OmrTemplateRegistrationPersistencePort registrations =
+            mock(OmrTemplateRegistrationPersistencePort.class);
+    private final OmrStoragePort storage = mock(OmrStoragePort.class);
+    private final OmrGradingFormService.Reader reader = new OmrGradingFormService.Reader(registrations);
+    private final OmrGradingFormService service = new OmrGradingFormService(reader, storage);
+
+    @Test
+    void missingRegistrationIsLegacyButMissingReferenceCannotBeRead() {
+        when(registrations.findByExamId(42L)).thenReturn(Optional.empty());
+
+        assertThat(service.registered(42L)).isFalse();
+        assertThat(service.forManualGrading(42L)).isEmpty();
+        assertThatThrownBy(() -> service.reference(42L, DIGEST)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(storage);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"document", "mapping", "key", "digest", "invalid-digest"})
+    void incompleteConfirmationNeverReadsAReference(String missing) {
+        var form = mock(OmrTemplateRegistration.class);
+        when(registrations.findByExamId(42L)).thenReturn(Optional.of(form));
+        when(form.getStatus()).thenReturn("CONFIRMED");
+        when(form.getConfirmedDocument())
+                .thenReturn(missing.equals("document") ? null : new OmrTemplateDocument(100, 80, List.of(), List.of(), null));
+        when(form.getConfirmedPhoneMapping())
+                .thenReturn(missing.equals("mapping") ? null
+                        : new OmrTemplateMapping(List.of(1, 2, 3, 4, 5, 6, 7, 8), List.of()));
+        when(form.getConfirmedSourceKey())
+                .thenReturn(missing.equals("key") ? null : "confirmed/image.png");
+        when(form.getConfirmedSourceDigest()).thenReturn(switch (missing) {
+            case "digest" -> null;
+            case "invalid-digest" -> "wrong";
+            default -> DIGEST;
+        });
+
+        assertThatThrownBy(() -> service.reference(42L, DIGEST)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void requiresAConfirmedVersionAndRejectsWrongDigestBeforeStorageAccess() {
+        var form = mock(OmrTemplateRegistration.class);
+        when(registrations.findByExamId(42L)).thenReturn(Optional.of(form));
+
+        assertThat(service.registered(42L)).isTrue();
+        assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);
+        when(form.getStatus()).thenReturn("CONFIRMED");
+        assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);
+        when(form.getConfirmedDocument()).thenReturn(new OmrTemplateDocument(100, 80, List.of(), List.of(), null));
+        when(form.getConfirmedPhoneMapping()).thenReturn(
+                new OmrTemplateMapping(List.of(2, 3, 4, 5, 6, 7, 8, 9), List.of(1)));
+        when(form.getConfirmedSourceDigest()).thenReturn(DIGEST);
+        when(form.getConfirmedSourceKey()).thenReturn("confirmed/image.png");
+        when(storage.getObject("confirmed/image.png")).thenReturn(new byte[]{1, 2});
+        assertThat(service.layout(42L).phoneColumns()).containsExactly(2, 3, 4, 5, 6, 7, 8, 9);
+        assertThatThrownBy(() -> service.reference(42L, "2".repeat(64))).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(storage);
+        assertThat(service.reference(42L, DIGEST)).containsExactly(1, 2);
+        assertThat(service.forManualGrading(42L)).hasValueSatisfying(value ->
+                assertThat(value.reference()).containsExactly(1, 2));
+        when(storage.getObject("confirmed/image.png")).thenReturn(new byte[0], new byte[5 * 1024 * 1024 + 1]);
+        assertThatThrownBy(() -> service.reference(42L, DIGEST)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.reference(42L, DIGEST)).isInstanceOf(BusinessException.class);
+    }
+}

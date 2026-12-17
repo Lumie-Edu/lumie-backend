@@ -59,6 +59,7 @@ public class ResultCommandService {
     private final StudentService studentService;
     private final BillingService billingService;
     private final OmrServicePort omrService;
+    private final OmrGradingFormService gradingForms;
     private final OmrStoragePort storagePort;
     private final ApplicationEventPublisher eventPublisher;
     private final ExamTenantTransactionPort tenantTransaction;
@@ -91,13 +92,12 @@ public class ResultCommandService {
         // Phase 2 — external HTTP grading. No tx held during this call (HARD_RULES).
         OmrServicePort.OmrGradingResult omrResult;
         try {
-            omrResult = omrService.gradeOmrImage(
-                    imageData,
-                    tenantSlug,
-                    exam.getCorrectAnswers(),
-                    exam.getQuestionScores(),
-                    exam.getQuestionTypes()
-            );
+            var form = gradingForms.forManualGrading(examId);
+            omrResult = form.isPresent()
+                    ? omrService.gradeRegisteredOmrImage(imageData, tenantSlug, exam.getCorrectAnswers(),
+                            exam.getQuestionScores(), exam.getQuestionTypes(), form.get())
+                    : omrService.gradeOmrImage(imageData, tenantSlug, exam.getCorrectAnswers(),
+                            exam.getQuestionScores(), exam.getQuestionTypes());
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

@@ -16,7 +16,9 @@ public record OmrTemplateAnalysisCallback(Long jobId, Long examId, String tenant
     public record WorkerDraft(int width, int height, Boolean confirmed,
                               @JsonProperty("excluded_phone_column") Integer excludedPhoneColumn,
                               @JsonProperty("suggested_phone_excluded_column") Integer suggestedPhoneExcludedColumn,
-                              List<WorkerCell> cells) {
+                              List<WorkerCell> cells,
+                              @JsonProperty("name_box") List<Double> nameBox,
+                              @JsonProperty("reuse_corner_marks") Boolean reuseCornerMarks) {
         public OmrTemplateDocument toDocument() {
             if (!Boolean.FALSE.equals(confirmed) || excludedPhoneColumn != null || cells == null) {
                 throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
@@ -24,15 +26,20 @@ public record OmrTemplateAnalysisCallback(Long jobId, Long examId, String tenant
             var converted = cells.stream().map(WorkerCell::toCell).toList();
             var columns = converted.stream().filter(c -> "PHONE".equals(c.kind()))
                     .map(OmrTemplateCell::column).distinct().sorted().toList();
-            return new OmrTemplateDocument(width, height, converted, columns, suggestedPhoneExcludedColumn);
+            if (nameBox != null && (nameBox.size() != 4 || nameBox.stream().anyMatch(java.util.Objects::isNull))) {
+                throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
+            }
+            var box = nameBox == null ? null : new OmrTemplateDocument.NameBox(
+                    nameBox.get(0), nameBox.get(1), nameBox.get(2), nameBox.get(3));
+            return new OmrTemplateDocument(width, height, converted, columns, suggestedPhoneExcludedColumn, box);
         }
     }
 
     public record WorkerCell(String kind, double x, double y, String value, Integer question,
-                             Integer column, String place) {
+                             Integer column, String place, Integer width, Integer height) {
         public OmrTemplateCell toCell() {
             if (kind == null) throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
-            return new OmrTemplateCell(kind.toUpperCase(Locale.ROOT), x, y, question, value, column, place);
+            return new OmrTemplateCell(kind.toUpperCase(Locale.ROOT), x, y, question, value, column, place, width, height);
         }
     }
 }

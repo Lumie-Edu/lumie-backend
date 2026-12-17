@@ -49,14 +49,15 @@ public class OmrTemplateService {
         if (id == null || id < 1 || requestKey == null || requestKey.isBlank() || requestKey.length() > 100) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
         }
-        String mime = inspectImage(bytes);
+        var sheet = prepareSheet(bytes);
         String tenant = TenantContextHolder.getRequiredTenant();
         tx.requireLibraryForm(id);
-        String digest = sha256(bytes);
+        String mime = sheet.mime();
+        String digest = sha256(sheet.bytes());
         String objectKey = FileObjectKeyFactory.file(TenantContextHolder.toStorageTenantId(tenant),
                 "omr/library/" + id, UUID.randomUUID(), "image" + (mime.equals("image/png") ? ".png" : ".jpg"));
         try {
-            storage.putObject(objectKey, bytes, mime);
+            storage.putObject(objectKey, sheet.bytes(), mime);
             BeginResult result = tx.beginLibraryForm(id, objectKey, digest, tenant, requestKey);
             if (!result.created()) cleanup(objectKey);
             return result;
@@ -71,7 +72,7 @@ public class OmrTemplateService {
         catch (RuntimeException exception) { log.warn("Unable to clean up a blank OMR source", exception); }
     }
 
-    private static String inspectImage(byte[] bytes) {
+    private static OmrPrintSheet prepareSheet(byte[] bytes) {
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_BYTES) {
             throw new BusinessException(ExamErrorCode.INVALID_OMR_IMAGE);
         }
@@ -89,14 +90,15 @@ public class OmrTemplateService {
                 if (width < 1 || height < 1 || width > 32768 || height > 32768 || (long) width * height > MAX_PIXELS) {
                     throw new BusinessException(ExamErrorCode.INVALID_OMR_IMAGE);
                 }
-                return "PNG".equalsIgnoreCase(format) ? "image/png" : "image/jpeg";
+                reader.read(0); // Validate the raster before publishing the original for analysis.
+                return new OmrPrintSheet(bytes, "PNG".equalsIgnoreCase(format) ? "image/png" : "image/jpeg");
             } finally { reader.dispose(); }
         } catch (IOException exception) {
             throw new BusinessException(ExamErrorCode.INVALID_OMR_IMAGE);
         }
     }
 
-    private static String sha256(byte[] bytes) {
+    static String sha256(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException exception) { throw new IllegalStateException("SHA-256 unavailable", exception); }
     }
