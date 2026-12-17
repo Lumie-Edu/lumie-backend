@@ -1,12 +1,15 @@
 package com.lumie.app.chatbot.semantic;
 
-import com.lumie.app.LumieApplication;
+import com.lumie.ai.adapter.in.scheduling.ChatbotOutboxPublisher;
+import com.lumie.ai.adapter.in.scheduling.ChatbotRetentionScheduler;
 import com.lumie.app.AppDependencyContainers;
-import org.springframework.boot.test.context.SpringBootTest;
+import com.lumie.app.LumieApplication;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.TestConstructor;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestConstructor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
 
 /** Real domain services, migrations, restricted pools, authentication and internal HMAC. */
@@ -14,6 +17,11 @@ import org.testcontainers.containers.GenericContainer;
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 abstract class SemanticApiTestBase {
+    // All cached contexts share this database. A scheduler in any of them can
+    // consume an expired lease before a maintenance test calls recovery.
+    @MockitoBean private ChatbotOutboxPublisher publisher;
+    @MockitoBean private ChatbotRetentionScheduler scheduler;
+
     static final String HMAC_SECRET = "semantic-acceptance-only-secret-32-bytes";
     static final SemanticFixtureDatabase DATABASE;
     static final GenericContainer<?> REDIS = AppDependencyContainers.redis();
