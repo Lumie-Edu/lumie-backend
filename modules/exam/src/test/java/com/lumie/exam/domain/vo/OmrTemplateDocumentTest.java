@@ -1,6 +1,7 @@
 package com.lumie.exam.domain.vo;
 
 import com.lumie.common.exception.BusinessException;
+import com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -11,6 +12,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OmrTemplateDocumentTest {
+    @Test
+    void requiresFourOrderedCornersWithFinitePositionsAndPositiveDimensions() {
+        var marks = new ArrayList<>(List.of(new CornerMark(5, 5, 4, 4),
+                new CornerMark(95, 5, 4, 4), new CornerMark(95, 95, 4, 4),
+                new CornerMark(5, 95, 4, 4)));
+        for (var invalid : List.of(new CornerMark(-1, 5, 4, 4), new CornerMark(100, 5, 4, 4),
+                new CornerMark(5, -1, 4, 4), new CornerMark(5, 100, 4, 4),
+                new CornerMark(5, 5, 0, 4), new CornerMark(5, 5, 101, 4),
+                new CornerMark(5, 5, 4, 0), new CornerMark(5, 5, 4, 101),
+                new CornerMark(Double.NaN, 5, 4, 4), marks.get(1), marks.get(3))) {
+            marks.set(0, invalid);
+            assertThatThrownBy(() -> new OmrTemplateDocument(100, 100, List.of(), List.of(), null, null, marks))
+                    .isInstanceOf(BusinessException.class);
+        }
+        marks.set(0, null);
+        assertThatThrownBy(() -> new OmrTemplateDocument(100, 100, List.of(), List.of(), null, null, marks))
+                .isInstanceOf(BusinessException.class);
+        marks.remove(0);
+        assertThatThrownBy(() -> new OmrTemplateDocument(100, 100, List.of(), List.of(), null, null, marks))
+                .isInstanceOf(BusinessException.class);
+    }
+
     @Test
     void confirmationRejectsPhoneColumnWithMissingDigits() {
         var cells = new java.util.ArrayList<OmrTemplateCell>();
