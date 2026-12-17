@@ -25,13 +25,15 @@ class OmrTemplateCallbackProcessorTest {
                 "academy/source", "a".repeat(64), "request-one");
         var repository = mock(OmrTemplateAnalysisJobPersistencePort.class);
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(job));
-        var processor = new OmrTemplateCallbackProcessor(repository);
+        var processor = new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repository), null);
         var workerDraft = new OmrTemplateAnalysisCallback.WorkerDraft(100, 100, false, null, null,
-                List.of(new OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "1", 1, null, null)));
+                List.of(new OmrTemplateAnalysisCallback.WorkerCell("objective", 30, 50, "1", 1, null, null, null, null)), List.of(0.1, 0.2, 0.4, 0.3), true);
         var callback = new OmrTemplateAnalysisCallback(1L, 42L, "academy-a", "a".repeat(64), 1, true, workerDraft, null);
 
         assertThat(processor.process(callback)).isTrue();
         assertThat(registration.getDraftDocument().cells()).hasSize(1);
+        assertThat(registration.getDraftDocument().nameBox().left()).isEqualTo(0.1);
+        assertThat(registration.getDraftSourceKey()).isEqualTo("academy/source");
         assertThat(processor.process(callback)).isFalse();
     }
 
@@ -45,7 +47,7 @@ class OmrTemplateCallbackProcessorTest {
                 "academy/source", "a".repeat(64), "request-one");
         var repository = mock(OmrTemplateAnalysisJobPersistencePort.class);
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(job));
-        var processor = new OmrTemplateCallbackProcessor(repository);
+        var processor = new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repository), null);
         var callback = new OmrTemplateAnalysisCallback(1L, 42L, "academy-b", "a".repeat(64), 1, false, null, "FAILED");
 
         assertThat(processor.process(callback)).isFalse();
@@ -63,7 +65,7 @@ class OmrTemplateCallbackProcessorTest {
         var repository = mock(OmrTemplateAnalysisJobPersistencePort.class);
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(job));
         var callback = new OmrTemplateAnalysisCallback(1L, 42L, "academy-a", "a".repeat(64), 1, null, null, null);
-        assertThat(new OmrTemplateCallbackProcessor(repository).process(callback)).isFalse();
+        assertThat(new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repository), null).process(callback)).isFalse();
         assertThat(job.getStatus()).isEqualTo("PENDING");
     }
 
@@ -77,7 +79,7 @@ class OmrTemplateCallbackProcessorTest {
                 registration.beginAnalysis("original", digest), "original", digest, "request");
         var repository = mock(OmrTemplateAnalysisJobPersistencePort.class);
         when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(job));
-        var processor = new OmrTemplateCallbackProcessor(repository);
+        var processor = new OmrTemplateCallbackProcessor(new OmrTemplateCallbackProcessor.Tx(repository), null);
         assertThat(processor.process(null)).isFalse();
         for (var callback : List.of(
                 new OmrTemplateAnalysisCallback(null, 42L, "academy-a", digest, 1, false, null, null),

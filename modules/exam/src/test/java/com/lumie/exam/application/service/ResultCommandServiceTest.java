@@ -76,6 +76,8 @@ class ResultCommandServiceTest {
     @Mock
     private OmrServicePort omrService;
     @Mock
+    private OmrGradingFormService gradingForms;
+    @Mock
     private OmrStoragePort storagePort;
     @Mock
     private TransactionTemplate transactionTemplate;
@@ -162,6 +164,36 @@ class ResultCommandServiceTest {
         // 가입 학생의 결과에는 등록된 전화번호가 저장되어야 한다.
         assertThat(captor.getValue().getPhoneNumber()).isEqualTo("01012345678");
         verify(tenantTransactionBinder, times(2)).bindRequiredTenantToCurrentTransaction();
+    }
+
+    @Test
+    void registeredSingleImageUsesTheConfirmedFormAndTheSelectedStudent() {
+        Long examId = 1L;
+        Long studentId = 100L;
+        Exam exam = buildExam();
+        var layout = new OmrServicePort.RegisteredLayout(100, 100, List.of(),
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64));
+        var form = new OmrServicePort.RegisteredForm(layout, new byte[]{8});
+        given(examRepository.findById(examId)).willReturn(Optional.of(exam));
+        given(examRepository.findByIdForUpdate(examId)).willReturn(Optional.of(exam));
+        given(studentService.validateStudent(any(), eq(studentId))).willReturn(
+                new StudentService.ValidateStudentResult(true, "ok", studentId));
+        given(studentService.getStudent(any(), eq(studentId))).willReturn(
+                Optional.of(aStudent(studentId, "학생", "01098765432")));
+        given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY))).willReturn(
+                new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
+        given(gradingForms.forManualGrading(examId)).willReturn(Optional.of(form));
+        given(omrService.gradeRegisteredOmrImage(any(), eq("test-academy"), any(), any(), any(), eq(form)))
+                .willReturn(buildOmrResult(100));
+        given(resultRepository.save(any(ExamResult.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+        resultCommandService.processOmrGrading(examId, studentId, new byte[]{1});
+
+        verify(omrService, never()).gradeOmrImage(any(), any(), any(), any(), any());
+        ArgumentCaptor<ExamResult> result = ArgumentCaptor.forClass(ExamResult.class);
+        verify(resultRepository).save(result.capture());
+        assertThat(result.getValue().getStudentId()).isEqualTo(studentId);
+        assertThat(result.getValue().getPhoneNumber()).isEqualTo("01098765432");
     }
 
     @Test

@@ -4784,6 +4784,27 @@
         "required" : [ "cumulativeCount", "dropoutCount", "month", "netChange", "newCount" ],
         "type" : "object"
       },
+      "NameBox" : {
+        "properties" : {
+          "bottom" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "left" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "right" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "top" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "NormalizedExamScore" : {
         "properties" : {
           "examDate" : {
@@ -5260,6 +5281,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "kind" : {
             "type" : "string"
           },
@@ -5272,6 +5297,10 @@
           },
           "value" : {
             "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "x" : {
             "format" : "double",
@@ -5295,6 +5324,9 @@
           "height" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "nameBox" : {
+            "$ref" : "#/components/schemas/NameBox"
           },
           "sourcePhoneColumns" : {
             "items" : {

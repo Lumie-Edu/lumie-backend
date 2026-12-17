@@ -52,22 +52,40 @@ public class OmrServiceClient implements OmrServicePort {
                                            Map<String, String> correctAnswers,
                                            Map<String, Integer> questionScores,
                                            Map<String, String> questionTypes) {
+        return grade(imageData, tenantSlug, correctAnswers, questionScores, questionTypes, null);
+    }
+
+    @Override
+    public OmrGradingResult gradeRegisteredOmrImage(byte[] imageData,
+                                                      String tenantSlug,
+                                                      Map<String, String> correctAnswers,
+                                                      Map<String, Integer> questionScores,
+                                                      Map<String, String> questionTypes,
+                                                      RegisteredForm form) {
+        return grade(imageData, tenantSlug, correctAnswers, questionScores, questionTypes, form);
+    }
+
+    private OmrGradingResult grade(byte[] imageData,
+                                   String tenantSlug,
+                                   Map<String, String> correctAnswers,
+                                   Map<String, Integer> questionScores,
+                                   Map<String, String> questionTypes,
+                                   RegisteredForm form) {
         try {
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-
-            ByteArrayResource imageResource = new ByteArrayResource(imageData) {
-                @Override
-                public String getFilename() {
-                    return "omr.jpg";
-                }
-            };
-            body.add("image", imageResource);
+            body.add("image", imagePart(imageData, "omr.jpg"));
             body.add("correct_answers", toJson(correctAnswers));
             body.add("question_scores", toJson(questionScores));
             body.add("question_types", toJson(questionTypes));
+            String path = "/api/temp/grading";
+            if (form != null) {
+                body.add("layout", objectMapper.writeValueAsString(form.layout()));
+                body.add("reference", imagePart(form.reference(), "reference.omr"));
+                path += "/registered";
+            }
 
             ResponseEntity<OmrResponse> response = restClient.post()
-                    .uri(gradingServiceUrl + "/api/temp/grading")
+                    .uri(gradingServiceUrl + path)
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .header("X-Tenant-Slug", tenantSlug)
                     .body(body)
@@ -86,6 +104,15 @@ public class OmrServiceClient implements OmrServicePort {
             log.error("OMR grading failed", e);
             throw new BusinessException(ExamErrorCode.OMR_GRADING_FAILED, e);
         }
+    }
+
+    private static ByteArrayResource imagePart(byte[] data, String filename) {
+        return new ByteArrayResource(data) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
     }
 
     private String toJson(Map<?, ?> map) {

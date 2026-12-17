@@ -7,8 +7,20 @@ import java.util.Set;
 
 /** A proposed or manually corrected cell in the original image coordinate space. */
 public record OmrTemplateCell(String kind, double x, double y, Integer question,
-                              String value, Integer column, String place) {
+                              String value, Integer column, String place, Integer width, Integer height) {
+    public OmrTemplateCell(String kind, double x, double y, Integer question,
+                           String value, Integer column, String place) {
+        this(kind, x, y, question, value, column, place, null, null);
+    }
+
+    public OmrTemplateCell at(double newX, double newY) {
+        return new OmrTemplateCell(kind, newX, newY, question, value, column, place, width, height);
+    }
+
     public OmrTemplateCell {
+        if ((width == null) != (height == null) || (width != null && (width <= 0 || height <= 0))) {
+            throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
+        }
         boolean validCoordinates = Double.isFinite(x) && Double.isFinite(y) && x >= 0 && y >= 0;
         boolean digit = value != null && value.matches("[0-9]");
         boolean positiveQuestion = question != null && question >= 1 && question <= 500;
