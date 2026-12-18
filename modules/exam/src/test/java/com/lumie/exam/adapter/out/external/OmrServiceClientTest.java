@@ -90,17 +90,6 @@ class OmrServiceClientTest {
     }
 
     @Test
-    void sendsMultipartToDeployedWorkerRouteWithTenant() {
-        var result = client.gradeOmrImage(new byte[]{1, 2, 3}, "academy",
-                Map.of("1", "a\"b"), Map.of("1", 4), Map.of("1", "SHORT"));
-
-        assertThat(path.get()).isEqualTo("/api/temp/grading");
-        assertThat(tenant.get()).isEqualTo("academy");
-        assertThat(requestBody.get()).contains("{\"1\":\"a\\\"b\"}");
-        assertThat(result.totalScore()).isEqualTo(4);
-    }
-
-    @Test
     void registeredMultipartCarriesTheConfirmedFormAndTenantOnItsOwnRoute() {
         var layout = new OmrServicePort.RegisteredLayout(100, 80, List.of(),
                 List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64), null);
@@ -122,8 +111,8 @@ class OmrServiceClientTest {
         ReflectionTestUtils.setField(broken, "gradingServiceUrl",
                 "http://" + server.getAddress().getAddress().getHostAddress() + ":" + server.getAddress().getPort());
 
-        assertThatThrownBy(() -> broken.gradeOmrImage(new byte[]{1}, "academy",
-                Map.of("1", "2"), Map.of(), Map.of()))
+        assertThatThrownBy(() -> broken.gradeRegisteredOmrImage(new byte[]{1}, "academy",
+                Map.of("1", "2"), Map.of(), Map.of(), new OmrServicePort.RegisteredForm(null, new byte[]{1})))
                 .isInstanceOfSatisfying(BusinessException.class, exception -> {
                     assertThat(exception.getErrorCode()).isEqualTo(ExamErrorCode.OMR_GRADING_FAILED);
                     assertThat(exception.getCause()).isInstanceOf(com.fasterxml.jackson.core.JsonProcessingException.class);

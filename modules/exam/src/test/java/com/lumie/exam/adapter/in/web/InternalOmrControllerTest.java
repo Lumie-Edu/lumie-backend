@@ -19,19 +19,11 @@ class InternalOmrControllerTest {
     private final InternalOmrController controller = new InternalOmrController(exams, forms);
 
     @Test
-    void reportsRegistrationThroughHeaderWithoutChangingTheExistingExamPayload() {
+    void servesTheExistingExamPayload() {
         var exam = new ExamFullResponse(7L, "Sample", null, 1, Map.of("1", "2"),
                 Map.of("1", 4), Map.of(), 4, null, null, null);
         when(exams.getExamFull(7L)).thenReturn(exam);
-        when(forms.registered(7L)).thenReturn(false, true);
-
-        var legacy = controller.getExamFull(7L);
-        var registered = controller.getExamFull(7L);
-
-        assertThat(legacy.getHeaders().getFirst("X-Omr-Grading-Mode")).isEqualTo("legacy");
-        assertThat(registered.getHeaders().getFirst("X-Omr-Grading-Mode")).isEqualTo("registered");
-        assertThat(legacy.getBody()).isSameAs(exam);
-        assertThat(registered.getBody()).isSameAs(exam);
+        assertThat(controller.getExamFull(7L).getBody()).isSameAs(exam);
     }
 
     @Test

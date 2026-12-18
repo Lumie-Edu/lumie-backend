@@ -92,12 +92,10 @@ public class ResultCommandService {
         // Phase 2 — external HTTP grading. No tx held during this call (HARD_RULES).
         OmrServicePort.OmrGradingResult omrResult;
         try {
-            var form = gradingForms.forManualGrading(examId);
-            omrResult = form.isPresent()
-                    ? omrService.gradeRegisteredOmrImage(imageData, tenantSlug, exam.getCorrectAnswers(),
-                            exam.getQuestionScores(), exam.getQuestionTypes(), form.get())
-                    : omrService.gradeOmrImage(imageData, tenantSlug, exam.getCorrectAnswers(),
-                            exam.getQuestionScores(), exam.getQuestionTypes());
+            var form = gradingForms.forManualGrading(examId)
+                    .orElseThrow(() -> new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
+            omrResult = omrService.gradeRegisteredOmrImage(imageData, tenantSlug, exam.getCorrectAnswers(),
+                    exam.getQuestionScores(), exam.getQuestionTypes(), form);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -124,6 +122,7 @@ public class ResultCommandService {
         log.info("Generating presigned URLs for exam: {}, files: {}", examId, request.fileNames().size());
 
         examQueryService.getExam(examId);
+        gradingForms.layout(examId);
 
         String tenantSlug = TenantContextHolder.getRequiredTenant();
         String tenantId = TenantContextHolder.toStorageTenantId(tenantSlug);
@@ -158,6 +157,7 @@ public class ResultCommandService {
         if (batchKey == null || !batchKey.matches("[0-9a-f]{8}")) {
             throw new BusinessException(ExamErrorCode.INVALID_EXAM_DATA);
         }
+        gradingForms.layout(examId);
         String batchPrefix = FileObjectKeyFactory.temporaryOmrPrefix(tenantId) + batchKey + "/";
         for (String key : request.objectKeys()) {
             if (!isValidTemporaryOmrKey(key, batchPrefix)) {

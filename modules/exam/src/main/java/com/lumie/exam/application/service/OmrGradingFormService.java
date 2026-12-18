@@ -20,10 +20,6 @@ public class OmrGradingFormService {
     private final Reader reader;
     private final OmrStoragePort storage;
 
-    public boolean registered(Long examId) {
-        return reader.registered(examId);
-    }
-
     public RegisteredLayout layout(Long examId) {
         return requireSource(examId).layout();
     }
@@ -42,7 +38,7 @@ public class OmrGradingFormService {
 
     private Source requireSource(Long examId) {
         return reader.resolve(examId)
-                .orElseThrow(() -> new BusinessException(ExamErrorCode.TEMPLATE_NOT_FOUND));
+                .orElseThrow(() -> new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
     }
 
     private byte[] read(Source source) {
@@ -61,15 +57,10 @@ public class OmrGradingFormService {
         private final OmrTemplateRegistrationPersistencePort registrations;
 
         @Transactional(readOnly = true)
-        public boolean registered(Long examId) {
-            return registrations.findByExamId(examId).isPresent();
-        }
-
-        @Transactional(readOnly = true)
         public Optional<Source> resolve(Long examId) {
             return registrations.findByExamId(examId).map(form -> {
                 if (!"CONFIRMED".equals(form.getStatus())) {
-                    throw new BusinessException(ExamErrorCode.TEMPLATE_NOT_FOUND);
+                    throw new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED);
                 }
                 var document = form.getConfirmedDocument();
                 var mapping = form.getConfirmedPhoneMapping();

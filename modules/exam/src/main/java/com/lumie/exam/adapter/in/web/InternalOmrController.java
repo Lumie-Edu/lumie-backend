@@ -31,9 +31,7 @@ public class InternalOmrController {
 
     @GetMapping("/exams/{id}/full")
     public ResponseEntity<ExamFullResponse> getExamFull(@PathVariable Long id) {
-        var exam = examQueryService.getExamFull(id);
-        String mode = gradingForms.registered(id) ? "registered" : "legacy";
-        return ResponseEntity.ok().header("X-Omr-Grading-Mode", mode).body(exam);
+        return ResponseEntity.ok(examQueryService.getExamFull(id));
     }
 
     @GetMapping("/exams/{id}/registered-form")

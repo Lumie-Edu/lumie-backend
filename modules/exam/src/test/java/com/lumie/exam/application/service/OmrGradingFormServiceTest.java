@@ -31,7 +31,6 @@ class OmrGradingFormServiceTest {
     void missingRegistrationIsLegacyButMissingReferenceCannotBeRead() {
         when(registrations.findByExamId(42L)).thenReturn(Optional.empty());
 
-        assertThat(service.registered(42L)).isFalse();
         assertThat(service.forManualGrading(42L)).isEmpty();
         assertThatThrownBy(() -> service.reference(42L, DIGEST)).isInstanceOf(BusinessException.class);
         verifyNoInteractions(storage);
@@ -65,7 +64,6 @@ class OmrGradingFormServiceTest {
         var form = mock(OmrTemplateRegistration.class);
         when(registrations.findByExamId(42L)).thenReturn(Optional.of(form));
 
-        assertThat(service.registered(42L)).isTrue();
         assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);
         when(form.getStatus()).thenReturn("CONFIRMED");
         assertThatThrownBy(() -> service.layout(42L)).isInstanceOf(BusinessException.class);

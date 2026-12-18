@@ -16,12 +16,6 @@ public interface OmrServicePort {
     List<OmrIssue> validateForm(byte[] reference, String tenantSlug, String digest,
                                 OmrTemplateDocument document, List<Integer> phoneColumns);
 
-    OmrGradingResult gradeOmrImage(byte[] imageData,
-                                    String tenantSlug,
-                                    Map<String, String> correctAnswers,
-                                    Map<String, Integer> questionScores,
-                                    Map<String, String> questionTypes);
-
     OmrGradingResult gradeRegisteredOmrImage(byte[] imageData,
                                              String tenantSlug,
                                              Map<String, String> correctAnswers,
