@@ -6,7 +6,10 @@ import com.lumie.exam.domain.exception.ExamErrorCode;
 import com.lumie.exam.domain.vo.OmrGradingStatus;
 import com.lumie.exam.domain.vo.OmrQualityReviewStatus;
 import com.lumie.exam.domain.vo.OmrReconciliationStatus;
+import com.lumie.exam.domain.vo.OmrHandwritingSuggestions;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -57,6 +60,10 @@ public class OmrSubmission extends TenantScopedEntity {
     @Column(name = "reconciliation_phone_number", length = 20)
     private String reconciliationPhoneNumber;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "handwriting_suggestions", columnDefinition = "jsonb")
+    private OmrHandwritingSuggestions handwritingSuggestions;
+
     @Column(name = "matched_student_id")
     private Long matchedStudentId;
 
@@ -100,6 +107,24 @@ public class OmrSubmission extends TenantScopedEntity {
     public static OmrSubmission pending(
             Exam exam, Long jobId, int imageIndex, String sourceImageKey, Instant batchAcceptedAt) {
         return new OmrSubmission(exam, jobId, imageIndex, sourceImageKey, batchAcceptedAt);
+    }
+
+    public boolean canSuggestHandwriting() {
+        return gradingStatus == OmrGradingStatus.SUCCEEDED
+                && reconciliationStatus == OmrReconciliationStatus.UNMATCHED && matchedStudentId == null;
+    }
+
+    public void requestHandwritingSuggestions() {
+        if (canSuggestHandwriting() && handwritingSuggestions == null) {
+            handwritingSuggestions = OmrHandwritingSuggestions.pending();
+        }
+    }
+
+    public void finishHandwritingSuggestions(OmrHandwritingSuggestions result) {
+        if (canSuggestHandwriting() && handwritingSuggestions != null
+                && handwritingSuggestions.status() == OmrHandwritingSuggestions.Status.PENDING) {
+            handwritingSuggestions = result;
+        }
     }
 
     public void complete(String phoneNumber, int score, Integer grade, String permanentImageKey,

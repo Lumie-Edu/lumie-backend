@@ -32,6 +32,7 @@ public enum ExamErrorCode implements ErrorCode {
     DUPLICATE_QUESTION_TYPE("EXAM_202", "이미 등록된 시험 문제 유형입니다.", 409),
     EXAM_HAS_ACTIVE_OMR_JOB("EXAM_203", "OMR 채점 중에는 시험을 삭제할 수 없습니다.", 409),
     OMR_FORM_IN_USE("EXAM_204", "시험에서 사용 중인 OMR 양식은 삭제할 수 없습니다.", 409),
+    OMR_HANDWRITING_UNAVAILABLE("EXAM_208", "손글씨를 읽지 못했습니다. 학생을 직접 찾아 주세요.", 502),
     OMR_FORM_REQUIRED("EXAM_207", "이 시험에 확정된 OMR 양식을 연결해 주세요.", 409),
     OMR_REGISTRATION_REQUIRED("EXAM_206", "기준표 정보가 없습니다. OMR 양식을 다시 등록해 주세요.", 409),
     OMR_FORM_IMMUTABLE("EXAM_205", "확정된 OMR 양식은 수정할 수 없습니다.", 409),

@@ -105,6 +105,26 @@ public class OmrServiceClient implements OmrServicePort {
         }
     }
 
+    @Override
+    public HandwritingReading readHandwriting(byte[] imageData, String tenantSlug, HandwritingForm form) {
+        try {
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("image", imagePart(imageData, "omr.jpg"));
+            body.add("reference", imagePart(form.form().reference(), "reference.omr"));
+            body.add("layout", objectMapper.writeValueAsString(form.form().layout()));
+            if (form.nameBox() != null) {
+                body.add("name_box", objectMapper.writeValueAsString(form.nameBox()));
+            }
+            var reading = restClient.post().uri(gradingServiceUrl + "/api/temp/grading/handwriting")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .header("X-Tenant-Slug", tenantSlug).body(body).retrieve().body(HandwritingReading.class);
+            if (reading == null) throw new BusinessException(ExamErrorCode.OMR_HANDWRITING_UNAVAILABLE);
+            return reading;
+        } catch (JsonProcessingException | RestClientException e) {
+            throw new BusinessException(ExamErrorCode.OMR_HANDWRITING_UNAVAILABLE, e);
+        }
+    }
+
     private static ByteArrayResource imagePart(byte[] data, String filename) {
         return new ByteArrayResource(data) {
             @Override

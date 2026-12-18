@@ -73,6 +73,7 @@ class ResultControllerTest {
     @Mock private ExamExportService examExportService;
     @Mock private IdempotencyService idempotencyService;
     @Mock private OmrUploadTelemetryService omrUploadTelemetryService;
+    @Mock private com.lumie.exam.application.service.OmrHandwritingCandidateService handwritingCandidates;
 
     private ResultController controller;
     private MockMvc mockMvc;
@@ -83,6 +84,7 @@ class ResultControllerTest {
             resultCommandService,
             resultQueryService,
             omrSubmissionService,
+            handwritingCandidates,
             examExportService,
             idempotencyService,
             omrUploadTelemetryService

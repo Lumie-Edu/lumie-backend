@@ -62,11 +62,13 @@ class OmrSubmissionServiceTest {
     @Mock private StudentRegistrationService studentRegistrationService;
     @Mock private OmrStoragePort storagePort;
     @Mock private OmrSubmissionService.Tx tx;
+    @Mock private org.springframework.context.ApplicationEventPublisher events;
     @InjectMocks private OmrSubmissionService service;
 
     @BeforeEach
     void setUpTenant() {
         TenantContextHolder.setTenant("test-academy");
+        TenantContextHolder.setTenantId(1L);
     }
 
     @AfterEach
@@ -105,14 +107,20 @@ class OmrSubmissionServiceTest {
                 com.lumie.exam.domain.vo.GradingType.ABSOLUTE,
                 com.lumie.exam.domain.vo.GradeScale.NINE_GRADE, 1,
                 Map.of("1", "1"), Map.of("1", 20), Map.of("1", "어휘"), 15);
+        org.springframework.test.util.ReflectionTestUtils.setField(exam, "id", 81L);
         OmrSubmission submission = OmrSubmission.pending(
                 exam, 62L, 0, "temp/omr.png", java.time.Instant.parse("2026-09-30T00:00:00Z"));
+        org.springframework.test.util.ReflectionTestUtils.setField(submission, "id", 82L);
         given(submissionRepository.findByJobIdAndImageIndexForUpdate(62L, 0))
                 .willReturn(Optional.of(submission));
         OmrGradingCallbackRequest callback = new OmrGradingCallbackRequest(
                 62L, 81L, "test-academy", 0, 1, true, null, null, 20, 8, List.of());
 
         assertThat(service.completeIfPending(62L, 0, callback, "omr/submission.png", "a".repeat(64))).isTrue();
+        assertThat(submission.getHandwritingSuggestions().status())
+                .isEqualTo(com.lumie.exam.domain.vo.OmrHandwritingSuggestions.Status.PENDING);
+        org.mockito.Mockito.verify(events).publishEvent(
+                new OmrHandwritingRequestedEvent("test-academy", 1L, 81L, 82L, 62L, 0));
         assertThat(submission.getTotalScore()).isEqualTo(20);
         assertThat(submission.getGrade()).isNull();
         assertThat(OmrSubmissionResponse.from(submission, null, false).grade()).isNull();
@@ -142,6 +150,7 @@ class OmrSubmissionServiceTest {
 
         assertThat(service.completeIfPending(63L, 0, callback, "omr/submission.png", "a".repeat(64))).isTrue();
         assertThat(submission.getGrade()).isNull();
+        verifyNoInteractions(events);
         org.mockito.Mockito.verify(resultRepository).saveAndFlush(any(ExamResult.class));
     }
 

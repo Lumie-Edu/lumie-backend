@@ -35,6 +35,8 @@ import com.lumie.exam.application.service.StudentGradeQueryService;
 import com.lumie.exam.application.service.ResultCommandService;
 import com.lumie.exam.application.service.ResultQueryService;
 import com.lumie.exam.application.service.OmrSubmissionService;
+import com.lumie.exam.application.service.OmrHandwritingCandidateService;
+import com.lumie.exam.application.dto.response.OmrHandwritingSuggestionsResponse;
 import com.lumie.exam.application.service.OmrUploadTelemetryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -81,6 +83,7 @@ public class ResultController {
     private final ResultCommandService resultCommandService;
     private final ResultQueryService resultQueryService;
     private final OmrSubmissionService omrSubmissionService;
+    private final OmrHandwritingCandidateService handwritingCandidates;
     private final ExamExportService examExportService;
     private final IdempotencyService idempotencyService;
     private final OmrUploadTelemetryService omrUploadTelemetryService;
@@ -199,6 +202,13 @@ public class ResultController {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
         return ResponseEntity.ok(PageResponse.from(
                 omrSubmissionService.getReconciliationQueue(examId, SpringPaging.from(pageable))));
+    }
+
+    @GetMapping("/exams/{examId}/omr-submissions/{submissionId}/handwriting-candidates")
+    public ResponseEntity<OmrHandwritingSuggestionsResponse> getOmrHandwritingCandidates(
+            @PathVariable Long examId, @PathVariable Long submissionId) {
+        AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
+        return ResponseEntity.ok(handwritingCandidates.get(examId, submissionId));
     }
 
     @PatchMapping("/exams/{examId}/omr-submissions/{submissionId}/phone")
