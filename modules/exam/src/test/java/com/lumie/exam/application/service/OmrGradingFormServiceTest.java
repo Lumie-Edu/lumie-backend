@@ -72,7 +72,8 @@ class OmrGradingFormServiceTest {
                 new OmrTemplateDocument.CornerMark(95, 75, 5, 4),
                 new OmrTemplateDocument.CornerMark(5, 75, 5, 4));
         when(form.getConfirmedDocument()).thenReturn(
-                new OmrTemplateDocument(100, 80, List.of(), List.of(), null, null, marks));
+                new OmrTemplateDocument(100, 80, List.of(), List.of(), null,
+                        new OmrTemplateDocument.NameBox(0.1, 0.2, 0.3, 0.4), marks));
         when(form.getConfirmedPhoneMapping()).thenReturn(
                 new OmrTemplateMapping(List.of(2, 3, 4, 5, 6, 7, 8, 9), List.of(1)));
         when(form.getConfirmedSourceDigest()).thenReturn(DIGEST);
@@ -83,6 +84,9 @@ class OmrGradingFormServiceTest {
         assertThatThrownBy(() -> service.reference(42L, "2".repeat(64))).isInstanceOf(BusinessException.class);
         verifyNoInteractions(storage);
         assertThat(service.reference(42L, DIGEST)).containsExactly(1, 2);
+        var handwriting = service.forHandwriting(42L);
+        assertThat(handwriting.form().reference()).containsExactly(1, 2);
+        assertThat(handwriting.nameBox()).isEqualTo(new OmrTemplateDocument.NameBox(0.1, 0.2, 0.3, 0.4));
         assertThat(service.forManualGrading(42L)).hasValueSatisfying(value ->
                 assertThat(value.reference()).containsExactly(1, 2));
         when(storage.getObject("confirmed/image.png")).thenReturn(new byte[0], new byte[5 * 1024 * 1024 + 1]);

@@ -4902,6 +4902,44 @@
         } ],
         "type" : "object"
       },
+      "OmrHandwritingCandidateResponse" : {
+        "properties" : {
+          "nameMatched" : {
+            "type" : "boolean"
+          },
+          "phoneMatched" : {
+            "type" : "boolean"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          },
+          "studentId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "studentName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "nameMatched", "phoneMatched", "phoneNumber", "studentId", "studentName" ],
+        "type" : "object"
+      },
+      "OmrHandwritingSuggestionsResponse" : {
+        "properties" : {
+          "candidates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrHandwritingCandidateResponse"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "NOT_REQUESTED", "PENDING", "READY", "UNAVAILABLE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "candidates", "status" ],
+        "type" : "object"
+      },
       "OmrIdentityLinkPolicy" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/SemanticQuery"
@@ -14503,6 +14541,41 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OmrSubmissionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "result-controller" ]
+      }
+    },
+    "/v1/exams/{examId}/omr-submissions/{submissionId}/handwriting-candidates" : {
+      "get" : {
+        "operationId" : "getOmrHandwritingCandidates",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "examId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OmrHandwritingSuggestionsResponse"
                 }
               }
             },

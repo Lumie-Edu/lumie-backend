@@ -23,6 +23,12 @@ public interface OmrServicePort {
                                              Map<String, String> questionTypes,
                                              RegisteredForm form);
 
+    HandwritingReading readHandwriting(byte[] imageData, String tenantSlug, HandwritingForm form);
+
+    record HandwritingReading(String name, String phone) {}
+
+    record HandwritingForm(RegisteredForm form, OmrTemplateDocument.NameBox nameBox) {}
+
     record RegisteredLayout(int width, int height, List<OmrTemplateCell> cells,
                             List<Integer> phoneColumns, String digest,
                             @ArraySchema(schema = @Schema(implementation = CornerMark.class),

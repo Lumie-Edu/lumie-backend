@@ -73,6 +73,7 @@ class ResultControllerTest {
     @Mock private ExamExportService examExportService;
     @Mock private IdempotencyService idempotencyService;
     @Mock private OmrUploadTelemetryService omrUploadTelemetryService;
+    @Mock private com.lumie.exam.application.service.OmrHandwritingCandidateService handwritingCandidates;
 
     private ResultController controller;
     private MockMvc mockMvc;
@@ -83,6 +84,7 @@ class ResultControllerTest {
             resultCommandService,
             resultQueryService,
             omrSubmissionService,
+            handwritingCandidates,
             examExportService,
             idempotencyService,
             omrUploadTelemetryService
@@ -93,6 +95,24 @@ class ResultControllerTest {
             .addInterceptors(new SortFieldAllowlistInterceptor())
             .addFilters(new TestRequestContextFilter())
             .build();
+    }
+
+    @Test
+    void handwritingCandidatesAreReadOnlyAndStaffScoped() throws Exception {
+        var response = new com.lumie.exam.application.dto.response.OmrHandwritingSuggestionsResponse(
+                com.lumie.exam.domain.vo.OmrHandwritingSuggestions.Status.PENDING, List.of());
+        org.mockito.Mockito.when(handwritingCandidates.get(42L, 95L)).thenReturn(response);
+        var path = "/v1/exams/42/omr-submissions/95/handwriting-candidates";
+        mockMvc.perform(get(path)
+                        .header(TEST_ROLE_HEADER, Role.INSTRUCTOR.name())
+                        .header(TEST_TENANT_HEADER, "test-academy"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("PENDING"));
+        mockMvc.perform(get(path)
+                        .header(TEST_ROLE_HEADER, Role.STUDENT.name())
+                        .header(TEST_TENANT_HEADER, "test-academy"))
+                .andExpect(status().isForbidden());
+        then(handwritingCandidates).should().get(42L, 95L);
     }
 
     @AfterEach

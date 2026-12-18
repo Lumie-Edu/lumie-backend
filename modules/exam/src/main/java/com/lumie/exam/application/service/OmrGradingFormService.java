@@ -1,11 +1,13 @@
 package com.lumie.exam.application.service;
 
 import com.lumie.common.exception.BusinessException;
+import com.lumie.exam.application.port.out.OmrServicePort.HandwritingForm;
 import com.lumie.exam.application.port.out.OmrServicePort.RegisteredForm;
 import com.lumie.exam.application.port.out.OmrServicePort.RegisteredLayout;
 import com.lumie.exam.application.port.out.OmrStoragePort;
 import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.domain.exception.ExamErrorCode;
+import com.lumie.exam.domain.vo.OmrTemplateDocument.NameBox;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,11 @@ public class OmrGradingFormService {
         return reader.resolve(examId).map(source -> new RegisteredForm(source.layout(), read(source)));
     }
 
+    public HandwritingForm forHandwriting(Long examId) {
+        Source source = requireSource(examId);
+        return new HandwritingForm(new RegisteredForm(source.layout(), read(source)), source.nameBox());
+    }
+
     private Source requireSource(Long examId) {
         return reader.resolve(examId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
@@ -49,7 +56,7 @@ public class OmrGradingFormService {
         return bytes;
     }
 
-    record Source(RegisteredLayout layout, String key) {}
+    record Source(RegisteredLayout layout, String key, NameBox nameBox) {}
 
     @Component
     @RequiredArgsConstructor
@@ -71,7 +78,7 @@ public class OmrGradingFormService {
                     throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
                 }
                 return new Source(new RegisteredLayout(document.width(), document.height(), document.cells(),
-                        mapping.selectedPhoneColumns(), digest, document.requireCornerMarks()), key);
+                        mapping.selectedPhoneColumns(), digest, document.requireCornerMarks()), key, document.nameBox());
             });
         }
     }

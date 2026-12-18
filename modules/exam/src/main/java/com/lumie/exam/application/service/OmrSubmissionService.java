@@ -29,7 +29,9 @@ import com.lumie.exam.domain.vo.OmrReconciliationStatus;
 import com.lumie.student.api.StudentService;
 import com.lumie.student.api.StudentRegistrationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import com.lumie.exam.domain.vo.OmrHandwritingSuggestions;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,7 @@ public class OmrSubmissionService {
     private final StudentRegistrationService studentRegistrationService;
     private final OmrStoragePort storagePort;
     private final Tx tx;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void createPendingSubmissions(Exam exam, Long jobId, List<String> imageKeys, Instant batchAcceptedAt) {
@@ -88,6 +91,7 @@ public class OmrSubmissionService {
 
         if (submission.getEffectivePhoneNumber() == null) {
             submission.markUnmatched("PHONE_NOT_DETECTED");
+            requestHandwritingSuggestions(submission);
             return true;
         }
 
@@ -96,6 +100,7 @@ public class OmrSubmissionService {
                 .orElse(null);
         if (student == null) {
             submission.markUnmatched("NO_ACTIVE_STUDENT_MATCH");
+            requestHandwritingSuggestions(submission);
             return true;
         }
         if (!student.isActive()) {
@@ -106,6 +111,13 @@ public class OmrSubmissionService {
         submission.markMatched(student.id());
         applyAutomatic(submission, student);
         return true;
+    }
+
+    private void requestHandwritingSuggestions(OmrSubmission submission) {
+        submission.requestHandwritingSuggestions();
+        events.publishEvent(new OmrHandwritingRequestedEvent(
+                TenantContextHolder.getRequiredTenant(), TenantContextHolder.getRequiredTenantId(),
+                submission.getExam().getId(), submission.getId(), submission.getJobId(), submission.getImageIndex()));
     }
 
     @Transactional
@@ -506,6 +518,42 @@ public class OmrSubmissionService {
                 throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
             }
             return submission.getOmrImageKey();
+        }
+
+        @Transactional(readOnly = true)
+        public String loadHandwritingImageKey(Long examId, Long submissionId) {
+            OmrSubmission submission = handwritingSubmission(examId, submissionId);
+            if (!submission.canSuggestHandwriting() || submission.getHandwritingSuggestions() == null
+                    || submission.getHandwritingSuggestions().status() != OmrHandwritingSuggestions.Status.PENDING) {
+                return null;
+            }
+            if (submission.getOmrImageKey() == null) {
+                throw new BusinessException(ExamErrorCode.OMR_IMAGE_NOT_FOUND);
+            }
+            return submission.getOmrImageKey();
+        }
+
+        @Transactional(readOnly = true)
+        public OmrHandwritingSuggestions loadHandwritingSuggestions(Long examId, Long submissionId) {
+            OmrSubmission submission = handwritingSubmission(examId, submissionId);
+            if (!submission.canSuggestHandwriting() || submission.getHandwritingSuggestions() == null) {
+                return new OmrHandwritingSuggestions(OmrHandwritingSuggestions.Status.NOT_REQUESTED, List.of());
+            }
+            return submission.getHandwritingSuggestions();
+        }
+
+        @Transactional
+        public void completeHandwriting(OmrHandwritingRequestedEvent event, OmrHandwritingSuggestions result) {
+            submissionRepository.findByJobIdAndImageIndexForUpdate(event.jobId(), event.imageIndex())
+                    .filter(submission -> submission.getId().equals(event.submissionId())
+                            && submission.getExam().getId().equals(event.examId()))
+                    .ifPresent(submission -> submission.finishHandwritingSuggestions(result));
+        }
+
+        private OmrSubmission handwritingSubmission(Long examId, Long submissionId) {
+            return submissionRepository.findById(submissionId)
+                    .filter(submission -> submission.getExam().getId().equals(examId))
+                    .orElseThrow(() -> new BusinessException(ExamErrorCode.RESULT_NOT_FOUND));
         }
 
         @Transactional(readOnly = true)
