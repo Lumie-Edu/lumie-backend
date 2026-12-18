@@ -150,7 +150,9 @@ class ResultCommandServiceTest {
         given(studentService.validateStudent(any(), eq(studentId))).willReturn(new StudentService.ValidateStudentResult(true, "ok", studentId));
         given(studentService.getStudent(any(), eq(studentId))).willReturn(Optional.of(aStudent(studentId)));
         given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY))).willReturn(new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
-        given(omrService.gradeOmrImage(any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
+        given(gradingForms.forManualGrading(any())).willReturn(Optional.of(
+                new OmrServicePort.RegisteredForm(null, new byte[]{1})));
+        given(omrService.gradeRegisteredOmrImage(any(), any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
         given(resultRepository.findByExamIdAndStudentId(examId, studentId)).willReturn(Optional.empty());
         given(resultRepository.save(any(ExamResult.class))).willReturn(savedResult);
 
@@ -189,7 +191,6 @@ class ResultCommandServiceTest {
 
         resultCommandService.processOmrGrading(examId, studentId, new byte[]{1});
 
-        verify(omrService, never()).gradeOmrImage(any(), any(), any(), any(), any());
         ArgumentCaptor<ExamResult> result = ArgumentCaptor.forClass(ExamResult.class);
         verify(resultRepository).save(result.capture());
         assertThat(result.getValue().getStudentId()).isEqualTo(studentId);
@@ -212,7 +213,9 @@ class ResultCommandServiceTest {
         given(studentService.getStudent(any(), eq(studentId))).willReturn(Optional.of(aStudent(studentId)));
         given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY)))
                 .willReturn(new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
-        given(omrService.gradeOmrImage(any(), any(), any(), any(), any())).willReturn(buildOmrResult(50));
+        given(gradingForms.forManualGrading(any())).willReturn(Optional.of(
+                new OmrServicePort.RegisteredForm(null, new byte[]{1})));
+        given(omrService.gradeRegisteredOmrImage(any(), any(), any(), any(), any(), any())).willReturn(buildOmrResult(50));
         given(resultRepository.findByExamIdAndStudentId(examId, studentId)).willReturn(Optional.empty());
         given(resultRepository.save(any(ExamResult.class))).willReturn(savedResult);
         given(resultRepository.findByExamId(examId)).willReturn(List.of(savedResult, higherResult));
@@ -239,7 +242,9 @@ class ResultCommandServiceTest {
         given(studentService.validateStudent(any(), eq(studentId))).willReturn(new StudentService.ValidateStudentResult(true, "ok", studentId));
         given(studentService.getStudent(any(), eq(studentId))).willReturn(Optional.of(aStudent(studentId)));
         given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY))).willReturn(new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
-        given(omrService.gradeOmrImage(any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
+        given(gradingForms.forManualGrading(any())).willReturn(Optional.of(
+                new OmrServicePort.RegisteredForm(null, new byte[]{1})));
+        given(omrService.gradeRegisteredOmrImage(any(), any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
         given(resultRepository.findByExamIdAndStudentId(examId, studentId)).willReturn(Optional.of(existingResult));
         given(resultRepository.save(any(ExamResult.class))).willReturn(existingResult);
 
@@ -300,7 +305,9 @@ class ResultCommandServiceTest {
         given(studentService.getStudent(any(), eq(100L))).willReturn(Optional.of(aStudent(100L)));
         given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY))).willReturn(new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
         IllegalStateException transportFailure = new IllegalStateException("OMR service unavailable");
-        given(omrService.gradeOmrImage(any(), any(), any(), any(), any()))
+        given(gradingForms.forManualGrading(any())).willReturn(Optional.of(
+                new OmrServicePort.RegisteredForm(null, new byte[]{1})));
+        given(omrService.gradeRegisteredOmrImage(any(), any(), any(), any(), any(), any()))
                 .willThrow(transportFailure);
 
         assertThatThrownBy(() -> resultCommandService.processOmrGrading(1L, 100L, new byte[]{1}))
@@ -308,6 +315,18 @@ class ResultCommandServiceTest {
                     assertThat(failure.getErrorCode()).isEqualTo(ExamErrorCode.OMR_GRADING_FAILED);
                     assertThat(failure.getCause()).isSameAs(transportFailure);
                 });
+    }
+
+    @Test
+    void generatePresignedUrls_requiresAConfirmedOmrForm() {
+        given(gradingForms.layout(1L)).willThrow(new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
+
+        assertThatThrownBy(() -> resultCommandService.generatePresignedUrls(1L,
+                new OmrPresignRequest(List.of("answer.jpg"))))
+                .isInstanceOfSatisfying(BusinessException.class, failure ->
+                        assertThat(failure.getErrorCode()).isEqualTo(ExamErrorCode.OMR_FORM_REQUIRED));
+
+        verifyNoInteractions(storagePort);
     }
 
     @Test
@@ -456,7 +475,9 @@ class ResultCommandServiceTest {
         given(studentService.validateStudent(any(), eq(studentId))).willReturn(new StudentService.ValidateStudentResult(true, "ok", studentId));
         given(studentService.getStudent(any(), eq(studentId))).willReturn(Optional.of(aStudent(studentId)));
         given(billingService.checkQuota(any(), eq(MetricType.OMR_MONTHLY))).willReturn(new BillingService.QuotaResult(true, 0L, 1000L, MetricType.OMR_MONTHLY, "ok"));
-        given(omrService.gradeOmrImage(any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
+        given(gradingForms.forManualGrading(any())).willReturn(Optional.of(
+                new OmrServicePort.RegisteredForm(null, new byte[]{1})));
+        given(omrService.gradeRegisteredOmrImage(any(), any(), any(), any(), any(), any())).willReturn(buildOmrResult(100));
         given(resultRepository.findByExamIdAndStudentId(examId, studentId)).willReturn(Optional.empty());
         given(resultRepository.save(any(ExamResult.class))).willReturn(savedResult);
 

@@ -69,45 +69,22 @@ public class OmrServiceClient implements OmrServicePort {
     }
 
     @Override
-    public OmrGradingResult gradeOmrImage(byte[] imageData,
-                                           String tenantSlug,
-                                           Map<String, String> correctAnswers,
-                                           Map<String, Integer> questionScores,
-                                           Map<String, String> questionTypes) {
-        return grade(imageData, tenantSlug, correctAnswers, questionScores, questionTypes, null);
-    }
-
-    @Override
     public OmrGradingResult gradeRegisteredOmrImage(byte[] imageData,
                                                       String tenantSlug,
                                                       Map<String, String> correctAnswers,
                                                       Map<String, Integer> questionScores,
                                                       Map<String, String> questionTypes,
                                                       RegisteredForm form) {
-        return grade(imageData, tenantSlug, correctAnswers, questionScores, questionTypes, form);
-    }
-
-    private OmrGradingResult grade(byte[] imageData,
-                                   String tenantSlug,
-                                   Map<String, String> correctAnswers,
-                                   Map<String, Integer> questionScores,
-                                   Map<String, String> questionTypes,
-                                   RegisteredForm form) {
         try {
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("image", imagePart(imageData, "omr.jpg"));
             body.add("correct_answers", toJson(correctAnswers));
             body.add("question_scores", toJson(questionScores));
             body.add("question_types", toJson(questionTypes));
-            String path = "/api/temp/grading";
-            if (form != null) {
-                body.add("layout", objectMapper.writeValueAsString(form.layout()));
-                body.add("reference", imagePart(form.reference(), "reference.omr"));
-                path += "/registered";
-            }
-
+            body.add("layout", objectMapper.writeValueAsString(form.layout()));
+            body.add("reference", imagePart(form.reference(), "reference.omr"));
             ResponseEntity<OmrResponse> response = restClient.post()
-                    .uri(gradingServiceUrl + path)
+                    .uri(gradingServiceUrl + "/api/temp/grading/registered")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .header("X-Tenant-Slug", tenantSlug)
                     .body(body)
