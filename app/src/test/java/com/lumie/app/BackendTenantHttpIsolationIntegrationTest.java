@@ -142,13 +142,11 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
         given(authQueryService.findActiveSession("omr-session")).willReturn(Optional.of(new AuthSession(
                 "omr-session", 901L, "Owner", "tenant-one", 1L, Role.OWNER, "test",
                 DeviceCategory.UNKNOWN, now, now.plusSeconds(3600))));
-        given(omrStoragePort.getPresignedPutUrl(anyString(), eq(900)))
-                .willReturn("https://storage.example.invalid/upload");
-
-        presign(990201L).andExpect(status().isOk());
-        presign(990202L).andExpect(status().isNotFound());
-        presign(990999L).andExpect(status().isNotFound());
-        verify(omrStoragePort, times(1)).getPresignedPutUrl(anyString(), eq(900));
+        var owner = new Cookie(sessionConfig.getCookieName(), "omr-session");
+        presign(990201L, owner).andExpect(status().isConflict());
+        presign(990202L, owner).andExpect(status().isNotFound());
+        presign(990999L, owner).andExpect(status().isNotFound());
+        verify(omrStoragePort, times(0)).getPresignedPutUrl(anyString(), eq(900));
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -243,6 +241,11 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
                 .header("Idempotency-Key", "library-copy").cookie(owner).contentType(MediaType.APPLICATION_JSON)
                 .content(request.toString())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long examId = objectMapper.readTree(exam).path("id").asLong();
+        given(omrStoragePort.getPresignedPutUrl(anyString(), eq(900)))
+                .willReturn("https://storage.example.invalid/upload");
+        presign(examId, owner).andExpect(status().isOk());
+        presign(examId, other).andExpect(status().isNotFound());
+        verify(omrStoragePort, times(1)).getPresignedPutUrl(anyString(), eq(900));
         var snapshot = readOmr("/v1/exams/" + examId + "/omr-template", owner);
         assertThat(snapshot.at("/confirmedDocument/cells/0/width").asInt()).isEqualTo(12);
         assertThat(snapshot.at("/confirmedDocument/cells/0/height").asInt()).isEqualTo(20);
@@ -275,14 +278,14 @@ class BackendTenantHttpIsolationIntegrationTest extends FullContextTestBase {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }
 
-    private org.springframework.test.web.servlet.ResultActions presign(Long examId) throws Exception {
+    private org.springframework.test.web.servlet.ResultActions presign(Long examId, Cookie session) throws Exception {
         return mockMvc.perform(post("/v1/exams/{examId}/results/omr/batch/presign", examId)
                 .header("Host", "localhost")
                 .header("Origin", "http://localhost")
                 .header("Idempotency-Key", "omr-presign-" + examId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fileNames\":[\"sheet.jpg\"]}")
-                .cookie(new Cookie(sessionConfig.getCookieName(), "omr-session")));
+                .cookie(session));
     }
 
     private String listClassNames(String sessionId, String tenantSlug, Long tenantId) throws Exception {
