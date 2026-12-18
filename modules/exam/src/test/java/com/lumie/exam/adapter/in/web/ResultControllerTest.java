@@ -97,6 +97,24 @@ class ResultControllerTest {
             .build();
     }
 
+    @Test
+    void handwritingCandidatesAreReadOnlyAndStaffScoped() throws Exception {
+        var response = new com.lumie.exam.application.dto.response.OmrHandwritingSuggestionsResponse(
+                com.lumie.exam.domain.vo.OmrHandwritingSuggestions.Status.PENDING, List.of());
+        org.mockito.Mockito.when(handwritingCandidates.get(42L, 95L)).thenReturn(response);
+        var path = "/v1/exams/42/omr-submissions/95/handwriting-candidates";
+        mockMvc.perform(get(path)
+                        .header(TEST_ROLE_HEADER, Role.INSTRUCTOR.name())
+                        .header(TEST_TENANT_HEADER, "test-academy"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("PENDING"));
+        mockMvc.perform(get(path)
+                        .header(TEST_ROLE_HEADER, Role.STUDENT.name())
+                        .header(TEST_TENANT_HEADER, "test-academy"))
+                .andExpect(status().isForbidden());
+        then(handwritingCandidates).should().get(42L, 95L);
+    }
+
     @AfterEach
     void tearDown() {
         TenantContextHolder.clear();

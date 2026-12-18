@@ -119,6 +119,38 @@ class OmrServiceClientTest {
                 });
     }
 
+    @Test
+    void handwritingRequestCarriesTenantAndOptionalNameRegion() {
+        var response = new AtomicReference<>("{\"name\":\"홍길동\",\"phone\":\"12345678\"}");
+        server.createContext("/api/temp/grading/handwriting", exchange -> {
+            tenant.set(exchange.getRequestHeaders().getFirst("X-Tenant-Slug"));
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] bytes = response.get().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var body = exchange.getResponseBody()) {
+                body.write(bytes);
+            }
+        });
+        var layout = new OmrServicePort.RegisteredLayout(100, 100, List.of(),
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64), List.of());
+        var registered = new OmrServicePort.RegisteredForm(layout, "print".getBytes(StandardCharsets.UTF_8));
+        var form = new OmrServicePort.HandwritingForm(registered, new OmrTemplateDocument.NameBox(0.1, 0.2, 0.3, 0.4));
+        assertThat(client.readHandwriting(new byte[]{1}, "academy", form))
+                .isEqualTo(new OmrServicePort.HandwritingReading("홍길동", "12345678"));
+        assertThat(tenant.get()).isEqualTo("academy");
+        assertThat(requestBody.get()).contains("name_box", "phoneColumns", "print");
+
+        var noName = new OmrServicePort.HandwritingForm(registered, null);
+        for (String invalid : List.of("null", "{broken")) {
+            response.set(invalid);
+            assertThatThrownBy(() -> client.readHandwriting(new byte[]{1}, "academy", noName))
+                    .isInstanceOfSatisfying(BusinessException.class,
+                            error -> assertThat(error.getErrorCode()).isEqualTo(ExamErrorCode.OMR_HANDWRITING_UNAVAILABLE));
+            assertThat(requestBody.get()).doesNotContain("name_box");
+        }
+    }
+
     private static class ObjectMapFailure extends ObjectMapper {
         @Override
         public String writeValueAsString(Object value) throws com.fasterxml.jackson.core.JsonProcessingException {

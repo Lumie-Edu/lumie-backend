@@ -127,6 +127,26 @@ class OmrSubmissionServiceTest {
     }
 
     @Test
+    void unmatchedMarkedPhoneQueuesHandwritingWithoutCreatingOfficialResult() {
+        Exam exam = mock(Exam.class);
+        given(exam.getId()).willReturn(81L);
+        OmrSubmission submission = OmrSubmission.pending(exam, 62L, 0, "tmp/omr.png", java.time.Instant.EPOCH);
+        org.springframework.test.util.ReflectionTestUtils.setField(submission, "id", 82L);
+        given(submissionRepository.findByJobIdAndImageIndexForUpdate(62L, 0))
+                .willReturn(Optional.of(submission));
+        given(studentService.getStudentByPhone("test-academy", "01012345678")).willReturn(Optional.empty());
+        OmrGradingCallbackRequest callback = new OmrGradingCallbackRequest(
+                62L, 81L, "test-academy", 0, 1, true, null, "01012345678", 20, 8, List.of());
+
+        assertThat(service.completeIfPending(62L, 0, callback, "omr/submission.png", "a".repeat(64))).isTrue();
+        assertThat(service.completeIfPending(62L, 0, callback, "omr/submission.png", "a".repeat(64))).isFalse();
+        assertThat(submission.getReconciliationReason()).isEqualTo("NO_ACTIVE_STUDENT_MATCH");
+        org.mockito.Mockito.verify(events).publishEvent(
+                new OmrHandwritingRequestedEvent("test-academy", 1L, 81L, 82L, 62L, 0));
+        verifyNoInteractions(resultRepository, resultCommandService);
+    }
+
+    @Test
     void passFailMatchedSubmissionStillCreatesOfficialResultWithNullGrade() {
         Exam exam = Exam.create("단어 시험", com.lumie.exam.domain.vo.ExamCategory.PASS_FAIL,
                 com.lumie.exam.domain.vo.GradingType.ABSOLUTE,
