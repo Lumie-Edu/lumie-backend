@@ -319,12 +319,13 @@ class AssignmentQueryServiceTest {
                 .willReturn(new StudentService.StudentListData(
                         List.of(new StudentService.StudentData(42L, 7L, "Rumi", null, true, null, null)),
                         1, 0, 1));
-        given(examService.getExamForAssignment("test-tenant", 10L)).willReturn(Optional.empty());
+        given(examService.getExamForAssignment("test-tenant", 10L)).willReturn(Optional.of(examData()));
         given(examService.getQuestionResultsForAssignment("test-tenant", 900L)).willReturn(List.of());
 
         try {
             var result = queryService.getCurrentStudentAssignment(1L);
             assertThat(result.submission()).isNotNull();
+            assertThat(result.exam().id()).isEqualTo(10L);
             assertThat(result.questionResults()).isEmpty();
         } finally {
             UserContextHolder.clear();
@@ -338,6 +339,24 @@ class AssignmentQueryServiceTest {
                 10L, true, true, false, false, false);
 
         assertThat(StudentSubmissionProjection.questionResults(assignment, List.of())).isEmpty();
+    }
+
+    @Test
+    void questionResultsExposeMaximumAndEarnedScoresSeparately() {
+        Assignment assignment = Assignment.create(Instant.parse("2099-04-15T23:59:00Z"), 100, null,
+                AssignmentStatus.ACTIVE, SubmissionMode.EXAM_MANUAL, EvaluationMode.EXAM_AUTO,
+                10L, true, true, false, true, false);
+        var question = new ExamService.QuestionGradeData(1L, 1, "3", false, 2, 0, "4", "객관식");
+        var response = StudentSubmissionProjection.questionResults(assignment, List.of(question)).getFirst();
+        assertThat(response.score()).isZero();
+        assertThat(response.maxScore()).isEqualTo(2);
+        assertThat(response.correctAnswer()).isNull();
+        Assignment hidden = Assignment.create(Instant.parse("2099-04-15T23:59:00Z"), 100, null,
+                AssignmentStatus.ACTIVE, SubmissionMode.EXAM_MANUAL, EvaluationMode.EXAM_AUTO,
+                10L, false, true, false, true, false);
+        var hiddenResponse = StudentSubmissionProjection.questionResults(hidden, List.of(question)).getFirst();
+        assertThat(hiddenResponse.maxScore()).isNull();
+        assertThat(hiddenResponse.score()).isNull();
     }
 
     private void stubCurrentResults() {

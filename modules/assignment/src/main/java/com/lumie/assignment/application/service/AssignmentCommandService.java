@@ -313,7 +313,8 @@ public class AssignmentCommandService {
                 request.exam().correctAnswers(),
                 request.exam().questionScores(),
                 request.exam().questionTypes(),
-                request.exam().passScore()
+                request.exam().passScore(),
+                request.exam().omrTemplateId()
         ));
     }
 

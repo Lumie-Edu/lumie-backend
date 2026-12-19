@@ -59,6 +59,38 @@ class OmrServiceClientTest {
     }
 
     @Test
+    void previewSendsSignedTenantBoundMultipartAndHandlesWorkerFailures() {
+        var status = new java.util.concurrent.atomic.AtomicInteger(200);
+        server.createContext("/api/temp/grading/assignment-preview", exchange -> {
+            path.set(exchange.getRequestURI().getPath());
+            tenant.set(exchange.getRequestHeaders().getFirst("X-Tenant-Slug"));
+            assertThat(exchange.getRequestHeaders().getFirst("X-Signature")).hasSize(64);
+            assertThat(exchange.getRequestHeaders().getFirst("X-Timestamp")).isNotBlank();
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] body = "{\"1\":\"2\",\"2\":null}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status.get(), body.length);
+            try (var output = exchange.getResponseBody()) { output.write(body); }
+        });
+        ReflectionTestUtils.setField(client, "signingSecret", "test-preview-secret");
+        var layout = new OmrServicePort.RegisteredLayout(100, 80, List.of(),
+                List.of(1, 2, 3, 4, 5, 6, 7, 8), "a".repeat(64), List.of());
+        var form = new OmrServicePort.RegisteredForm(layout, "blank".getBytes(StandardCharsets.UTF_8));
+        var result = client.previewAssignment("photo".getBytes(StandardCharsets.UTF_8), "academy", 2, form);
+        assertThat(result).containsEntry("1", "2").containsEntry("2", null);
+        assertThat(tenant.get()).isEqualTo("academy");
+        assertThat(requestBody.get()).contains("photo", "blank", "question_count");
+        status.set(422);
+        assertThatThrownBy(() -> client.previewAssignment(new byte[]{1}, "academy", 2, form))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExamErrorCode.OMR_PHOTO_UNREADABLE));
+        status.set(503);
+        assertThatThrownBy(() -> client.previewAssignment(new byte[]{1}, "academy", 2, form))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExamErrorCode.OMR_PHOTO_UNAVAILABLE));
+    }
+
+    @Test
     void validatesThePrintableReferenceWithTenantAndRequiresAResponse() {
         var response = new AtomicReference<>("[{\"code\":\"OUTSIDE\",\"question\":1,\"cell\":4}]");
         server.createContext("/api/temp/grading/validate-form", exchange -> {

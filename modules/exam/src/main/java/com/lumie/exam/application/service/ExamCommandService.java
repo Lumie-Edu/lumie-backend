@@ -50,10 +50,16 @@ public class ExamCommandService {
     }
 
     @Transactional
-    public Long createAssignmentExam(CreateExamRequest request) {
+    public Long createAssignmentExam(CreateExamRequest request, Long omrTemplateId) {
         log.info("Creating assignment-private exam: {}", request.name());
 
         Exam savedExam = examRepository.save(createAssignmentExamEntity(request));
+        if (omrTemplateId != null) {
+            var form = omrForms.lockLibraryForm(omrTemplateId)
+                    .filter(candidate -> "CONFIRMED".equals(candidate.getStatus()))
+                    .orElseThrow(() -> new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
+            omrForms.save(form.copyForExam(savedExam));
+        }
 
         log.info("Assignment-private exam created with id: {}", savedExam.getId());
         return savedExam.getId();

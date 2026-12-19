@@ -23,6 +23,8 @@ public interface OmrServicePort {
                                              Map<String, String> questionTypes,
                                              RegisteredForm form);
 
+    Map<String, String> previewAssignment(byte[] image, String tenantSlug, int count, RegisteredForm form);
+
     HandwritingReading readHandwriting(byte[] imageData, String tenantSlug, HandwritingForm form);
 
     record HandwritingReading(String name, String phone) {}

@@ -481,6 +481,24 @@
         "required" : [ "graded", "pending", "returned", "submitted" ],
         "type" : "object"
       },
+      "AssignmentOmrPreviewItem" : {
+        "properties" : {
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "READ", "REVIEW" ],
+            "type" : "string"
+          },
+          "value" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "state", "value" ],
+        "type" : "object"
+      },
       "AssignmentQuestionResultResponse" : {
         "properties" : {
           "correct" : {
@@ -490,6 +508,11 @@
           "correctAnswer" : {
             "nullable" : true,
             "type" : "string"
+          },
+          "maxScore" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
           },
           "questionNumber" : {
             "format" : "int32",
@@ -509,7 +532,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "correct", "correctAnswer", "questionNumber", "questionType", "score", "selectedChoice" ],
+        "required" : [ "correct", "correctAnswer", "maxScore", "questionNumber", "questionType", "score", "selectedChoice" ],
         "type" : "object"
       },
       "AssignmentRecipientEligibility" : {
@@ -2251,6 +2274,10 @@
           "name" : {
             "type" : "string"
           },
+          "omrTemplateId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "passScore" : {
             "format" : "int32",
             "type" : "integer"
@@ -3318,6 +3345,12 @@
           "name" : {
             "type" : "string"
           },
+          "omrInput" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OmrQuestionInput"
+            },
+            "type" : "array"
+          },
           "passScore" : {
             "format" : "int32",
             "nullable" : true,
@@ -3332,7 +3365,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "category", "gradeScale", "gradingType", "id", "name", "passScore", "totalPossibleScore", "totalQuestions" ],
+        "required" : [ "category", "gradeScale", "gradingType", "id", "name", "omrInput", "passScore", "totalPossibleScore", "totalQuestions" ],
         "type" : "object"
       },
       "ExamFullResponse" : {
@@ -5203,6 +5236,34 @@
           }
         },
         "required" : [ "examId", "examName", "imageIndex", "reviewedAt", "status", "submissionId", "submittedAt" ],
+        "type" : "object"
+      },
+      "OmrQuestionInput" : {
+        "properties" : {
+          "choices" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "digitOptions" : {
+            "items" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "choices", "digitOptions", "kind", "number" ],
         "type" : "object"
       },
       "OmrReconciliationQueueItemResponse" : {
@@ -12392,6 +12453,52 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StudentAssignmentDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/v1/assignments/{id}/me/omr-preview" : {
+      "post" : {
+        "operationId" : "previewMyAssignmentOmr",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "image" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "image" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssignmentOmrPreviewItem"
+                  },
+                  "type" : "array"
                 }
               }
             },

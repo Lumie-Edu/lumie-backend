@@ -20,6 +20,15 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.web.client.HttpClientErrorException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +45,11 @@ public class OmrServiceClient implements OmrServicePort {
 
     @Value("${lumie.services.grading.url}")
     private String gradingServiceUrl;
+
+    @Value("${lumie.internal.hmac-secret}")
+    private String signingSecret;
+
+    private static final String PREVIEW_PATH = "/api/temp/grading/assignment-preview";
 
     public OmrServiceClient(RestClient.Builder restClientBuilder, ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
@@ -103,6 +117,42 @@ public class OmrServiceClient implements OmrServicePort {
             log.error("OMR grading failed", e);
             throw new BusinessException(ExamErrorCode.OMR_GRADING_FAILED, e);
         }
+    }
+
+    @Override
+    public Map<String, String> previewAssignment(byte[] image, String tenantSlug, int count, RegisteredForm form) {
+        try {
+            String layout = objectMapper.writeValueAsString(form.layout());
+            String timestamp = Long.toString(Instant.now().getEpochSecond());
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("image", imagePart(image, "photo.jpg"));
+            body.add("reference", imagePart(form.reference(), "reference.omr"));
+            body.add("layout", layout);
+            body.add("question_count", String.valueOf(count));
+            String signature = previewSignature(timestamp, tenantSlug, count, image, form.reference(), layout);
+            return restClient.post().uri(gradingServiceUrl + PREVIEW_PATH)
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .header("X-Tenant-Slug", tenantSlug)
+                    .header("X-Timestamp", timestamp)
+                    .header("X-Signature", signature)
+                    .body(body).retrieve().body(new ParameterizedTypeReference<Map<String, String>>() {});
+        } catch (HttpClientErrorException.UnprocessableEntity e) {
+            throw new BusinessException(ExamErrorCode.OMR_PHOTO_UNREADABLE, e);
+        } catch (GeneralSecurityException | JsonProcessingException | RestClientException e) {
+            throw new BusinessException(ExamErrorCode.OMR_PHOTO_UNAVAILABLE, e);
+        }
+    }
+
+    private String previewSignature(String timestamp, String tenant, int count, byte[] photo,
+                                    byte[] reference, String layout) throws GeneralSecurityException {
+        var sha = MessageDigest.getInstance("SHA-256");
+        var hex = HexFormat.of();
+        String message = String.join("\n", "grading", "POST", PREVIEW_PATH, timestamp, tenant,
+                Integer.toString(count), hex.formatHex(sha.digest(photo)), hex.formatHex(sha.digest(reference)),
+                hex.formatHex(sha.digest(layout.getBytes(StandardCharsets.UTF_8))));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return hex.formatHex(mac.doFinal(message.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Override

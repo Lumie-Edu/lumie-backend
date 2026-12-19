@@ -219,6 +219,17 @@ public class ResultCommandService {
         return QuestionResultResponse.from(refreshed, saved.getExam());
     }
 
+    public List<ExamService.OmrQuestionInput> assignmentOmrInput(Long examId, int count) {
+        return gradingForms.assignmentInput(examId, count);
+    }
+
+    public List<ExamService.OmrPreviewItem> previewAssignmentOmr(Long examId, int count, byte[] image) {
+        var form = gradingForms.forManualGrading(examId)
+                .orElseThrow(() -> new BusinessException(ExamErrorCode.OMR_FORM_REQUIRED));
+        var answers = omrService.previewAssignment(image, TenantContextHolder.getRequiredTenant(), count, form);
+        return OmrGradingFormService.reviewItems(form.layout(), count, answers);
+    }
+
     @Transactional
     public ExamService.ManualGradeResult gradeManualAnswers(Long examId, Long studentId, Map<String, String> answers) {
         if (studentId == null) {
@@ -232,6 +243,9 @@ public class ResultCommandService {
         }
         StudentService.StudentData student = studentService.getStudent(tenantSlug, studentId)
                 .orElseThrow(() -> new BusinessException(ExamErrorCode.STUDENT_NOT_FOUND));
+        if (exam.getSource() == com.lumie.exam.domain.vo.ExamSource.ASSIGNMENT) {
+            gradingForms.validateAssignmentAnswers(examId, exam.getTotalQuestions(), answers);
+        }
         OmrServicePort.OmrGradingResult gradingResult = ManualAnswerGrading.grade(exam, answers);
         ExamResult result = resolveResult(examId, exam, studentId, gradingResult);
         result.assignPhoneNumber(student.studentPhone());
@@ -396,7 +410,7 @@ public class ResultCommandService {
                             questionNumber,
                             questionResult.getSelectedChoice(),
                             questionResult.isCorrect(),
-                            questionResult.getScore(),
+                            exam.getScoreForQuestion(questionNumber),
                             questionResult.getEarnedScore(),
                             exam.getCorrectAnswerForQuestion(questionNumber),
                             exam.getQuestionType(questionNumber)

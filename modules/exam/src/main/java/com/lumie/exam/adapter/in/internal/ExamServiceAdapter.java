@@ -159,7 +159,8 @@ public class ExamServiceAdapter implements ExamService {
     @Override
     @Transactional
     public Long createExamForAssignment(String tenantSlug, CreateExamData request) {
-        return withinTenant(tenantSlug, () -> examCommandService.createAssignmentExam(toCreateExamRequest(request)));
+        return withinTenant(tenantSlug, () -> examCommandService.createAssignmentExam(
+                toCreateExamRequest(request), request.omrTemplateId()));
     }
 
     @Override
@@ -190,6 +191,16 @@ public class ExamServiceAdapter implements ExamService {
     }
 
     @Override
+    public List<OmrQuestionInput> assignmentOmrInput(String tenantSlug, Long examId, int count) {
+        return withinTenant(tenantSlug, () -> resultCommandService.assignmentOmrInput(examId, count));
+    }
+
+    @Override
+    public List<OmrPreviewItem> previewAssignmentOmr(String tenantSlug, Long examId, int count, byte[] image) {
+        return withinTenant(tenantSlug, () -> resultCommandService.previewAssignmentOmr(examId, count, image));
+    }
+
+    @Override
     public ManualGradeResult gradeManualAnswers(String tenantSlug, Long examId, Long studentId, Map<String, String> answers) {
         return withinTenant(tenantSlug, () -> resultCommandService.gradeManualAnswers(examId, studentId, answers));
     }
@@ -212,7 +223,7 @@ public class ExamServiceAdapter implements ExamService {
                                         questionNumber,
                                         questionResult.getSelectedChoice(),
                                         questionResult.isCorrect(),
-                                        questionResult.getScore(),
+                                        exam.getScoreForQuestion(questionNumber),
                                         questionResult.getEarnedScore(),
                                         exam.getCorrectAnswerForQuestion(questionNumber),
                                         exam.getQuestionType(questionNumber)

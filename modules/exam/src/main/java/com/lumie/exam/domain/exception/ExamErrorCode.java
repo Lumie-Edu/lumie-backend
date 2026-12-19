@@ -46,6 +46,8 @@ public enum ExamErrorCode implements ErrorCode {
     TENANT_INVALID("EXAM_302", "학원 정보를 확인할 수 없습니다.", 403),
 
     // 500 Internal Server Error
+    OMR_PHOTO_UNREADABLE("EXAM_209", "OMR 한 장이 선명하게 보이도록 다시 촬영해 주세요.", 422),
+    OMR_PHOTO_UNAVAILABLE("EXAM_210", "OMR을 읽지 못했습니다. 다시 시도하거나 직접 입력해 주세요.", 503),
     OMR_GRADING_FAILED("EXAM_501", "OMR 채점 요청을 처리하지 못했습니다.", 500),
     REPORT_GENERATION_FAILED("EXAM_502", "리포트를 생성하지 못했습니다.", 500);
 

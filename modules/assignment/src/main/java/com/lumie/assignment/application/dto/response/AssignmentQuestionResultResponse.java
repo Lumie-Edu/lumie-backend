@@ -8,6 +8,7 @@ public record AssignmentQuestionResultResponse(
     @Schema(nullable = true) Boolean correct,
     @Schema(nullable = true) String questionType,
     @Schema(nullable = true) Integer score,
+    @Schema(nullable = true) Integer maxScore,
     @Schema(nullable = true) String correctAnswer
 ) {
 }

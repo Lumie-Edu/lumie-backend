@@ -42,6 +42,27 @@ class ExamCommandServiceTest {
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks ExamCommandService service;
 
+    @Test
+    void assignmentExamLocksAndCopiesOnlyConfirmedForm() {
+        var request = new com.lumie.exam.application.dto.request.CreateExamRequest(
+                "시험", ExamCategory.GRADED, GradingType.ABSOLUTE, GradeScale.NINE_GRADE,
+                1, Map.of("1", "1"), Map.of("1", 2), Map.of("1", "객관식"), null);
+        var source = org.mockito.Mockito.mock(com.lumie.exam.domain.entity.OmrTemplateRegistration.class);
+        var copy = org.mockito.Mockito.mock(com.lumie.exam.domain.entity.OmrTemplateRegistration.class);
+        when(examRepository.save(any(Exam.class))).thenAnswer(inv -> {
+            Exam exam = inv.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(exam, "id", 42L);
+            return exam;
+        });
+        when(omrForms.lockLibraryForm(7L)).thenReturn(Optional.of(source));
+        when(source.getStatus()).thenReturn("CONFIRMED", "DRAFT");
+        when(source.copyForExam(any(Exam.class))).thenReturn(copy);
+        assertThat(service.createAssignmentExam(request, 7L)).isEqualTo(42L);
+        org.mockito.Mockito.verify(omrForms).save(copy);
+        assertThatThrownBy(() -> service.createAssignmentExam(request, 7L)).isInstanceOf(BusinessException.class);
+        assertThat(service.createAssignmentExam(request, null)).isEqualTo(42L);
+    }
+
     @AfterEach
     void clearTenant() {
         TenantContextHolder.clear();

@@ -689,6 +689,23 @@ class ResultCommandServiceTest {
     }
 
     @Test
+    void assignmentPreviewUsesConfirmedFormAndReturnsOnlyInputs() {
+        var layout = new OmrServicePort.RegisteredLayout(100, 80, List.of(
+                new com.lumie.exam.domain.vo.OmrTemplateCell("OBJECTIVE", 20, 20, 1, "1", null, null),
+                new com.lumie.exam.domain.vo.OmrTemplateCell("OBJECTIVE", 30, 20, 1, "2", null, null)),
+                List.of(), "a".repeat(64), List.of());
+        var form = new OmrServicePort.RegisteredForm(layout, new byte[]{1});
+        byte[] image = {2};
+        given(gradingForms.forManualGrading(10L)).willReturn(Optional.of(form), Optional.empty());
+        given(omrService.previewAssignment(image, "test-academy", 1, form)).willReturn(Map.of("1", "2"));
+        assertThat(resultCommandService.previewAssignmentOmr(10L, 1, image).getFirst().value()).isEqualTo("2");
+        assertThatThrownBy(() -> resultCommandService.previewAssignmentOmr(10L, 1, image))
+                .isInstanceOf(BusinessException.class);
+        given(gradingForms.assignmentInput(10L, 1)).willReturn(List.of());
+        assertThat(resultCommandService.assignmentOmrInput(10L, 1)).isEmpty();
+    }
+
+    @Test
     @DisplayName("수동 채점은 학생 결과를 생성하고 전화번호를 함께 저장한다")
     void gradeManualAnswers_newResult_savesStudentPhone() {
         Long examId = 1L;
@@ -723,6 +740,8 @@ class ResultCommandServiceTest {
         assertThat(captor.getValue().getPhoneNumber()).isEqualTo("01012345678");
         assertThat(result.examResultId()).isEqualTo(savedResult.getId());
         assertThat(result.examId()).isEqualTo(exam.getId());
+        assertThat(result.questionResults().get(4).score()).isEqualTo(20);
+        assertThat(result.questionResults().get(4).earnedScore()).isZero();
         assertThat(result.studentId()).isEqualTo(studentId);
         assertThat(result.totalScore()).isEqualTo(80);
         assertThat(result.totalPossibleScore()).isEqualTo(100);

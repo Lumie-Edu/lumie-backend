@@ -446,7 +446,8 @@ public class AssignmentQueryService {
                 exam.gradeScale(),
                 exam.totalQuestions(),
                 exam.totalPossibleScore(),
-                exam.passScore()
+                exam.passScore(),
+                examService.assignmentOmrInput(TenantContextHolder.getRequiredTenant(), exam.id(), exam.totalQuestions())
         );
     }
 
