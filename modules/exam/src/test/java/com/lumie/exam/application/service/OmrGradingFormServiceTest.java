@@ -24,6 +24,38 @@ import static org.mockito.Mockito.when;
 
 class OmrGradingFormServiceTest {
     @Test
+    void assignmentInputsAndAnswerValidationUseConfirmedCells() {
+        var registrations = mock(OmrTemplateRegistrationPersistencePort.class);
+        var storage = mock(OmrStoragePort.class);
+        var service = new OmrGradingFormService(new OmrGradingFormService.Reader(registrations), storage);
+        var form = mock(OmrTemplateRegistration.class);
+        var cells = List.of(
+                new OmrTemplateCell("OBJECTIVE", 20, 20, 1, "1", null, null),
+                new OmrTemplateCell("OBJECTIVE", 30, 20, 1, "2", null, null),
+                new OmrTemplateCell("NUMERIC", 20, 30, 2, "0", null, "ones"),
+                new OmrTemplateCell("NUMERIC", 30, 30, 2, "5", null, "ones"));
+        var corners = List.of(new OmrTemplateDocument.CornerMark(5, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 5, 4, 4),
+                new OmrTemplateDocument.CornerMark(95, 75, 4, 4),
+                new OmrTemplateDocument.CornerMark(5, 75, 4, 4));
+        when(registrations.findByExamId(42L)).thenReturn(Optional.of(form));
+        when(form.getStatus()).thenReturn("CONFIRMED");
+        when(form.getConfirmedDocument()).thenReturn(new OmrTemplateDocument(100, 80, cells, List.of(), null, null, corners));
+        when(form.getConfirmedPhoneMapping()).thenReturn(new OmrTemplateMapping(List.of(1,2,3,4,5,6,7,8), List.of()));
+        when(form.getConfirmedSourceKey()).thenReturn("blank");
+        when(form.getConfirmedSourceDigest()).thenReturn("a".repeat(64));
+        var inputs = service.assignmentInput(42L, 2);
+        assertThat(inputs.getFirst().choices()).containsExactly("1", "2");
+        assertThat(inputs.getLast().digitOptions()).containsExactly(List.of("0", "5"));
+        service.validateAssignmentAnswers(42L, 2, Map.of("1", "2", "2", "0"));
+        assertThatThrownBy(() -> service.validateAssignmentAnswers(42L, 2, Map.of("1", "2", "2", "9"))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.validateAssignmentAnswers(42L, 2, Map.of("1", "2"))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.assignmentInput(42L, 3)).isInstanceOf(BusinessException.class);
+        when(registrations.findByExamId(99L)).thenReturn(Optional.empty());
+        assertThat(service.assignmentInput(99L, 2)).isEmpty();
+        service.validateAssignmentAnswers(99L, 2, Map.of());
+    }
+    @Test
     void validatesAllQuestionNumbersAndPreservesZeroWhileFlaggingUnreadableValues() {
         var layout = new RegisteredLayout(100, 100, List.of(
                 new OmrTemplateCell("OBJECTIVE", 30, 50, 1, "2", null, null),
