@@ -115,6 +115,17 @@ class AssignmentControllerTest {
     }
 
     @Test
+    void photoPreviewRejectsEmptyAndOversizedUploads() throws Exception {
+        var empty = new MockMultipartFile("image", "sheet.jpg", "image/jpeg", new byte[0]);
+        var large = new MockMultipartFile("image", "sheet.jpg", "image/jpeg", new byte[5 * 1024 * 1024 + 1]);
+        mockMvc.perform(multipart("/v1/assignments/17/me/omr-preview").file(empty))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(multipart("/v1/assignments/17/me/omr-preview").file(large))
+                .andExpect(status().isPayloadTooLarge());
+        org.mockito.Mockito.verifyNoInteractions(previewService, commandService);
+    }
+
+    @Test
     void listStudentGradesReturnsPagedEnvelope() throws Exception {
         given(queryService.getStudentGrades(eq(1L), isNull(), isNull(), isNull(), isNull(), any(PageQuery.class)))
                 .willAnswer(invocation -> PageResult.of(List.of(), invocation.getArgument(5), 0));

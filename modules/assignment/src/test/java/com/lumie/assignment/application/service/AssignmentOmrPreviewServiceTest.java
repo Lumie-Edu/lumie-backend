@@ -47,4 +47,12 @@ class AssignmentOmrPreviewServiceTest {
         }
         verifyNoInteractions(exams);
     }
+
+    @Test
+    void assignmentWithoutLinkedExamCannotBePreviewed() {
+        when(assignments.getCurrentStudentAssignment(7L))
+                .thenReturn(new StudentAssignmentDetailResponse(null, true, null, null, List.of()));
+        assertThatThrownBy(() -> service.preview(7L, photo)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(exams);
+    }
 }

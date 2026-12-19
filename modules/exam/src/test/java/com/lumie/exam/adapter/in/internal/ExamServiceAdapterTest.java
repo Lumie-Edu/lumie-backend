@@ -69,6 +69,17 @@ class ExamServiceAdapterTest {
     }
 
     @Test
+    void assignmentOmrDelegatesThroughTenantContext() {
+        var values = List.of(new ExamService.OmrQuestionInput(1, "OBJECTIVE", List.of("1", "2"), List.of()));
+        var result = List.of(new ExamService.OmrPreviewItem(1, "READ", "2"));
+        byte[] photo = {1};
+        given(resultCommandService.assignmentOmrInput(10L, 1)).willReturn(values);
+        given(resultCommandService.previewAssignmentOmr(10L, 1, photo)).willReturn(result);
+        assertThat(examServiceAdapter.assignmentOmrInput("academy-a", 10L, 1)).isEqualTo(values);
+        assertThat(examServiceAdapter.previewAssignmentOmr("academy-a", 10L, 1, photo)).isEqualTo(result);
+    }
+
+    @Test
     void seedsQuestionTypeDefaultsSynchronouslyWithinTenantContext() {
         examServiceAdapter.seedTenantQuestionTypeDefaults("academy-a", 22L, List.of("KOREAN", "ENGLISH"));
 
