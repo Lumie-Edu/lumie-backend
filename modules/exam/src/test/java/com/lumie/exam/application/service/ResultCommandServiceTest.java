@@ -723,6 +723,8 @@ class ResultCommandServiceTest {
         assertThat(captor.getValue().getPhoneNumber()).isEqualTo("01012345678");
         assertThat(result.examResultId()).isEqualTo(savedResult.getId());
         assertThat(result.examId()).isEqualTo(exam.getId());
+        assertThat(result.questionResults().get(4).score()).isEqualTo(20);
+        assertThat(result.questionResults().get(4).earnedScore()).isZero();
         assertThat(result.studentId()).isEqualTo(studentId);
         assertThat(result.totalScore()).isEqualTo(80);
         assertThat(result.totalPossibleScore()).isEqualTo(100);

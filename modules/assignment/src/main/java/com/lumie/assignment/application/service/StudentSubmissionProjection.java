@@ -47,6 +47,7 @@ final class StudentSubmissionProjection {
                         question.correct(),
                         question.questionType(),
                         assignment.isShowScore() ? question.earnedScore() : null,
+                        assignment.isShowScore() ? question.score() : null,
                         assignment.isShowCorrectAnswers() ? question.correctAnswer() : null
                 ))
                 .toList();

@@ -27,7 +27,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.util.List;
+import com.lumie.assignment.application.service.AssignmentOmrPreviewService;
+import com.lumie.assignment.application.dto.response.AssignmentOmrPreviewItem;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/v1/assignments")
@@ -36,6 +42,7 @@ public class AssignmentController {
 
     private final AssignmentCommandService commandService;
     private final AssignmentQueryService queryService;
+    private final AssignmentOmrPreviewService omrPreviewService;
 
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
@@ -86,6 +93,15 @@ public class AssignmentController {
         AuthorizationGuard.requireAtLeast(Role.INSTRUCTOR);
         return ResponseEntity.ok(PageResponse.from(queryService.getStudentGrades(
                 id, classId, hasActiveEnrollment, isActive, submitted, SpringPaging.from(pageable))));
+    }
+
+    @PostMapping(value = "/{id}/me/omr-preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<List<AssignmentOmrPreviewItem>> previewMyAssignmentOmr(
+            @PathVariable Long id, @RequestPart("image") MultipartFile image) throws IOException {
+        if (image.isEmpty()) return ResponseEntity.badRequest().build();
+        if (image.getSize() > 5 * 1024 * 1024) return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(omrPreviewService.preview(id, image.getBytes()).stream().map(AssignmentOmrPreviewItem::from).toList());
     }
 
     @PutMapping("/{id}/me/submission")

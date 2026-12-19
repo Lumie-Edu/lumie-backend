@@ -111,7 +111,7 @@ class ExamServiceAdapterTest {
     @Test
     @DisplayName("과제용 시험 생성은 시험 관리에 노출되지 않는 private 생성으로 위임한다")
     void createExamForAssignment_delegatesToCommandService() {
-        given(examCommandService.createAssignmentExam(any(CreateExamRequest.class))).willReturn(99L);
+        given(examCommandService.createAssignmentExam(any(CreateExamRequest.class), org.mockito.ArgumentMatchers.eq(42L))).willReturn(99L);
 
         Long examId = examServiceAdapter.createExamForAssignment("tenant-a", new ExamService.CreateExamData(
                 "전용 시험",
@@ -122,7 +122,7 @@ class ExamServiceAdapterTest {
                 Map.of("1", "2", "2", "3"),
                 Map.of("1", 50, "2", 50),
                 Map.of("1", "객관식", "2", "객관식"),
-                60
+                60, 42L
         ));
 
         assertThat(examId).isEqualTo(99L);
@@ -136,7 +136,7 @@ class ExamServiceAdapterTest {
                 Map.of("1", 50, "2", 50),
                 Map.of("1", "객관식", "2", "객관식"),
                 60
-        ));
+        ), 42L);
     }
 
     @Test

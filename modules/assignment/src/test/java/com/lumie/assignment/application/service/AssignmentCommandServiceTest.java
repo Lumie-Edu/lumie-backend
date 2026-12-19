@@ -152,7 +152,7 @@ class AssignmentCommandServiceTest {
                             Map.of("1", "2", "2", "3"),
                             Map.of("1", 50, "2", 50),
                             Map.of("1", "객관식", "2", "객관식"),
-                            60
+                            60, 42L
                     ),
                     List.of(1L),
                     List.of(),
@@ -182,7 +182,8 @@ class AssignmentCommandServiceTest {
             assertThat(response.showGrade()).isFalse();
             assertThat(response.showQuestionResults()).isTrue();
             assertThat(response.showCorrectAnswers()).isTrue();
-            verify(examService).createExamForAssignment(eq("test-tenant"), any(ExamService.CreateExamData.class));
+            verify(examService).createExamForAssignment(eq("test-tenant"),
+                    org.mockito.ArgumentMatchers.argThat(data -> Long.valueOf(42).equals(data.omrTemplateId())));
             verify(examService, never()).getExamForAssignment(any(), eq(999L));
         }
 
@@ -578,7 +579,7 @@ class AssignmentCommandServiceTest {
                 Map.of("1", "2", "2", "3"),
                 Map.of("1", 50, "2", 50),
                 Map.of("1", "객관식", "2", "객관식"),
-                60
+                60, null
         );
     }
 

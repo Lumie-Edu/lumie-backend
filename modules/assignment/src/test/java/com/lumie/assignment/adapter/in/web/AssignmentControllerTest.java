@@ -8,6 +8,9 @@ import com.lumie.assignment.application.dto.request.CreateAssignmentRequest;
 import com.lumie.assignment.application.dto.request.UpdateAssignmentRequest;
 import com.lumie.assignment.application.dto.response.AssignmentResponse;
 import com.lumie.assignment.application.service.AssignmentCommandService;
+import com.lumie.assignment.application.service.AssignmentOmrPreviewService;
+import com.lumie.exam.api.ExamService;
+import org.springframework.mock.web.MockMultipartFile;
 import com.lumie.assignment.application.service.AssignmentQueryService;
 import com.lumie.assignment.domain.exception.AssignmentErrorCode;
 import com.lumie.common.exception.BusinessException;
@@ -52,6 +55,7 @@ class AssignmentControllerTest {
 
     @Mock private AssignmentCommandService commandService;
     @Mock private AssignmentQueryService queryService;
+    @Mock private AssignmentOmrPreviewService previewService;
     @InjectMocks private AssignmentController controller;
 
     private MockMvc mockMvc;
@@ -82,7 +86,7 @@ class AssignmentControllerTest {
                 null, "EXAM_MANUAL", "EXAM_AUTO",
                 new com.lumie.assignment.application.dto.request.CreateAssignmentExamRequest(
                         "시험", "GRADED", "ABSOLUTE", "NINE_GRADE", 1,
-                        java.util.Map.of("1", "2"), java.util.Map.of("1", 100), null, null),
+                        java.util.Map.of("1", "2"), java.util.Map.of("1", 100), null, null, null),
                 List.of(1L), List.of(), null, null, null, null, null);
 
         mockMvc.perform(post("/v1/assignments")
@@ -92,6 +96,22 @@ class AssignmentControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.examName").value("수학 숙제"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void photoPreviewReturnsDraftValuesWithoutSubmitting() throws Exception {
+        UserContextHolder.setUserRole(Role.STUDENT);
+        var image = new MockMultipartFile("image", "sheet.jpg", "image/jpeg", new byte[]{1, 2});
+        given(previewService.preview(eq(17L), any(byte[].class))).willReturn(List.of(
+                new ExamService.OmrPreviewItem(1, "READ", "0"),
+                new ExamService.OmrPreviewItem(2, "REVIEW", null)));
+        mockMvc.perform(multipart("/v1/assignments/17/me/omr-preview").file(image))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$[0].value").value("0"))
+                .andExpect(jsonPath("$[1].state").value("REVIEW"))
+                .andExpect(jsonPath("$[0].correctAnswer").doesNotExist());
+        org.mockito.Mockito.verifyNoInteractions(commandService);
     }
 
     @Test

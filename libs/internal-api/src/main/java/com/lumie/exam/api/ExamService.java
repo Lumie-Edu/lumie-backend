@@ -94,9 +94,19 @@ public interface ExamService {
             Map<String, String> correctAnswers,
             Map<String, Integer> questionScores,
             Map<String, String> questionTypes,
-            Integer passScore
+            Integer passScore,
+            Long omrTemplateId
     ) {
     }
+
+    record OmrQuestionInput(int number, String kind, List<String> choices,
+                            List<List<String>> digitOptions) {}
+
+    record OmrPreviewItem(int number, String state, String value) {}
+
+    List<OmrQuestionInput> assignmentOmrInput(String tenantSlug, Long examId, int count);
+
+    List<OmrPreviewItem> previewAssignmentOmr(String tenantSlug, Long examId, int count, byte[] image);
 
     record QuestionMetadata(
             Integer questionNumber,

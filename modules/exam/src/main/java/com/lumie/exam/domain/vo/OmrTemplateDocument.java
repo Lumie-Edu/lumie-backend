@@ -98,7 +98,7 @@ public record OmrTemplateDocument(int width, int height, List<OmrTemplateCell> c
         }
     }
 
-    private static boolean canMark(List<OmrTemplateCell> group, String answer) {
+    public static boolean canMark(List<OmrTemplateCell> group, String answer) {
         if ("OBJECTIVE".equals(group.getFirst().kind())) {
             return group.stream().anyMatch(cell -> cell.value().equals(answer));
         }

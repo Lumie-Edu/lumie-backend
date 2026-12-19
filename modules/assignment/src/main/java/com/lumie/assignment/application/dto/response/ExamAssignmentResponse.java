@@ -1,5 +1,7 @@
 package com.lumie.assignment.application.dto.response;
 
+import com.lumie.exam.api.ExamService;
+import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record ExamAssignmentResponse(
@@ -11,6 +13,7 @@ public record ExamAssignmentResponse(
     String gradeScale,
     int totalQuestions,
     int totalPossibleScore,
-    @Schema(nullable = true) Integer passScore
+    @Schema(nullable = true) Integer passScore,
+    List<ExamService.OmrQuestionInput> omrInput
 ) {
 }

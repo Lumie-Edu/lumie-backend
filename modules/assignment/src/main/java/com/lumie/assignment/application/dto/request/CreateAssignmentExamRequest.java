@@ -20,6 +20,7 @@ public record CreateAssignmentExamRequest(
         @NotNull(message = "Question scores are required")
         Map<String, Integer> questionScores,
         Map<String, String> questionTypes,
-        Integer passScore
+        Integer passScore,
+        @Positive Long omrTemplateId
 ) {
 }

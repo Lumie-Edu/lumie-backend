@@ -5,6 +5,9 @@ import com.lumie.exam.application.port.out.OmrStoragePort;
 import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
 import com.lumie.exam.domain.entity.OmrTemplateRegistration;
 import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import com.lumie.exam.domain.vo.OmrTemplateCell;
+import com.lumie.exam.application.port.out.OmrServicePort.RegisteredLayout;
+import java.util.Map;
 import com.lumie.exam.domain.vo.OmrTemplateMapping;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +23,25 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class OmrGradingFormServiceTest {
+    @Test
+    void validatesAllQuestionNumbersAndPreservesZeroWhileFlaggingUnreadableValues() {
+        var layout = new RegisteredLayout(100, 100, List.of(
+                new OmrTemplateCell("OBJECTIVE", 30, 50, 1, "2", null, null),
+                new OmrTemplateCell("NUMERIC", 30, 60, 2, "0", null, "ones")),
+                List.of(), "a".repeat(64), List.of());
+        var input = new java.util.HashMap<>(Map.of("1", "5", "2", "0"));
+        var items = OmrGradingFormService.reviewItems(layout, 2, input);
+        assertThat(items.getFirst().state()).isEqualTo("REVIEW");
+        assertThat(items.getFirst().value()).isNull();
+        assertThat(items.getLast().value()).isEqualTo("0");
+        input.put("1", null);
+        assertThat(OmrGradingFormService.reviewItems(layout, 2, input).getFirst().state()).isEqualTo("REVIEW");
+        assertThatThrownBy(() -> OmrGradingFormService.reviewItems(layout, 2, Map.of("1", "2")))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> OmrGradingFormService.reviewItems(layout, 2, Map.of("1", "2", "3", "0")))
+                .isInstanceOf(BusinessException.class);
+    }
+
     private static final String DIGEST = "1".repeat(64);
     private final OmrTemplateRegistrationPersistencePort registrations =
             mock(OmrTemplateRegistrationPersistencePort.class);

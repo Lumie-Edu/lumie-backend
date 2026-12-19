@@ -16,6 +16,13 @@ import com.lumie.exam.application.service.ExamSummaryStatisticsService;
 import com.lumie.exam.application.service.StudentGradeQueryService;
 import com.lumie.exam.application.dto.request.UpdateExamRequest;
 import com.lumie.exam.api.ExamService;
+import com.lumie.exam.application.port.out.OmrTemplateRegistrationPersistencePort;
+import com.lumie.exam.application.service.OmrGradingFormService;
+import com.lumie.exam.domain.entity.OmrTemplateRegistration;
+import com.lumie.exam.domain.vo.OmrTemplateCell;
+import com.lumie.exam.domain.vo.OmrTemplateDocument;
+import com.lumie.exam.domain.vo.OmrTemplateDocument.CornerMark;
+import com.lumie.common.exception.BusinessException;
 import com.lumie.exam.domain.entity.Exam;
 import com.lumie.exam.domain.entity.ExamResult;
 import com.lumie.exam.domain.entity.QuestionResult;
@@ -53,6 +60,8 @@ class AssignmentResultIntegrationTest extends FullContextTestBase {
     @Autowired ResultCommandService commands;
     @Autowired ExamCommandService examCommands;
     @Autowired ExamService examApi;
+    @Autowired OmrTemplateRegistrationPersistencePort forms;
+    @Autowired OmrGradingFormService gradingForms;
     @Autowired StudentGradeQueryService grades;
     @Autowired ExamSummaryStatisticsService statistics;
 
@@ -166,6 +175,55 @@ class AssignmentResultIntegrationTest extends FullContextTestBase {
                     "SELECT count(*) FROM assignment_class_targets WHERE assignment_id = ?",
                     Integer.class, assignmentId)).isZero();
             assertThat(submissions.findById(ids.submission())).isPresent();
+        });
+    }
+
+    @Test
+    void assignmentUsesConfirmedFormAndOnlyExposesMarkableAnswers() {
+        Long tenantId = jdbc.queryForObject("""
+                INSERT INTO tenants (slug, name, status, plan_id)
+                VALUES ('assignment-test', '숙제 OMR 테스트', 'ACTIVE', 'BASIC') RETURNING id
+                """, Long.class);
+        TenantContextHolder.withinContext("assignment-test", tenantId, () -> {
+            var columns = java.util.List.of(1, 2, 3, 4, 5, 6, 7, 8);
+            var cells = new java.util.ArrayList<OmrTemplateCell>();
+            for (int column : columns) {
+                for (int digit = 0; digit <= 9; digit++) {
+                    cells.add(new OmrTemplateCell("PHONE", column * 10, digit, null,
+                            String.valueOf(digit), column, null));
+                }
+            }
+            cells.add(new OmrTemplateCell("OBJECTIVE", 20, 50, 1, "2", null, null));
+            cells.add(new OmrTemplateCell("OBJECTIVE", 30, 50, 1, "1", null, null));
+            cells.add(new OmrTemplateCell("NUMERIC", 30, 60, 2, "0", null, "ones"));
+            cells.add(new OmrTemplateCell("NUMERIC", 30, 70, 2, "5", null, "ones"));
+            var document = new OmrTemplateDocument(100, 100, cells, columns, null, null, java.util.List.of(
+                    new CornerMark(5, 5, 4, 4), new CornerMark(95, 5, 4, 4),
+                    new CornerMark(95, 95, 4, 4), new CornerMark(5, 95, 4, 4)));
+            Long formId = transactions.execute(status -> {
+                var form = OmrTemplateRegistration.createLibraryForm("숙제용 양식");
+                String digest = "a".repeat(64);
+                long generation = form.beginAnalysis("original", digest);
+                form.completeAnalysis(generation, digest, document);
+                form.confirm(columns);
+                return forms.save(form).getId();
+            });
+            var request = new ExamService.CreateExamData("사진 숙제", "GRADED", "ABSOLUTE", "NINE_GRADE", 2,
+                    Map.of("1", "2", "2", "0"), Map.of("1", 2, "2", 3), Map.of("1", "듣기", "2", "단답형"),
+                    null, formId);
+            var id = examApi.createExamForAssignment("assignment-test", request);
+            var inputs = examApi.assignmentOmrInput("assignment-test", id, 2);
+            assertThat(inputs).hasSize(2);
+            assertThat(inputs.getFirst().choices()).containsExactly("1", "2");
+            assertThat(inputs.getLast().digitOptions()).containsExactly(java.util.List.of("0", "5"));
+            gradingForms.validateAssignmentAnswers(id, 2, Map.of("1", "1", "2", "0"));
+            assertThatThrownBy(() -> gradingForms.validateAssignmentAnswers(id, 2, Map.of("1", "1", "2", "6")))
+                    .isInstanceOf(BusinessException.class);
+            assertThatThrownBy(() -> gradingForms.validateAssignmentAnswers(id, 2, Map.of("1", "1")))
+                    .isInstanceOf(BusinessException.class);
+            assertThat(forms.existsBySourceFormId(formId)).isTrue();
+            examApi.deleteExamForAssignment("assignment-test", id);
+            assertThat(forms.existsBySourceFormId(formId)).isFalse();
         });
     }
 
